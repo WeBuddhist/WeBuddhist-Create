@@ -61,6 +61,32 @@ describe("the privacy policy", () => {
   })
 })
 
+describe("what the pages say about scripts", () => {
+  it("names who writes a script, what they are sent, and that it is not who asked", () => {
+    expect(privacy).toMatch(/Anthropic, OpenAI or Google/)
+    expect(privacy).toMatch(/sends that company what you typed and the length you chose/)
+    expect(privacy).toMatch(/does not send your name, your email address/)
+  })
+
+  it("says what other creators see of a shared script, and what they do not", () => {
+    expect(privacy).toMatch(/every signed-in creator can read it in the directory, with the passages\s+it cites, its tags and your name/)
+    expect(privacy).toMatch(/What you asked for is not shown to them/)
+    expect(terms).toMatch(
+      /By sharing a script in the directory you also let every signed-in creator read it and make\s+a copy of their own/,
+    )
+  })
+
+  it("warns that a script can be wrong", () => {
+    expect(terms).toMatch(/A script the AI model writes can be wrong/)
+  })
+
+  it("counts scripts among what a deletion request removes, and says a copy someone else made is theirs", () => {
+    expect(deletion).toMatch(/every script, with what you asked for/)
+    expect(deletion).toMatch(/Copies of a script you shared/)
+    expect(deletion).toMatch(/choose Shared, then Stop sharing/)
+  })
+})
+
 describe("the terms of service", () => {
   it("say users agree to the YouTube Terms of Service, with the link", () => {
     expect(terms).toContain("you agree to be bound by the YouTube Terms of Service")

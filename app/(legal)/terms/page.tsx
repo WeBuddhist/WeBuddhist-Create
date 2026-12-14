@@ -23,9 +23,11 @@ export default function TermsPage() {
 
       <h2 id="the-studio">2. What the studio is</h2>
       <p>
-        The studio is a tool for writing posts, attaching images and video, and publishing them, now or at a time you choose, to social
-        accounts that you connect. It is offered free of charge. We may add, change or remove features, and we may stop offering the studio;
-        if we stop, we will give you reasonable notice where we can.
+        The studio is a tool for writing scripts with the help of an AI model, and for writing posts, attaching images and video, and
+        publishing them, now or at a time you choose, to social accounts that you connect. A script the AI model writes can be wrong,
+        including in what it says a text teaches: read it, and check each quotation against the passage shown beside it, before you use it.
+        The studio is offered free of charge. We may add, change or remove features, and we may stop offering the studio; if we stop, we
+        will give you reasonable notice where we can.
       </p>
 
       <h2 id="your-account">3. Your account</h2>
@@ -66,6 +68,11 @@ export default function TermsPage() {
       <p>
         What you write and upload remains yours. You give us permission to store it, process it and send it to the networks you choose, only
         so far as that is needed to run the studio for you. That permission ends when the content is deleted from the studio.
+      </p>
+      <p>
+        A script is private until you share it. By sharing a script in the directory you also let every signed-in creator read it and make a
+        copy of their own, which they may change and use. You can stop sharing at any time; a copy made before then stays with the creator
+        who made it.
       </p>
       <p>You are responsible for what you publish. You confirm that:</p>
       <ul>
