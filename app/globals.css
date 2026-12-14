@@ -232,6 +232,15 @@ body {
   body {
     @apply bg-background text-foreground;
   }
+  /* No scrollbar is drawn anywhere: not the page's, and not that of a box
+     that scrolls inside it. Everything still scrolls, by wheel, touch and
+     keyboard. The second rule is for Safari before 18.2. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
