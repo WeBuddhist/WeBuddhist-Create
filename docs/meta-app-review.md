@@ -53,13 +53,27 @@ Disconnect
 ### pages_show_list
 
 ```
-WeBuddhist Create lets a creator publish their posts to Facebook Pages
-they manage. When the creator presses "Connect Facebook" and chooses Pages
-in Facebook's dialog, we call GET /me/accounts to get the list of Pages
-they chose. Each Page then appears on our Accounts page and in the
-"Publish to" list of the post composer. Without this permission we cannot
-tell which Pages the creator is able to post to. We do not use the list
-for anything else.
+WeBuddhist Create (https://create.webuddhist.com) is a website where
+Buddhist teachers and creators write a post once and publish it to their
+own social accounts, including the Facebook Pages they manage.
+
+How we use it: on our Accounts page the creator presses "Connect
+Facebook" and, in Facebook's dialog, chooses which of their Pages to
+share with us. We then call GET /me/accounts once to get the list of
+those Pages. Each Page appears on our Accounts page, and in the "Publish
+to" list of the post composer, where the creator ticks the Page a post
+should go to.
+
+Value for the person: the creator sees which of their Pages are
+connected and picks the right one for each post. A creator who manages
+several Pages connects them all in one sign-in and never has to find or
+type a Page ID.
+
+Why it is necessary: without this permission we cannot know which Pages
+the creator manages, so we would have no Page to offer in the composer
+and publishing to a Page could not work at all. We use the list only to
+show the creator their own Pages. We do not use it for analytics or
+advertising, and we do not share it with anyone.
 ```
 
 ### pages_read_engagement
