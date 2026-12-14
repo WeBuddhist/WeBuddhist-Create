@@ -38,7 +38,8 @@ export function Sources({ body, sources, language }: Props) {
   if (cited.length === 0) {
     return (
       <p className="text-sm text-pretty text-muted-foreground">
-        This script cites no passage from the library, so anything it says about a text is in its own words. Check those before you publish.
+        This script cites no passage from the WeBuddhist library, so anything it says about a text is in its own words. Check those before
+        you publish.
       </p>
     )
   }

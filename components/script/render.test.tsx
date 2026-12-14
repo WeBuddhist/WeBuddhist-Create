@@ -8,7 +8,7 @@ import { ScriptList } from "@/components/script/script-list"
 import { ScriptReader } from "@/components/script/script-reader"
 import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
-import type { Turn } from "@/components/script/use-generate"
+import type { Search, Turn } from "@/components/script/use-generate"
 import type { ScriptCard, ScriptView } from "@/lib/scripts"
 import type { ScriptSource } from "@/lib/script/rules"
 
@@ -108,6 +108,29 @@ const turn = (over: Partial<Turn>): Turn => ({
   ...over,
 })
 
+/** A search that is over: each phrase matched some places, five passages of two texts were read, and `fresh` of them were new. */
+const search = (queries: string[], fresh: number): Search => {
+  const cost = { requests: queries.length, ms: 480 }
+  return {
+    queries,
+    matched: { type: "matched", queries: queries.map((query, index) => ({ query, hits: 30 - index * 19 })), ...cost },
+    chosen: { type: "chosen", passages: 5, texts: 2, ...cost },
+    found: {
+      type: "found",
+      passages: fresh,
+      read: Array.from({ length: 5 }, (_, index) => ({
+        key: `p${index + 1}`,
+        title: "The Way of the Bodhisattva",
+        reference: `6-${index + 1}`,
+        query: queries[0],
+        fresh: index < fresh,
+      })),
+      ...cost,
+    },
+    unanswered: false,
+  }
+}
+
 /** The HTML, without the comments React puts between adjacent pieces of text. `saved` is a script the page has already read back. */
 function render(node: ReactNode, saved?: ScriptView) {
   const client = new QueryClient()
@@ -149,31 +172,80 @@ describe("the Script tool's screens render", () => {
     expect(off).toContain("Scripts cannot be written here yet")
     expect(off).toMatch(/<textarea[^>]*disabled=""/)
     expect(off).toMatch(/<button(?=[^>]*aria-label="Write the script")[^>]*disabled=""/)
-    expect(render(<ScriptChat modelReady libraryReady={false} />)).toContain("The library is not connected here")
+    expect(render(<ScriptChat modelReady libraryReady={false} />)).toContain("The WeBuddhist library is not connected here")
   })
 
-  it("thread: the request with its length, and each search as it goes", () => {
+  it("thread: the request with its length, and each search stage by stage as it goes", () => {
     const html = thread({
       phase: "searching",
-      searches: [
-        { queries: ["patience", "anger"], passages: 3 },
-        { queries: ["forbearance"], passages: null },
-      ],
+      searches: [search(["patience", "anger"], 3), { ...search(["forbearance"], 0), matched: null, chosen: null, found: null }],
     })
     expect(html).toContain('role="log"')
     expect(html).toContain('aria-busy="true"')
     expect(html).toContain("for the moment someone is rude to you")
     expect(html).toContain("2 min · about 280 words")
     expect(html).toContain("Read your request")
-    expect(html).toContain("Searched the library")
-    expect(html).toContain("3 new passages")
-    expect(html).toContain("Searching the library")
+    // The first search is over: what it asked, what it chose, what it read.
+    expect(html).toContain("Searched the WeBuddhist library")
+    expect(html).toContain("2 phrases · 41 places")
+    expect(html).toContain("Chose 5 passages from 2 texts")
+    expect(html).toContain("of 41 places")
+    expect(html).toContain("Read 5 passages")
+    expect(html).toContain("3 new")
+    // The second has only been asked for.
+    expect(html).toContain("Searching the WeBuddhist library")
+    expect(html).toContain("1 phrase")
+    expect(html).not.toContain("Writing the script")
     expect(html).not.toContain("Open the script")
   })
 
+  it("thread: shows the stage a search has reached, and no further", () => {
+    const choosing = thread({ phase: "searching", searches: [{ ...search(["patience"], 0), chosen: null, found: null }] })
+    expect(choosing).toContain("Choosing passages")
+    expect(choosing).not.toContain("Reading")
+    const reading = thread({ phase: "searching", searches: [{ ...search(["patience"], 0), found: null }] })
+    expect(reading).toContain("Reading 5 passages")
+    expect(reading).not.toContain("Read 5 passages")
+  })
+
   it("thread: says it is writing between the last search and the first words", () => {
-    expect(thread({ phase: "searching", searches: [{ queries: ["patience"], passages: 0 }] })).toContain("Writing the script")
-    expect(thread({ phase: "searching", searches: [{ queries: ["patience"], passages: 0 }] })).toContain("nothing new")
+    expect(thread({ phase: "searching", searches: [search(["patience"], 0)] })).toContain("Writing the script")
+    expect(thread({ phase: "searching", searches: [search(["patience"], 0)] })).toContain("nothing new")
+  })
+
+  it("thread: a search the library did not answer says so, and the run goes on to write", () => {
+    const silent = { type: "matched" as const, queries: [{ query: "patience", hits: 0, failed: true as const }], requests: 0, ms: 9 }
+    const unanswered = thread({
+      phase: "searching",
+      searches: [{ ...search(["patience"], 0), matched: silent, chosen: null, found: null, unanswered: true }],
+    })
+    expect(unanswered).toContain("The WeBuddhist library did not answer")
+    expect(unanswered).not.toContain("Choosing passages")
+    expect(unanswered).toContain("Writing the script")
+    const unreached = thread({
+      phase: "searching",
+      searches: [{ ...search(["patience"], 0), matched: null, chosen: null, found: null, unanswered: true }],
+    })
+    expect(unreached).toContain("Could not reach the WeBuddhist library")
+  })
+
+  it("thread: a search that matched nothing has nothing to read", () => {
+    const nothing = search(["how to deal with anger"], 0)
+    const html = thread({
+      phase: "searching",
+      searches: [
+        {
+          ...nothing,
+          matched: { ...nothing.matched!, queries: [{ query: "how to deal with anger", hits: 0 }] },
+          chosen: { ...nothing.chosen!, passages: 0, texts: 0 },
+          found: { ...nothing.found!, read: [] },
+        },
+      ],
+    })
+    expect(html).toContain("1 phrase · 0 places")
+    expect(html).toContain("Found no passage to read")
+    expect(html).toContain("no phrase matched")
+    expect(html).not.toContain("Read 0 passages")
   })
 
   it("thread: the script as it arrives, its marks not yet leading anywhere", () => {
@@ -191,14 +263,16 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("When someone is rude to you")
     expect(html).not.toContain("What was heard")
     expect(html).toContain(`href="/studio/script/${saved.id}#source-p1"`)
-    expect(html).toContain("Cites 3 passages from the library")
+    expect(html).toContain("Cites 3 passages from the WeBuddhist library")
     expect(html).toContain("words, about")
     expect(html).toMatch(new RegExp(`<a[^>]*href="/studio/script/${saved.id}"[^>]*>Open the script`))
     expect(html).toContain("Copy text")
   })
 
   it("thread: a finished script that cites nothing says so", () => {
-    expect(thread({ phase: "done" }, script({ body: "Only my own words.", sources: [] }))).toContain("Cites no passage from the library")
+    expect(thread({ phase: "done" }, script({ body: "Only my own words.", sources: [] }))).toContain(
+      "Cites no passage from the WeBuddhist library",
+    )
   })
 
   it("thread: a request that was refused says why and offers itself again", () => {
@@ -211,8 +285,12 @@ describe("the Script tool's screens render", () => {
   })
 
   it("thread: a run that failed shows how far it got, and a search it never finished", () => {
-    const html = thread({ phase: "failed", message: "The model stopped answering.", searches: [{ queries: ["anger"], passages: null }] })
-    expect(html).toContain("Stopped searching the library")
+    const html = thread({
+      phase: "failed",
+      message: "The model stopped answering.",
+      searches: [{ ...search(["anger"], 0), matched: null, chosen: null, found: null }],
+    })
+    expect(html).toContain("Stopped searching the WeBuddhist library")
     expect(html).toContain("The model stopped answering.")
   })
 
@@ -266,7 +344,9 @@ describe("the Script tool's screens render", () => {
   })
 
   it("sources: says so when the script cites nothing", () => {
-    expect(render(<Sources body="No scripture here." sources={[]} language="en" />)).toContain("cites no passage from the library")
+    expect(render(<Sources body="No scripture here." sources={[]} language="en" />)).toContain(
+      "cites no passage from the WeBuddhist library",
+    )
   })
 
   it("script: its owner reads it with its length, its sources and what was asked, and can edit, copy and delete", () => {

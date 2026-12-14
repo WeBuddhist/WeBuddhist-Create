@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { isRunning, readLines, takeLine, type Turn } from "@/components/script/use-generate"
+import { isOver, isRunning, readLines, takeLine, type Turn } from "@/components/script/use-generate"
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
 
 /** An answer that arrives in these pieces, cut wherever the test says. */
@@ -65,27 +65,42 @@ describe("a turn, line by line", () => {
   }
   const after = (lines: GenerateLine[], from = asked) => lines.reduce(takeLine, from)
 
-  it("keeps each search with what it found, in order", () => {
+  const cost = { requests: 1, ms: 12 }
+  const matched: GenerateLine = { type: "matched", queries: [{ query: "anger", hits: 9 }], ...cost }
+  const chosen: GenerateLine = { type: "chosen", passages: 4, texts: 2, ...cost }
+  const found = (passages: number): GenerateLine => ({ type: "found", passages, read: [], ...cost })
+
+  it("keeps each search with its stages as they end, in order", () => {
     const turn = after([
       { type: "started", id: "s1" },
       { type: "searching", queries: ["anger"] },
-      { type: "found", passages: 4 },
+      matched,
+      chosen,
+      found(4),
       { type: "searching", queries: ["hatred", "ill will"] },
+      matched,
     ])
     expect(turn.id).toBe("s1")
     expect(turn.phase).toBe("searching")
     expect(turn.searches).toEqual([
-      { queries: ["anger"], passages: 4 },
-      { queries: ["hatred", "ill will"], passages: null },
+      { queries: ["anger"], matched, chosen, found: found(4), unanswered: false },
+      { queries: ["hatred", "ill will"], matched, chosen: null, found: null, unanswered: false },
     ])
+    expect(turn.searches.map(isOver)).toEqual([true, false])
     expect(isRunning(turn)).toBe(true)
+  })
+
+  it("ends a search the library did not answer where it was", () => {
+    const [search] = after([{ type: "searching", queries: ["anger"] }, matched, { type: "unanswered" }]).searches
+    expect(search).toEqual({ queries: ["anger"], matched, chosen: null, found: null, unanswered: true })
+    expect(isOver(search)).toBe(true)
   })
 
   it("drops what was written before a search: it was not the script", () => {
     const turn = after([
       { type: "text", delta: "Let me look that up." },
       { type: "searching", queries: ["anger"] },
-      { type: "found", passages: 0 },
+      found(0),
       { type: "text", delta: "Anger " },
       { type: "text", delta: "burns." },
     ])
@@ -93,8 +108,8 @@ describe("a turn, line by line", () => {
     expect(turn.text).toBe("Anger burns.")
   })
 
-  it("keeps a count that came with no search before it", () => {
-    expect(after([{ type: "found", passages: 2 }]).searches).toEqual([{ queries: [], passages: 2 }])
+  it("keeps a stage that came with no search before it", () => {
+    expect(after([found(2)]).searches).toEqual([{ queries: [], matched: null, chosen: null, found: found(2), unanswered: false }])
   })
 
   it("ends done or failed, and is then no longer running", () => {

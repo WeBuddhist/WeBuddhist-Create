@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import {
   ArrowCounterClockwiseIcon,
@@ -9,6 +9,7 @@ import {
   BooksIcon,
   ChatTextIcon,
   CopyIcon,
+  FunnelIcon,
   MagnifyingGlassIcon,
   PenNibIcon,
   WarningCircleIcon,
@@ -41,8 +42,9 @@ import {
 } from "@/components/ui/trace"
 import { PromptInput } from "@/components/script/prompt-input"
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
-import { isRunning, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
+import { isOver, isRunning, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
+import type { Cost } from "@/lib/library/search"
 import type { ScriptView } from "@/lib/scripts"
 import {
   citedKeys,
@@ -60,7 +62,7 @@ import { cn } from "@/lib/utils"
 type Props = {
   /** False where the deployment has no model to write with. */
   modelReady: boolean
-  /** False where the deployment cannot search the library: scripts are then written without passages. */
+  /** False where the deployment cannot search the WeBuddhist library: scripts are then written without passages. */
   libraryReady: boolean
   /** A request to begin with: "try again" on a script that failed brings its own. */
   initialPrompt?: string
@@ -77,13 +79,20 @@ const suggestions = [
 
 const HELP = "script-prompt-help"
 
+/* The thread is as wide as the studio's header (app/studio/script/page.tsx).
+   A script in it is not: a line that long is lost by the eye on its way
+   back, so the words keep to a width that reads. */
+const MEASURE = "max-w-3xl"
+
+const count = (number: number, one: string) => `${number.toLocaleString("en")} ${one}${number === 1 ? "" : "s"}`
+
 /* The Write page: a conversation in which each message asks for a script.
 
    Before anything is asked it is a question, the box to answer it in and a
    few requests to start from. After that it is a thread, the box at its
    foot: the request on the creator's side, and against it what the agent
-   does (each search of the library, as it happens) and then the script,
-   arriving as it is written. A finished script stays in the thread, with
+   does (each search of the WeBuddhist library, stage by stage as it
+   happens) and then the script, arriving as it is written. A finished script stays in the thread, with
    the way to its own page, where it is edited, shared and checked against
    its sources.
 
@@ -136,7 +145,7 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
         ) : !libraryReady ? (
           <Alert>
             <BooksIcon />
-            <AlertTitle>The library is not connected here</AlertTitle>
+            <AlertTitle>The WeBuddhist library is not connected here</AlertTitle>
             <AlertDescription>Scripts are written without passages from the texts until it is.</AlertDescription>
           </Alert>
         ) : null}
@@ -245,9 +254,9 @@ function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
               <TraceTitle>{turn.phase === "starting" ? "Reading your request" : "Read your request"}</TraceTitle>
             </TraceLine>
             {turn.searches.map((search, index) => (
-              <SearchRow key={index} search={search} running={isRunning(turn)} />
+              <SearchSteps key={index} search={search} running={isRunning(turn)} />
             ))}
-            {turn.phase === "searching" && turn.searches.every((search) => search.passages !== null) ? (
+            {turn.phase === "searching" && turn.searches.every(isOver) ? (
               <TraceLine status="running">
                 <TraceIcon>
                   <PenNibIcon />
@@ -277,7 +286,7 @@ function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
         ) : failure === null && !away && turn.text ? (
           <Bubble variant="ghost">
             <BubbleContent>
-              <ScriptText body={turn.text} sourcesAt={null} className="max-w-prose" />
+              <ScriptText body={turn.text} sourcesAt={null} className={MEASURE} />
             </BubbleContent>
           </Bubble>
         ) : null}
@@ -316,31 +325,156 @@ function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
   )
 }
 
-/* One search of the library. The words it searched for are behind the
-   line, since a line shows only as much as fits. A search that never got
-   its answer stopped with the run, and says so. */
-function SearchRow({ search, running }: { search: Search; running: boolean }) {
-  const going = search.passages === null && running
-  const stopped = search.passages === null && !running
+/* One search of the WeBuddhist library, a line for each of its stages as
+   it is reached: the library is asked for each phrase, passages are chosen
+   from the places it matched, and those passages are read whole. Behind
+   each line is what the stage came to, how many requests it sent to the
+   library and how long it took. Where those requests went is not shown,
+   and is not sent to the page. A stage that never ended, because the run
+   stopped or the library did not answer, says so. */
+function SearchSteps({ search, running }: { search: Search; running: boolean }) {
+  const { matched, chosen, found } = search
+  const going = !isOver(search) && running
+  // Left where it was: the run ended under it, or the library stopped answering.
+  const halted = search.unanswered || (!isOver(search) && !running)
+  const waiting = going ? "running" : halted ? "error" : undefined
+  const places = matched?.queries.reduce((sum, query) => sum + query.hits, 0) ?? 0
+  // Every phrase went unanswered: there is nothing to choose from.
+  const silent = matched !== null && matched.queries.every((query) => query.failed)
+
+  return (
+    <>
+      <Step
+        icon={<MagnifyingGlassIcon />}
+        status={matched ? (silent ? "error" : undefined) : waiting}
+        title={
+          silent
+            ? "The WeBuddhist library did not answer"
+            : matched || !waiting
+              ? "Searched the WeBuddhist library"
+              : going
+                ? "Searching the WeBuddhist library"
+                : search.unanswered
+                  ? "Could not reach the WeBuddhist library"
+                  : "Stopped searching the WeBuddhist library"
+        }
+        description={
+          matched
+            ? `${count(matched.queries.length, "phrase")} · ${count(places, "place")}`
+            : search.queries.length > 0
+              ? count(search.queries.length, "phrase")
+              : null
+        }
+      >
+        {matched ? (
+          <>
+            <Requests cost={matched} />
+            <ul>
+              {matched.queries.map((query) => (
+                <li key={query.query}>
+                  <span className="text-foreground">{query.query}</span>:{" "}
+                  {query.failed ? "the library did not answer" : query.hits === 0 ? "no place has these words" : count(query.hits, "place")}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : search.queries.length > 0 ? (
+          <p>Phrases: {search.queries.join(", ")}</p>
+        ) : (
+          <p>The words searched for were not kept.</p>
+        )}
+      </Step>
+
+      {matched && !silent ? (
+        <Step
+          icon={<FunnelIcon />}
+          status={chosen ? undefined : waiting}
+          title={
+            chosen
+              ? chosen.passages > 0
+                ? `Chose ${count(chosen.passages, "passage")} from ${count(chosen.texts, "text")}`
+                : "Found no passage to read"
+              : going
+                ? "Choosing passages"
+                : halted
+                  ? "Stopped choosing passages"
+                  : "Chose passages"
+          }
+          description={places > 0 ? `of ${count(places, "place")}` : "no phrase matched"}
+        >
+          {chosen ? <Requests cost={chosen} /> : null}
+        </Step>
+      ) : null}
+
+      {found?.read.length || (chosen && chosen.passages > 0) ? (
+        <Step
+          icon={<BookOpenTextIcon />}
+          status={found ? undefined : waiting}
+          title={
+            found
+              ? `Read ${count(found.read.length, "passage")}`
+              : going
+                ? `Reading ${count(chosen?.passages ?? 0, "passage")}`
+                : "Stopped reading the passages"
+          }
+          description={found ? (found.passages === 0 ? "nothing new" : `${found.passages.toLocaleString("en")} new`) : null}
+        >
+          {found ? (
+            <>
+              <Requests cost={found} />
+              <ol className="list-inside list-decimal">
+                {found.read.map((passage) => (
+                  <li key={passage.key}>
+                    <span className="text-foreground">
+                      {passage.title}
+                      {passage.reference ? `, ${passage.reference}` : ""}
+                    </span>
+                    , found by “{passage.query}”{passage.fresh ? "" : ", seen in an earlier search"}
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
+        </Step>
+      ) : null}
+    </>
+  )
+}
+
+/** A line of the run with more behind it. */
+function Step({
+  icon,
+  title,
+  description,
+  status,
+  children,
+}: {
+  icon: ReactNode
+  title: string
+  description?: string | null
+  status?: "running" | "error"
+  children: ReactNode
+}) {
   return (
     <TraceCollapsible>
       <TraceCollapsibleTrigger>
-        <TraceLine status={going ? "running" : stopped ? "error" : undefined}>
-          <TraceIcon>
-            <MagnifyingGlassIcon />
-          </TraceIcon>
-          <TraceTitle>{going ? "Searching the library" : stopped ? "Stopped searching the library" : "Searched the library"}</TraceTitle>
-          {search.passages === null ? null : (
-            <TraceDescription>
-              {search.passages === 0 ? "nothing new" : `${search.passages} new ${search.passages === 1 ? "passage" : "passages"}`}
-            </TraceDescription>
-          )}
+        <TraceLine status={status}>
+          <TraceIcon>{icon}</TraceIcon>
+          <TraceTitle>{title}</TraceTitle>
+          {description ? <TraceDescription>{description}</TraceDescription> : null}
         </TraceLine>
       </TraceCollapsibleTrigger>
-      <TraceCollapsibleContent className="text-xs">
-        {search.queries.length > 0 ? `Searched for: ${search.queries.join(", ")}` : "The words searched for were not kept."}
-      </TraceCollapsibleContent>
+      <TraceCollapsibleContent className="flex flex-col gap-1.5 text-xs">{children}</TraceCollapsibleContent>
     </TraceCollapsible>
+  )
+}
+
+/** How many requests a stage sent to the library, and how long the stage took. */
+function Requests({ cost }: { cost: Cost }) {
+  return (
+    <p>
+      {count(cost.requests, "request")} · {(cost.ms / 1000).toFixed(1)} s
+    </p>
   )
 }
 
@@ -354,7 +488,7 @@ function Written({ script }: { script: ScriptView }) {
       <Bubble variant="ghost">
         <BubbleContent className="flex flex-col gap-4">
           <h2 className="font-heading text-xl font-semibold tracking-tight text-balance">{script.title}</h2>
-          <ScriptText body={script.body} sourcesAt={page} className="max-w-prose" />
+          <ScriptText body={script.body} sourcesAt={page} className={MEASURE} />
         </BubbleContent>
       </Bubble>
       <Trace>
@@ -363,7 +497,7 @@ function Written({ script }: { script: ScriptView }) {
             <TraceIcon>
               <BooksIcon />
             </TraceIcon>
-            <TraceTitle>Cites no passage from the library</TraceTitle>
+            <TraceTitle>Cites no passage from the WeBuddhist library</TraceTitle>
           </TraceLine>
         ) : (
           <TraceCollapsible>
@@ -372,9 +506,7 @@ function Written({ script }: { script: ScriptView }) {
                 <TraceIcon>
                   <BooksIcon />
                 </TraceIcon>
-                <TraceTitle>
-                  Cites {cited.length} {cited.length === 1 ? "passage" : "passages"} from the library
-                </TraceTitle>
+                <TraceTitle>Cites {count(cited.length, "passage")} from the WeBuddhist library</TraceTitle>
               </TraceLine>
             </TraceCollapsibleTrigger>
             <TraceCollapsibleContent>

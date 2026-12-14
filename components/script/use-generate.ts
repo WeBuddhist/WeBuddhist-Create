@@ -14,13 +14,28 @@ import type { GenerateLine } from "@/app/api/scripts/generate/route"
    (lines stopped coming, and no end was said) is not a failure: the page
    asks after the script until it is ready (useSavedScript). */
 
-/** One search of the library during a run. */
+type Line<Type extends GenerateLine["type"]> = Extract<GenerateLine, { type: Type }>
+
+/* One search of the library during a run. It goes in three stages, and
+   each is here once it has ended, with what it came to and what it cost
+   (RunEvent in lib/script/agent.ts). */
 export type Search = {
   /** The words searched for. */
   queries: string[]
-  /** Passages it brought back that the run had not seen yet. Null while it is still going. */
-  passages: number | null
+  /** What the library's search answered for each query. */
+  matched: Line<"matched"> | null
+  /** The passages chosen from the places matched. */
+  chosen: Line<"chosen"> | null
+  /** The passages read and handed to the writer, and how many of them the run had not seen yet. */
+  found: Line<"found"> | null
+  /** The library could not be reached, and the search ended where it was, with nothing. */
+  unanswered: boolean
 }
+
+/** Whether a search has ended: with passages, or without an answer. A search that is not over when its run is, stopped with the run. */
+export const isOver = (search: Search) => search.found !== null || search.unanswered
+
+const asked = (queries: string[]): Search => ({ queries, matched: null, chosen: null, found: null, unanswered: false })
 
 export type Turn = {
   /** The turn's own name on this page. The script's id comes later, and not at all for a request that is refused. */
@@ -49,15 +64,17 @@ export function takeLine(turn: Turn, line: GenerateLine): Turn {
     case "started":
       return { ...turn, id: line.id }
     case "searching":
-      return { ...turn, phase: "searching", text: "", searches: [...turn.searches, { queries: line.queries, passages: null }] }
-    case "found": {
-      // The answer to the search still open. A count with no search before it is kept as a search for nothing.
-      const open = turn.searches.findIndex((search) => search.passages === null)
-      const searches =
-        open < 0
-          ? [...turn.searches, { queries: [], passages: line.passages }]
-          : turn.searches.map((search, index) => (index === open ? { ...search, passages: line.passages } : search))
-      return { ...turn, searches }
+      return { ...turn, phase: "searching", text: "", searches: [...turn.searches, asked(line.queries)] }
+    case "matched":
+    case "chosen":
+    case "found":
+    case "unanswered": {
+      // A stage of the search still open. One with no search before it is kept as a search for nothing.
+      const open = turn.searches.findIndex((search) => !isOver(search))
+      const searches = open < 0 ? [...turn.searches, asked([])] : turn.searches
+      const at = open < 0 ? searches.length - 1 : open
+      const stage: Partial<Search> = line.type === "unanswered" ? { unanswered: true } : { [line.type]: line }
+      return { ...turn, searches: searches.map((search, index) => (index === at ? { ...search, ...stage } : search)) }
     }
     case "text":
       return { ...turn, phase: "writing", text: turn.text + line.delta }
