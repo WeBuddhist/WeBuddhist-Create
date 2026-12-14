@@ -75,9 +75,10 @@ export function StudioShell({ account, children }: Props) {
       </div>
 
       {/* YouTube's rules ask that the privacy policy be within reach at all
-          times, not only on the way in. The space under it is the dock's: at
-          the end of the page nothing is left beneath the bar. */}
-      <footer className="mx-auto w-full max-w-6xl shrink-0 px-5 pb-24 sm:px-8">
+          times, not only on the way in. The space under it is the dock's,
+          however tall the dock is on this page (--studio-dock, app/globals.css):
+          at the end of the page nothing is left beneath the bar. */}
+      <footer className="mx-auto w-full max-w-6xl shrink-0 px-5 pb-[calc(var(--studio-dock)+1rem)] sm:px-8">
         <div className="flex flex-col gap-3 border-t py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <p>© 2026 {site.name}</p>
           <nav aria-label="Legal">

@@ -18,6 +18,12 @@ import { cn } from "@/lib/utils"
    The page you are on is the cell with the tint, and its icon is filled. A
    tool that is not built yet is dimmed and says so when pointed at.
 
+   A tool with pages of its own (the Script tool: where a script is asked
+   for, a creator's scripts, and those others have shared) has them in a
+   second row, above the tools, while that tool is open. The bar is then
+   taller, and the tool's layout says so to the page (`data-studio-places`,
+   app/globals.css), so nothing ends up underneath it.
+
    Which page is current comes from the URL, which under Cache Components is
    not known while the shell is prerendered for a page with a dynamic
    segment. That read sits behind its own boundary; the fallback is the same
@@ -47,8 +53,12 @@ const cell =
 const link =
   "text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 active:translate-y-px aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground"
 
+/** The row of a tool's own pages: shorter than the tools', the name beside the icon at every width. */
+const place = "flex h-9 w-full min-w-0 items-center justify-center gap-1.5 px-2 text-[0.6875rem] font-medium sm:gap-2 sm:px-3 sm:text-sm"
+
 export function DockItems({ pathname }: { pathname: string | null }) {
   const home = isCurrent(pathname, site.studioHref)
+  const open = studioTools.find((tool) => tool.href && tool.places && isCurrent(pathname, tool.href))
   return (
     // The strip the bar floats in spans the screen but takes no clicks: only
     // the bar does. app/globals.css finds it by `data-studio-dock`, to keep
@@ -60,6 +70,27 @@ export function DockItems({ pathname }: { pathname: string | null }) {
     >
       {/* Two frames, one inside the other, with a sliver of the bar between them. */}
       <div className="pointer-events-auto w-full max-w-md border bg-popover p-1 text-popover-foreground shadow-lg sm:w-auto sm:max-w-none">
+        {open?.places ? (
+          // Joined to the tools' frame below it: one rule between the two rows, not two.
+          <ul aria-label={`${open.name} pages`} className="flex border border-b-0">
+            {open.places.map((item, index) => {
+              // The tool's front page is only itself: its address begins every other page of the tool.
+              const current = pathname === item.href || (item.href !== open.href && Boolean(pathname?.startsWith(`${item.href}/`)))
+              return (
+                <li key={item.href} className={cn("flex min-w-0 flex-1", index > 0 && "border-l border-dashed")}>
+                  <Link href={item.href} aria-current={current ? "page" : undefined} className={cn(place, link)}>
+                    <item.icon
+                      aria-hidden
+                      weight={current ? "fill" : "regular"}
+                      className={cn("size-4 shrink-0", current && "text-primary")}
+                    />
+                    <span className="truncate">{item.name}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
         <ul className="flex border">
           <li className="flex">
             <Link

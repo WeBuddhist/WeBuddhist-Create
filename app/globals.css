@@ -235,7 +235,14 @@ body {
      (components/studio/dock.tsx). Whatever the page scrolls to, a link the
      keyboard reaches or an anchor, stops above it and not underneath. */
   html:has([data-studio-dock]) {
-    scroll-padding-block-end: 5rem;
+    --studio-dock: 5rem;
+    scroll-padding-block-end: var(--studio-dock);
+  }
+  /* Inside a tool with pages of its own the dock has a second row, for
+     those pages. The tool's layout marks itself (app/studio/script/layout.tsx),
+     and everything that keeps clear of the dock reads its height from here. */
+  html:has([data-studio-places]) {
+    --studio-dock: 7.25rem;
   }
   /* The docs' header stays at the top of the screen (app/docs/layout.tsx).
      A heading that is linked to, or a link the keyboard reaches, stops

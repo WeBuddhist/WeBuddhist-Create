@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 export default function StudioLayout({ children }: LayoutProps<"/studio">) {
   return (
     <QueryProvider>
-      <Toaster className="bottom-20">
+      <Toaster className="bottom-(--studio-dock)">
         <StudioShell
           account={
             <Suspense fallback={<AccountSkeleton />}>
