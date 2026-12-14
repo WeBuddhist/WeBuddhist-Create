@@ -66,6 +66,18 @@ export function withoutMarkers(body: string): string {
     .trim()
 }
 
+/** `body` as plain words, for pasting into a teleprompter or a caption: no marks, and none of Markdown's signs. */
+export function plainText(body: string): string {
+  return withoutMarkers(body)
+    .replace(/^[ \t]*(#{1,6}|>)[ \t]*/gm, "")
+    .replace(/^[ \t]*([-*_])([ \t]*\1){2,}[ \t]*$/gm, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])/g, "$1")
+    .replace(/(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+}
+
 /** `body` keeping only the marks `keep` allows. */
 export function keepMarkers(body: string, keep: (key: string) => boolean): string {
   return body.replace(/[ \t]*\[\[(p\d+)\]\]/g, (mark, key: string) => (keep(key) ? mark : ""))
@@ -107,4 +119,44 @@ export function tidyTags(tags: string[]): string[] {
     )
     .filter(Boolean)
   return [...new Set(tidy)].slice(0, MAX_TAGS)
+}
+
+/* How a script uses a passage it cites, as far as the words can show:
+   "verbatim" when every quotation that leads up to the passage's mark is
+   in the passage word for word, "differs" when one is not, "none" when
+   the passage is drawn on without being quoted. Shown beside each source,
+   so a creator sees which quotations to read against the passage before
+   publishing them. Capitals, punctuation and line breaks do not count; a
+   quotation cut with "…" is checked piece by piece. */
+export type QuoteCheck = "verbatim" | "differs" | "none"
+
+const QUOTATION = /["“]([^"“”]{12,})["”]/g
+const wordsOnly = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+
+export function quoteCheck(body: string, source: Pick<ScriptSource, "key" | "text">): QuoteCheck {
+  const passage = ` ${wordsOnly(source.text)} `
+  let quoted = false
+  for (const paragraph of body.split(/\n\s*\n/)) {
+    // The words that lead up to each mark: from the mark before it, or from the start of the paragraph.
+    let from = 0
+    for (const mark of paragraph.matchAll(MARKER)) {
+      const stretch = paragraph.slice(from, mark.index)
+      from = mark.index + mark[0].length
+      if (mark[1] !== source.key) continue
+      for (const [, quotation] of stretch.matchAll(QUOTATION)) {
+        quoted = true
+        const pieces = quotation
+          .split(/\.{3,}|…|\[[^\]]*\]/)
+          .map(wordsOnly)
+          .filter(Boolean)
+        if (!pieces.every((piece) => passage.includes(` ${piece} `))) return "differs"
+      }
+    }
+  }
+  return quoted ? "verbatim" : "none"
 }
