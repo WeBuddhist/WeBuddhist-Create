@@ -6,6 +6,7 @@ import {
   countGraphemes,
   FatalError,
   RetryableError,
+  UnknownOutcomeError,
   validateCommon,
   type NetworkAdapter,
   type NetworkRules,
@@ -56,7 +57,8 @@ const published = (): PublishResult => ({
    [partial]     the second account rejects it, the first takes it
    [retry]       fails twice with a temporary error, then goes out
    [processing]  is accepted, then takes two checks to finish
-   [unknown]     the attempt breaks with the outcome unknown */
+   [unknown]     the attempt breaks with the outcome unknown
+   [outage]      the network answers with an error of its own while taking the post */
 export const sandboxAdapter: NetworkAdapter = {
   id: "sandbox",
   isConfigured: () => true,
@@ -85,6 +87,11 @@ export const sandboxAdapter: NetworkAdapter = {
     }
     if (text.includes("[unknown]")) {
       throw new Error("The sandbox connection dropped mid-request (the post contains [unknown]).")
+    }
+    if (text.includes("[outage]")) {
+      const error = new UnknownOutcomeError("The sandbox failed while taking the post (it contains [outage]).")
+      error.report = { status: 500, code: 2, trace: "sandbox-trace" }
+      throw error
     }
     if (text.includes("[processing]")) {
       return { status: "processing", handle: { checks: 0 }, checkAfterMs: 3_000 }

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { db } from "@/lib/db"
@@ -141,6 +141,19 @@ describe("the worker", () => {
     expect(await view(postId)).toMatchObject({ status: "failed", targets: ["uncertain"] })
     advance(60 * 60_000)
     expect(await runDueWork(db(), now)).toMatchObject({ ran: 0 })
+  })
+
+  it("keeps what the network itself reported in the history, and out of what the creator reads", async () => {
+    const postId = await publish("Meta is down [outage]", [accountIds[0]])
+    await runDueWork(db(), now)
+    const [target] = (await view(postId)).post.targets
+    expect(target.status).toBe("uncertain")
+    expect(target.errorMessage).not.toMatch(/sandbox-trace/)
+    const [event] = await db()
+      .select({ detail: postTargetEvents.detail })
+      .from(postTargetEvents)
+      .where(and(eq(postTargetEvents.postTargetId, target.id), eq(postTargetEvents.toStatus, "uncertain")))
+    expect(event.detail).toMatchObject({ code: "unknown_outcome", network: { status: 500, code: 2, trace: "sandbox-trace" } })
   })
 
   it("runs each target once when two workers pass at the same moment", async () => {

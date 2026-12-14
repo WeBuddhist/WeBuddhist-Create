@@ -1,6 +1,6 @@
 # To do
 
-Updated 11 December 2026.
+Updated 14 December 2026.
 
 ## Meta: App Review for Facebook, Instagram and Threads
 
@@ -17,13 +17,11 @@ dashboard before the review request is ready.
       with `pages_read_engagement` and Threads. Each test counts for 30
       days, so the request has to go in before about 9 January 2027 or the
       calls must be made again.
-- [ ] **Check `business_management` reads Completed** in **Testing**, from
-      12 December. It was the only row still at "0 of 1", on both the
-      Facebook and the Instagram use case, and Meta wants a required
-      permission included in the request. Its test call was made on
-      11 December in the Graph API Explorer (`GET me/businesses`, which
-      answered with the portfolios); Meta can take a day or two to count
-      it. If it stays at 0, make the same call again.
+- [x] **Check `business_management` reads Completed.** On 14 December
+      all three use cases read **Testing complete** in **Testing**. Its
+      test call was made on 11 December in the Graph API Explorer
+      (`GET me/businesses`); if the 30 days run out, make the same call
+      again.
 - [ ] **Make the reviewer's Google account**: a new Gmail address used for
       nothing else, 2-step verification off, signed in to
       create.webuddhist.com once. Meta rejects the whole request if its
@@ -34,15 +32,28 @@ dashboard before the review request is ready.
       the network. One video serves every permission of its network. Meta
       asks for 1080p, no sound, and short text captions saying what each
       step shows.
-- [ ] **Request advanced access** for eight permissions, each with its
+- [ ] **Become a Tech Provider.** On 14 December the **Dashboard** showed
+      a card: "Become a Tech Provider to submit to app review and request
+      access to user data and data from other businesses". The studio
+      fits, because creators connect Pages and Instagram accounts that
+      belong to them, not to the organisation. Meta retired the separate
+      "Access verification" form in October 2026; business verification,
+      already done, is what remains. It is a statement in the
+      organisation's name, so tell the lead.
+- [ ] **Request advanced access** for eight permissions and
+      `public_profile` (Meta adds it by itself), each with its
       written explanation and its network's video. The explanations and
       the reviewer instructions are in `docs/meta-app-review.md`:
       `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`,
       `instagram_basic`, `instagram_content_publish`, `threads_basic`,
-      `threads_content_publish`, `business_management`. Where the request
-      starts in this dashboard is not yet seen (send Claude a screenshot
-      of **Publish**). If the form asks about access to other businesses'
-      data ("Tech Provider", "Access verification"), stop and ask.
+      `threads_content_publish`, `business_management`. A draft exists
+      since 14 December under **Review, App Review** (the menu item
+      appeared that day; permissions are added from **Use cases,
+      Customise**, **Actions**, **Add to app review**). Meta's notice
+      there: every submission now reviews the whole app, icon, name,
+      privacy and data deletion addresses included, and a submission
+      cannot be edited or cancelled once it is in review. So do not
+      submit before the account and the videos exist.
 - [ ] **Submit**, then **Publish** the app once Meta approves.
 - [ ] Afterwards: connect the real WeBuddhist Page and @webuddhist_ with
       the social media manager, and try an Instagram connect from someone

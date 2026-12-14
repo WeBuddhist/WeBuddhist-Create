@@ -17,10 +17,12 @@ import { MAX_ATTEMPTS, retryDelayMs } from "@/lib/publish/backoff"
 import { derivePostStatus } from "@/lib/publish/settle"
 import {
   FatalError,
+  PublishError,
   ReauthError,
   RetryableError,
   UnknownOutcomeError,
   type JobMedia,
+  type NetworkReport,
   type PublishJob,
   type PublishResult,
 } from "@/lib/publish/types"
@@ -245,6 +247,8 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
 
   const { error } = outcome
   const message = error instanceof Error ? error.message : String(error)
+  // What the network itself reported, kept beside our reading of it.
+  const said = error instanceof PublishError && error.report ? { network: error.report } : {}
 
   if (error instanceof ReauthError) {
     // Already marked when the token could not be renewed; marked here when
@@ -261,11 +265,11 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
         errorCode: error.code,
         errorMessage: `${message} Connect the account again, then try this post again.`,
       },
-      { code: error.code, message },
+      { code: error.code, message, ...said },
     )
   }
 
-  if (error instanceof UnknownOutcomeError) return uncertain(tx, target, now, message)
+  if (error instanceof UnknownOutcomeError) return uncertain(tx, target, now, message, said)
 
   // The stored expiry was wrong; make the next attempt renew the token first.
   if (error instanceof RetryableError && error.code === "token_expired") await expireAccessToken(tx, target.socialAccountId)
@@ -277,7 +281,7 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
       "failed",
       now,
       { lockedUntil: null, runAt: null, errorCode: error.code, errorMessage: message },
-      { code: error.code, message },
+      { code: error.code, message, ...said },
     )
   }
 
@@ -291,7 +295,7 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
         "processing",
         now,
         { lockedUntil: null, runAt: new Date(now.getTime() + delay) },
-        { code: error.code, message, retryInMs: delay },
+        { code: error.code, message, retryInMs: delay, ...said },
       )
     }
     if (target.attemptCount >= MAX_ATTEMPTS) {
@@ -301,7 +305,7 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
         "failed",
         now,
         { lockedUntil: null, runAt: null, errorCode: error.code, errorMessage: `${message} (gave up after ${MAX_ATTEMPTS} tries)` },
-        { code: error.code, message, gaveUp: true },
+        { code: error.code, message, gaveUp: true, ...said },
       )
     }
     const delay = retryDelayMs(target.attemptCount, error.retryAfterMs)
@@ -311,7 +315,7 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
       "queued",
       now,
       { lockedUntil: null, runAt: new Date(now.getTime() + delay), errorCode: error.code, errorMessage: message },
-      { code: error.code, message, retryInMs: delay },
+      { code: error.code, message, retryInMs: delay, ...said },
     )
   }
 
@@ -332,7 +336,7 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
   return uncertain(tx, target, now, message)
 }
 
-function uncertain(tx: Tx, target: PostTargetRow, now: Date, message: string) {
+function uncertain(tx: Tx, target: PostTargetRow, now: Date, message: string, said: { network?: NetworkReport } = {}) {
   return move(
     tx,
     target,
@@ -344,7 +348,7 @@ function uncertain(tx: Tx, target: PostTargetRow, now: Date, message: string) {
       errorCode: "unknown_outcome",
       errorMessage: `Sending this post broke off before the network answered, so it may or may not have gone out: ${message}`,
     },
-    { code: "unknown_outcome", message },
+    { code: "unknown_outcome", message, ...said },
   )
 }
 

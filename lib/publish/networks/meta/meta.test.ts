@@ -61,6 +61,24 @@ describe("reading Meta's errors", () => {
     failing({ code: 2, message: "temporary", is_transient: true }, 500)
     await expect(call(true)).rejects.toThrow(UnknownOutcomeError)
   })
+
+  it("keeps Meta's own codes and trace id with the error, whatever kind it is", async () => {
+    failing(
+      { code: 2, type: "OAuthException", message: "An unexpected error has occurred.", is_transient: true, fbtrace_id: "AbC123" },
+      500,
+    )
+    await expect(call(true)).rejects.toMatchObject({
+      name: "UnknownOutcomeError",
+      report: { status: 500, code: 2, type: "OAuthException", transient: true, trace: "AbC123" },
+    })
+    vi.unstubAllGlobals()
+    failing({ code: 100, error_subcode: 33, message: "Unsupported request" })
+    await expect(call()).rejects.toMatchObject({ name: "FatalError", report: { status: 400, code: 100, subcode: 33 } })
+    vi.unstubAllGlobals()
+    // A gateway's error page: no JSON, so only the status and the header.
+    stubFetch([["graph", new Response("<html>Bad Gateway</html>", { status: 502, headers: { "x-fb-trace-id": "HdR456" } })]])
+    await expect(call(true)).rejects.toMatchObject({ name: "UnknownOutcomeError", report: { status: 502, trace: "HdR456" } })
+  })
 })
 
 describe("Instagram", () => {

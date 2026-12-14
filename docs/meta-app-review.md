@@ -98,6 +98,21 @@ Instagram accounts they shared with us. We do not read or change business
 settings, people, ad accounts or any other business asset.
 ```
 
+### public_profile
+
+Meta puts this one in the request by itself. Leave it in: without it,
+people who have no role on the app cannot sign in with Facebook at all.
+
+```
+public_profile is granted automatically when a creator signs in with
+Facebook Login on our Accounts page to connect a Facebook Page or an
+Instagram account. We need that sign-in so the creator can choose which
+Pages or accounts to share with WeBuddhist Create. We do not request,
+store or display the person's name, profile picture or any other profile
+field. The Accounts page shows only the Pages and Instagram accounts the
+creator connected.
+```
+
 ## Instagram
 
 ### instagram_basic

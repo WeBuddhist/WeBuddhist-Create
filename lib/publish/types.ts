@@ -279,8 +279,19 @@ export type NetworkAdapter = {
    throws while publishing is treated as "nobody knows" (see worker.ts), so
    an adapter should throw one of these whenever it does know. */
 
+/** What the network itself reported about a failure: its own error code, a
+    trace id its support can look up. An adapter may set it on any of the
+    errors below; the worker keeps it in the post's history (the event's
+    `network`). It is for whoever looks into a failure, never shown to the
+    creator. */
+export type NetworkReport = Record<string, string | number | boolean>
+
+export class PublishError extends Error {
+  report?: NetworkReport
+}
+
 /** The post did not go out and trying again may work (rate limit, 5xx). */
-export class RetryableError extends Error {
+export class RetryableError extends PublishError {
   code: string
   retryAfterMs?: number
   constructor(message: string, options: { code?: string; retryAfterMs?: number } = {}) {
@@ -292,7 +303,7 @@ export class RetryableError extends Error {
 }
 
 /** The post did not go out and trying again will not help (rejected content). */
-export class FatalError extends Error {
+export class FatalError extends PublishError {
   code: string
   constructor(message: string, options: { code?: string } = {}) {
     super(message)
@@ -303,7 +314,7 @@ export class FatalError extends Error {
 
 /** The network no longer accepts this account's sign-in. The post did not
     go out; the creator has to connect the account again. */
-export class ReauthError extends Error {
+export class ReauthError extends PublishError {
   code = "reauth_required"
   constructor(message = "The network no longer accepts this account's sign-in.") {
     super(message)
@@ -314,7 +325,7 @@ export class ReauthError extends Error {
 /** The request that would have made the post broke off before the network
     answered, so the post may or may not exist. Never retried by itself,
     whichever step it came from. */
-export class UnknownOutcomeError extends Error {
+export class UnknownOutcomeError extends PublishError {
   code = "unknown_outcome"
   constructor(message: string) {
     super(message)
