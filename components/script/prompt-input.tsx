@@ -4,8 +4,8 @@ import type { RefObject } from "react"
 import { ArrowUpIcon } from "@phosphor-icons/react"
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
-import { Slider } from "@/components/ui/slider"
 import { Spinner } from "@/components/ui/spinner"
+import { StepSlider } from "@/components/ui/step-slider"
 import { DEFAULT_DURATION, durationLabel, DURATIONS, MAX_PROMPT_LENGTH, wordsFor } from "@/lib/script/rules"
 
 type Props = {
@@ -83,23 +83,20 @@ export function PromptInput({
           align="block-end"
           // A click on the foot of the box is a click on the box, unless it was on one of the foot's own controls.
           onClick={(event) => {
-            if (!(event.target as HTMLElement).closest("button, [data-slot=slider]")) textareaRef.current?.focus()
+            if (!(event.target as HTMLElement).closest("button, [data-slot=step-slider]")) textareaRef.current?.focus()
           }}
         >
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <span id="script-length-label">Length</span>
-            <div className="w-28 sm:w-40">
-              <Slider
+            {/* Wide enough that the knob covers one stop's dot and no part of the next. */}
+            <div className="w-36 sm:w-44">
+              <StepSlider
                 aria-labelledby="script-length-label"
-                min={0}
-                max={DURATIONS.length - 1}
-                step={1}
-                // One thumb: the slider draws a thumb for each value it is given, and two when given a bare number.
-                value={[Math.max(0, DURATIONS.indexOf(duration as (typeof DURATIONS)[number]))]}
-                onValueChange={(stops) => onDuration(DURATIONS[typeof stops === "number" ? stops : stops[0]] ?? DEFAULT_DURATION)}
-                getAriaValueText={(_text, stop) => lengthText(DURATIONS[stop] ?? DEFAULT_DURATION)}
+                stops={DURATIONS.length}
+                value={Math.max(0, DURATIONS.indexOf(duration as (typeof DURATIONS)[number]))}
+                onValueChange={(stop) => onDuration(DURATIONS[stop] ?? DEFAULT_DURATION)}
+                getAriaValueText={(stop) => lengthText(DURATIONS[stop] ?? DEFAULT_DURATION)}
                 disabled={unavailable}
-                className="py-2"
               />
             </div>
             <span className="text-foreground tabular-nums">
