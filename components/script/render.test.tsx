@@ -34,7 +34,6 @@ const source = (over: Partial<ScriptSource>): ScriptSource => ({
   title: "The Dhammapada",
   reference: "1-5",
   text: "Hatred is never appeased by hatred in this world. By non-hatred alone is hatred appeased.",
-  url: "https://example.org/dhammapada",
   textId: "t1",
   editionId: "e1",
   segmentIds: ["s1"],
@@ -55,10 +54,9 @@ const sources = [
     key: "p2",
     title: "The Way of the Bodhisattva",
     reference: null,
-    url: null,
     text: "There is no evil like hatred, and no fortitude like patience.",
   }),
-  source({ key: "p3", title: "Udanavarga", reference: "20", url: null, text: "One who has conquered anger sleeps at ease." }),
+  source({ key: "p3", title: "Udanavarga", reference: "20", text: "One who has conquered anger sleeps at ease." }),
   // Found by the run, but no longer cited in the text.
   source({ key: "p4", title: "A text nobody cites", text: "Unused." }),
 ]
@@ -326,27 +324,23 @@ describe("the Script tool's screens render", () => {
     expect(html).not.toContain("<a")
   })
 
-  it("sources: the cited passages in order, each with how the script used it", () => {
-    const html = render(<Sources body={body} sources={sources} language="en" />)
+  it("sources: the cited passages in order, each closed, with a link to it on WeBuddhist", () => {
+    const html = render(<Sources body={body} sources={sources} />)
     expect(html.indexOf("The Dhammapada")).toBeLessThan(html.indexOf("The Way of the Bodhisattva"))
-    expect(html).toMatch(/The Dhammapada<span[^>]*>, 1-5</)
-    expect(html).toContain("Quoted word for word")
-    expect(html).toContain("Drawn on, not quoted")
-    expect(html).toContain("The quotation differs from the passage")
-    expect(html).toContain('href="https://example.org/dhammapada"')
+    // Under a title, the passage's number within its text; a passage that has none has only the link.
+    expect(html).toMatch(/>1-5<\/span>/)
+    // Every one begins closed: its passage is behind its row.
+    expect(html.match(/aria-expanded="false"/g)).toHaveLength(3)
+    expect(html).not.toContain("By non-hatred alone is hatred appeased.")
+    // The link shows without opening the row, and is not inside the button that opens it.
+    expect(html.match(/Read on WeBuddhist/g)).toHaveLength(3)
+    expect(html).toContain('href="https://webuddhist.com/chapter?text_id=e1&amp;segment_id=s1"')
+    expect(html.split("</button>").every((upTo) => !upTo.slice(upTo.lastIndexOf("<button")).includes("<a "))).toBe(true)
     expect(html).not.toContain("A text nobody cites")
   })
 
-  it("sources: a quotation in another language is a translation, not a misquotation", () => {
-    const html = render(<Sources body={body} sources={sources} language="hi" />)
-    expect(html).toContain("Translated: read it against the passage")
-    expect(html).not.toContain("The quotation differs from the passage")
-  })
-
   it("sources: says so when the script cites nothing", () => {
-    expect(render(<Sources body="No scripture here." sources={[]} language="en" />)).toContain(
-      "cites no passage from the WeBuddhist library",
-    )
+    expect(render(<Sources body="No scripture here." sources={[]} />)).toContain("cites no passage from the WeBuddhist library")
   })
 
   it("script: its owner reads it with its length, its sources and what was asked, and can edit, copy and delete", () => {
@@ -355,7 +349,8 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("Written for 2 min")
     expect(html).toMatch(/\d+ words, about \d+ sec to say/)
     expect(html).toContain("Sources")
-    expect(html).toContain("What you asked for")
+    // What was asked is under the title, before the script and its sources.
+    expect(html.indexOf("What you asked for")).toBeLessThan(html.indexOf("Copy text"))
     expect(html).toContain("Copy text")
     expect(html).toContain("Edit")
     expect(html).toContain("Delete")

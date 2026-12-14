@@ -32,7 +32,6 @@ const source: ScriptSource = {
   title: "The Dhammapada",
   reference: "1-5",
   text: "Hatred is never appeased by hatred in this world.",
-  url: "https://example.org/dhammapada",
   textId: "text-1",
   editionId: "edition-1",
   segmentIds: ["segment-1"],

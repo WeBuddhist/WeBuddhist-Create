@@ -110,6 +110,7 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
             <LocalTime iso={script.createdAt} />
           </p>
         </div>
+        <Asked script={script} />
         {script.shared && script.tags.length > 0 ? (
           <ul aria-label="Tags" className="flex flex-wrap gap-1.5">
             {script.tags.map((tag) => (
@@ -167,14 +168,22 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
             <ScriptText body={script.body} className="max-w-prose" />
           </article>
         )}
-        <aside className="flex flex-col gap-6">
-          <section aria-labelledby="sources-heading" className="flex flex-col gap-3">
+        {/* Beside the script the sources keep their place on the screen and
+            scroll on their own, so a long list of them does not carry the
+            page past the end of the script, and a long script does not
+            leave them behind. Under it, on a narrow screen, they are part
+            of the page. The padding, taken back by the margin, is the gap
+            above them once they are held at the top of the screen, and
+            at the sides room for a focus ring, which a box that scrolls
+            would otherwise cut off. */}
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-0 lg:-mx-1 lg:-my-6 lg:max-h-dvh lg:overflow-y-auto lg:px-1 lg:py-6">
+          {/* The first source brings its own space above it. */}
+          <section aria-labelledby="sources-heading" className="flex flex-col gap-1">
             <h2 id="sources-heading" className="font-heading text-sm font-medium">
               Sources
             </h2>
-            <Sources body={script.body} sources={script.sources} language={script.language} />
+            <Sources body={script.body} sources={script.sources} />
           </section>
-          <Asked script={script} />
         </aside>
       </div>
     </div>
@@ -194,7 +203,7 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
 function Asked({ script }: { script: ScriptView }) {
   if (!script.prompt) return null
   return (
-    <section aria-labelledby="asked-heading" className="flex flex-col gap-2">
+    <section aria-labelledby="asked-heading" className="flex max-w-prose flex-col gap-2">
       <h2 id="asked-heading" className="font-heading text-sm font-medium">
         What you asked for
       </h2>

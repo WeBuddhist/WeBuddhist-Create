@@ -41,11 +41,20 @@ export type ScriptSource = {
   reference: string | null
   /** The passage's words. */
   text: string
-  /** Where the library's edition came from, when it gives a link. */
-  url: string | null
+  /** What it is in the library: its text, the edition of it that was read, and its segments in reading order. */
   textId: string
   editionId: string
   segmentIds: string[]
+}
+
+/** The passage in the reader on WeBuddhist (webuddhist.com), opened at its first
+    segment. The reader calls an edition's id `text_id`. A link made from
+    the ids, so a script written before this link was shown has it too. */
+export function readerLink(source: Pick<ScriptSource, "editionId" | "segmentIds">): string {
+  const link = new URL("https://webuddhist.com/chapter")
+  link.searchParams.set("text_id", source.editionId)
+  if (source.segmentIds[0]) link.searchParams.set("segment_id", source.segmentIds[0])
+  return link.href
 }
 
 /* In a script's text a passage is cited by its key in double brackets,
@@ -119,44 +128,4 @@ export function tidyTags(tags: string[]): string[] {
     )
     .filter(Boolean)
   return [...new Set(tidy)].slice(0, MAX_TAGS)
-}
-
-/* How a script uses a passage it cites, as far as the words can show:
-   "verbatim" when every quotation that leads up to the passage's mark is
-   in the passage word for word, "differs" when one is not, "none" when
-   the passage is drawn on without being quoted. Shown beside each source,
-   so a creator sees which quotations to read against the passage before
-   publishing them. Capitals, punctuation and line breaks do not count; a
-   quotation cut with "…" is checked piece by piece. */
-export type QuoteCheck = "verbatim" | "differs" | "none"
-
-const QUOTATION = /["“]([^"“”]{12,})["”]/g
-const wordsOnly = (text: string) =>
-  text
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-
-export function quoteCheck(body: string, source: Pick<ScriptSource, "key" | "text">): QuoteCheck {
-  const passage = ` ${wordsOnly(source.text)} `
-  let quoted = false
-  for (const paragraph of body.split(/\n\s*\n/)) {
-    // The words that lead up to each mark: from the mark before it, or from the start of the paragraph.
-    let from = 0
-    for (const mark of paragraph.matchAll(MARKER)) {
-      const stretch = paragraph.slice(from, mark.index)
-      from = mark.index + mark[0].length
-      if (mark[1] !== source.key) continue
-      for (const [, quotation] of stretch.matchAll(QUOTATION)) {
-        quoted = true
-        const pieces = quotation
-          .split(/\.{3,}|…|\[[^\]]*\]/)
-          .map(wordsOnly)
-          .filter(Boolean)
-        if (!pieces.every((piece) => passage.includes(` ${piece} `))) return "differs"
-      }
-    }
-  }
-  return quoted ? "verbatim" : "none"
 }

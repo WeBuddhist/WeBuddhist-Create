@@ -82,7 +82,6 @@ const shelf: Shelf = {
     s2: { lines: ["There is no evil like hatred."], reference: "6-2" },
     s3: { lines: ["Conquer anger with non-anger."], reference: "17-3" },
   },
-  editions: { "edition-of-dhp": "https://example.org/dhammapada", "edition-of-bca": "A printed book" },
 }
 
 /** What the model was sent in its `round`th round (from 0), as text. */
@@ -142,7 +141,6 @@ describe("writing a script", () => {
           title: "The Dhammapada",
           reference: "1-5",
           text: "Hatred is never appeased by hatred in this world.",
-          url: "https://example.org/dhammapada",
           textId: "dhp",
           editionId: "edition-of-dhp",
           segmentIds: ["s1"],
@@ -203,8 +201,7 @@ describe("writing a script", () => {
 
     expect(result.body).toBe("Real. [[p2]] Made up. Both. [[p1]]")
     expect(result.sources.map((source) => source.key)).toEqual(["p2", "p1"])
-    // A source that is not a link is not offered as one.
-    expect(result.sources[0]).toMatchObject({ title: "The Way of the Bodhisattva", url: null })
+    expect(result.sources[0]).toMatchObject({ title: "The Way of the Bodhisattva", editionId: "edition-of-bca" })
   })
 
   it("writes without searching when the model sees no need", async () => {

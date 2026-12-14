@@ -219,7 +219,7 @@ export async function writeScript(
   const { title: heading, body: draft } = untitled(last.text)
   if (!draft) throw new RunError("The model finished without writing a script. Try again.")
 
-  const { body, sources } = await settleCitations(draft, passages)
+  const { body, sources } = settleCitations(draft, passages)
   const usage = await run.totalUsage
   const labels = await label(using.model, input.prompt, heading, body)
 

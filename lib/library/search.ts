@@ -1,7 +1,6 @@
 import "server-only"
 
 import {
-  getEdition,
   getSegment,
   getSegmentContent,
   getText,
@@ -116,18 +115,6 @@ async function costed<T>(work: () => Promise<T>): Promise<[T, Cost]> {
     requests++
   }, work)
   return [value, { requests, ms: Math.round(performance.now() - began) }]
-}
-
-/** Where the library's edition of a passage came from, when it gives a
-    link (84000's page for a translation, say). Null when it gives none, or
-    could not be asked: a script is not held up for a link. */
-export async function sourceLink(editionId: string): Promise<string | null> {
-  try {
-    const { source } = await getEdition(editionId)
-    return source && /^https?:\/\/\S+$/i.test(source.trim()) ? source.trim() : null
-  } catch {
-    return null
-  }
 }
 
 /** Trimmed, without repeats (the search ignores case), and no more than the tool allows. */

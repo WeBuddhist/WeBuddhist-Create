@@ -84,7 +84,7 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       adds; `main` does not read it.
 - [ ] **Try it signed in**, on the branch: a script at 1 minute and at 5
       (is the word count near the target?); open each source link and
-      read a "quoted word for word" passage against its quotation; a
+      read a passage against its quotation; a
       request in Hindi or Tibetan; edit and save; share with tags, open
       the directory from a second account, and use the script as a
       starting point there; stop sharing; delete.

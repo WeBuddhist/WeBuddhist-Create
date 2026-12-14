@@ -48,7 +48,7 @@ export class LibraryError extends Error {
 const watching = new AsyncLocalStorage<() => void>()
 
 /** Runs `work`, calling `onRequest` for each request it sends to the
-    library. A text or edition that is remembered is not asked for again,
+    library. A text that is remembered is not asked for again,
     so nothing is told of it. */
 export function watchLibrary<T>(onRequest: () => void, work: () => Promise<T>): Promise<T> {
   return watching.run(onRequest, work)
@@ -135,14 +135,6 @@ const text = z.object({
   language: z.string(),
 })
 
-export type LibraryEdition = {
-  id: string
-  /** Where the edition was taken from, often a link (84000's page for the translation). */
-  source: string | null
-}
-
-const edition = z.object({ id: z.string(), source: z.string().nullish() })
-
 export type LibrarySegment = {
   id: string
   /** The segment's number within its text, e.g. "1-86". */
@@ -157,9 +149,9 @@ const segment = z.object({
   lines: z.array(z.object({ start: z.number(), end: z.number() })).nullish(),
 })
 
-/* A text's title and an edition's source do not change from one minute to
-   the next, and the same few texts answer most searches, so both are kept
-   for the life of the process. The promise is what is kept, so two lookups
+/* A text's title and language do not change from one minute to the next,
+   and the same few texts answer most searches, so they are kept for the
+   life of the process. The promise is what is kept, so two lookups
    of the same text at the same moment are one request; a failed one is
    forgotten and asked again next time. */
 const MAX_KEPT = 2_000
@@ -186,11 +178,6 @@ export const getText = remembered(async (id: string): Promise<LibraryText> => {
   return { id: found.id, title, language: found.language }
 })
 
-export const getEdition = remembered(async (id: string): Promise<LibraryEdition> => {
-  const found = await get("/v2/editions/{id}", edition, { id })
-  return { id: found.id, source: found.source ?? null }
-})
-
 export async function getSegment(id: string): Promise<LibrarySegment> {
   const found = await get("/v2/segments/{id}", segment, { id })
   return { id: found.id, reference: found.reference ?? null, lines: found.lines ?? [] }
@@ -201,8 +188,7 @@ export function getSegmentContent(id: string): Promise<string> {
   return get("/v2/segments/{id}/content", z.string(), { id })
 }
 
-/** For tests: drop what has been remembered about texts and editions. */
+/** For tests: drop what has been remembered about texts. */
 export function resetLibrary() {
   getText.forget()
-  getEdition.forget()
 }

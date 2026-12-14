@@ -10,7 +10,7 @@ import {
   keepMarkers,
   MAX_TAG_LENGTH,
   MAX_TAGS,
-  quoteCheck,
+  readerLink,
   spokenSeconds,
   tidyTags,
   plainText,
@@ -71,6 +71,18 @@ describe("citation marks", () => {
   })
 })
 
+describe("a source's link to WeBuddhist", () => {
+  it("opens the reader at the passage's first segment, the edition's id as text_id", () => {
+    expect(readerLink({ editionId: "BRDLwpwmbRLMQ9xUd0xI", segmentIds: ["seg 1", "seg2"] })).toBe(
+      "https://webuddhist.com/chapter?text_id=BRDLwpwmbRLMQ9xUd0xI&segment_id=seg+1",
+    )
+  })
+
+  it("opens the text when the passage names no segment", () => {
+    expect(readerLink({ editionId: "e1", segmentIds: [] })).toBe("https://webuddhist.com/chapter?text_id=e1")
+  })
+})
+
 describe("counting words", () => {
   it("counts words, not marks or Markdown", () => {
     expect(countWords("# On anger\n\n**Anger** burns the one who holds it. [[p1]]\n\n— a pause —")).toBe(11)
@@ -105,44 +117,5 @@ describe("tags", () => {
 
   it("keeps no more than the limit", () => {
     expect(tidyTags(Array.from({ length: 20 }, (_, index) => `tag ${index}`))).toHaveLength(MAX_TAGS)
-  })
-})
-
-describe("checking a quotation against its passage", () => {
-  const source = {
-    key: "p1",
-    text: "Hatred is never appeased by hatred in this world;\nBy non-hatred alone is hatred appeased.\nThis is a law eternal.",
-  }
-
-  it("knows a quotation that is in the passage word for word", () => {
-    expect(quoteCheck("The Dhammapada says, “Hatred is never appeased by hatred in this world.” [[p1]]", source)).toBe("verbatim")
-    // Capitals, punctuation and the line breaks of verse do not count.
-    expect(quoteCheck('"hatred is never appeased by hatred in this world, by non-hatred alone is hatred appeased" [[p1]]', source)).toBe(
-      "verbatim",
-    )
-  })
-
-  it("checks a quotation cut with an ellipsis piece by piece", () => {
-    expect(quoteCheck("“Hatred is never appeased by hatred … This is a law eternal.” [[p1]]", source)).toBe("verbatim")
-    expect(quoteCheck("“Hatred is never appeased by hatred ... this is the eternal law.” [[p1]]", source)).toBe("differs")
-  })
-
-  it("knows a quotation that was reworded", () => {
-    expect(quoteCheck("The Buddha said, “Hatred never ends through hatred in this world.” [[p1]]", source)).toBe("differs")
-    // Part of a word is not the word.
-    expect(quoteCheck("“never appeased by hat” [[p1]]", source)).toBe("differs")
-  })
-
-  it("says so when the passage is drawn on and not quoted", () => {
-    expect(quoteCheck("The Dhammapada teaches that hatred does not end hatred. [[p1]]", source)).toBe("none")
-    expect(quoteCheck("A title in quotes, “Anger”, is not a quotation. [[p1]]", source)).toBe("none")
-    expect(quoteCheck("Nothing cites it here.", source)).toBe("none")
-  })
-
-  it("reads only the words that lead up to that passage's mark", () => {
-    const body =
-      "“Conquer anger with non-anger.” [[p2]] And then, “Hatred is never appeased by hatred in this world.” [[p1]]\n\n“Something else entirely, said later.” [[p2]]"
-    expect(quoteCheck(body, source)).toBe("verbatim")
-    expect(quoteCheck(body, { key: "p2", text: "Conquer anger with non-anger." })).toBe("differs")
   })
 })

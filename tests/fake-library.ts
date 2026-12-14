@@ -9,8 +9,6 @@ export type Shelf = {
   searches?: Record<string, Hit[] | number>
   texts?: Record<string, { title: Record<string, string>; language: string } | number>
   segments?: Record<string, { lines: string[]; reference?: string } | number>
-  /** Where an edition was taken from. An edition nobody described is not found. */
-  editions?: Record<string, string | null>
 }
 
 export const hit = (textId: string, segmentIds: string[], score = 1, context = ""): Hit => ({
@@ -47,7 +45,6 @@ export function library(shelf: Shelf): Seen[] {
           const lines = segment.lines.map((line) => ({ start: at, end: (at += Array.from(line).length) }))
           return json({ id, reference: segment.reference ?? null, lines })
         }
-        if (kind === "editions") return id in (shelf.editions ?? {}) ? json({ id, source: shelf.editions![id] }) : failed(404)
         return failed(404)
       },
     ],

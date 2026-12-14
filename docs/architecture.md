@@ -260,11 +260,12 @@ call fails the script is kept, without tags.
 The model is not trusted to cite correctly. `lib/script/citations.ts`
 keeps a mark only if the tool returned that passage in this run, and
 stores a copy of each cited passage with the script (title, reference,
-words, and the edition's link), so the script reads the same whatever
-later happens to the library. On the page, `quoteCheck`
-(`lib/script/rules.ts`) compares each quotation with its passage and says
-"quoted word for word", "the quotation differs" or "drawn on, not quoted".
-A script that cites nothing says so.
+words, and its ids in the library), so the script reads the same whatever
+later happens to the library. The link beside a source is made from those
+ids (`readerLink` in `lib/script/rules.ts`) and opens the passage in the
+reader on webuddhist.com. The page lists each source with its passage
+whole, for the creator to read a quotation against; nothing on the page
+judges whether a quotation matches. A script that cites nothing says so.
 
 ### Sharing
 
