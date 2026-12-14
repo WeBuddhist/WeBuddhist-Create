@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react"
 
-import { citedKeys } from "@/lib/script/rules"
+import { citedKeys, withoutCues } from "@/lib/script/rules"
 import { cn } from "@/lib/utils"
 
 /* A script's text, set for reading. The text is Markdown of the plainest
@@ -8,8 +8,10 @@ import { cn } from "@/lib/utils"
    emphasis, a quoted block. Each citation mark, `[[p3]]`, becomes a small
    number that leads to its passage in the list of sources
    (components/script/sources.tsx), numbered in the order the script first
-   cites them. Nothing here is set as HTML: the text only ever becomes
-   elements built by this file. */
+   cites them. A visual cue, `[Visual: ...]` on a line of its own, is not
+   spoken and is not shown here: the Scenes view (components/script/scenes.tsx)
+   is where it is read. Nothing here is set as HTML: the text only ever
+   becomes elements built by this file. */
 
 /** The id of a source's entry in the list, for a mark to point at. */
 export const sourceAnchor = (key: string) => `source-${key}`
@@ -72,12 +74,13 @@ type Props = {
   className?: string
   /** The page whose list of sources the marks lead to. Left out, it is this page; null where there is no list yet, and the marks are numbers only. */
   sourcesAt?: string | null
+  /** The whole script, when `body` is one part of it, so that the marks carry the script's numbers and not the part's. */
+  numbering?: string
 }
 
-export function ScriptText({ body, className, sourcesAt = "" }: Props) {
-  const marks: Marks = { numbers: new Map(citedKeys(body).map((key, index) => [key, index + 1])), sourcesAt }
-  const blocks = body
-    .trim()
+export function ScriptText({ body, className, sourcesAt = "", numbering = body }: Props) {
+  const marks: Marks = { numbers: new Map(citedKeys(numbering).map((key, index) => [key, index + 1])), sourcesAt }
+  const blocks = withoutCues(body)
     .split(/\n\s*\n/)
     .filter((block) => block.trim())
   return (

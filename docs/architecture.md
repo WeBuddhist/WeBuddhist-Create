@@ -251,6 +251,18 @@ minute (`lib/script/rules.ts`), and the script follows the language of the
 request; passages are English, so in another language a quotation is the
 model's translation.
 
+Before each paragraph the model writes one visual cue on a line of its
+own, `[Visual: a monk sweeping a courtyard at dawn, wide shot]`: what is
+on screen while the paragraph is spoken, in English, in one style for the
+whole script. A paragraph is one scene of the video the script may become,
+and the cue stays in the body with the words. `scenes()` in
+`lib/script/rules.ts` turns the body into scenes, each with its cue, its
+words and when it begins at 140 words a minute; that is what the Scenes
+view (`components/script/scenes.tsx`) shows and what a video tool will
+read. The Script view, the word count and every copy of the words leave
+the cues out (`withoutCues`). Why this shape, from what the script-to-video
+tools do, is in [script-research.md](script-research.md).
+
 Only the model's last step is the script, and its first line, `# Title`,
 is its title. A second, short call labels it: tags and language. If that
 call fails the script is kept, without tags.

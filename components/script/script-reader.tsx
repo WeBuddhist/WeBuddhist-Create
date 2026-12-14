@@ -3,7 +3,15 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
-import { ArrowClockwiseIcon, CopyIcon, CopySimpleIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import {
+  ArrowClockwiseIcon,
+  CopyIcon,
+  CopySimpleIcon,
+  FilmStripIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
@@ -22,17 +30,28 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { LocalTime } from "@/components/local-time"
 import { unwrap } from "@/components/publish/unwrap"
+import { Scenes } from "@/components/script/scenes"
 import { ScriptText } from "@/components/script/script-text"
 import { ShareDialog } from "@/components/script/share-dialog"
 import { Sources } from "@/components/script/sources"
 import { useScript } from "@/components/script/use-script"
 import { copyScriptAction, deleteScriptAction, saveScriptAction } from "@/app/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
-import { countWords, durationLabel, MAX_BODY_LENGTH, MAX_TITLE_LENGTH, plainText, spokenSeconds } from "@/lib/script/rules"
+import {
+  countWords,
+  durationLabel,
+  MAX_BODY_LENGTH,
+  MAX_TITLE_LENGTH,
+  plainText,
+  scenes,
+  scenesAsText,
+  spokenSeconds,
+} from "@/lib/script/rules"
 
 /* One script, as its page shows it. What that is depends on where the
    script stands:
@@ -40,14 +59,16 @@ import { countWords, durationLabel, MAX_BODY_LENGTH, MAX_TITLE_LENGTH, plainText
    - still being written: a note that says so, and the page keeps asking
      until it is done (useScript);
    - not written: why, what was asked for, and a way to ask again;
-   - written: the script set for reading, the passages it cites beside it,
-     and for its owner the means to share, edit, copy and delete it.
+   - written: the script set for reading, or as the scenes of a video
+     (components/script/scenes.tsx), the passages it cites beside it, and
+     for its owner the means to share, edit, copy and delete it.
      Anyone else reading a shared script sees the text, its sources and
      whose it is, and can take a copy of their own to work on. */
 export function ScriptReader({ script: initial }: { script: ScriptView }) {
   const script = useScript(initial)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [view, setView] = useState<"script" | "scenes">("script")
 
   if (script.status === "generating") {
     return (
@@ -133,6 +154,10 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
               <CopyIcon data-icon="inline-start" />
               Copy text
             </Button>
+            <Button variant="outline" onClick={() => copyScenes(script)}>
+              <FilmStripIcon data-icon="inline-start" />
+              Copy scenes
+            </Button>
             {script.mine ? (
               <>
                 <Button
@@ -164,9 +189,22 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
         {editing ? (
           <Editor script={script} onDone={() => setEditing(false)} onError={setError} />
         ) : (
-          <article lang={script.language ?? undefined}>
-            <ScriptText body={script.body} className="max-w-prose" />
-          </article>
+          <Tabs value={view} onValueChange={(value) => setView(value === "scenes" ? "scenes" : "script")} className="gap-4">
+            <TabsList aria-label="How to read the script">
+              <TabsTrigger value="script">Script</TabsTrigger>
+              <TabsTrigger value="scenes">Scenes</TabsTrigger>
+            </TabsList>
+            <TabsContent value="script" className="text-base">
+              <article lang={script.language ?? undefined}>
+                <ScriptText body={script.body} className="max-w-prose" />
+              </article>
+            </TabsContent>
+            <TabsContent value="scenes" className="text-base">
+              <article lang={script.language ?? undefined}>
+                <Scenes body={script.body} />
+              </article>
+            </TabsContent>
+          </Tabs>
         )}
         {/* Beside the script the sources keep their place on the screen and
             scroll on their own, so a long list of them does not carry the
@@ -222,6 +260,20 @@ async function copy(script: ScriptView) {
   }
 }
 
+/** The scenes as a table, for a spreadsheet or a video tool that takes one. */
+async function copyScenes(script: ScriptView) {
+  try {
+    await navigator.clipboard.writeText(scenesAsText(script.title, scenes(script.body)))
+    toast.add({
+      type: "success",
+      title: "Copied",
+      description: "The scenes are on your clipboard as a table: scene, start, visual, words. Paste it into a spreadsheet or a video tool.",
+    })
+  } catch {
+    toast.add({ type: "error", title: "Could not copy", description: "The browser did not allow it. Open Scenes and copy them by hand." })
+  }
+}
+
 /* The script as its owner edits it: the title and the Markdown itself,
    marks included, since a mark is what ties a sentence to its passage. The
    count under it is of the words as they stand, so cutting to length can
@@ -262,7 +314,8 @@ function Editor({ script, onDone, onError }: { script: ScriptView; onDone: () =>
             className="min-h-96 text-sm leading-relaxed"
           />
           <FieldDescription id="script-body-help">
-            A mark such as [[p1]] ties the words before it to a source. Take a mark out and its source is no longer listed.
+            A mark such as [[p1]] ties the words before it to a source. Take a mark out and its source is no longer listed. A line such as
+            [Visual: a monk sweeping a courtyard at dawn] before a paragraph says what is on screen for that scene; it is not read aloud.
             {words ? (
               <span className="tabular-nums">
                 {" "}

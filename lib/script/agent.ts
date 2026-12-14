@@ -95,7 +95,14 @@ Each passage comes back with an id (p1, p2, ...), the title of its text, and its
 - Keep to the spoken length you are given, within about a tenth either way. It is the length of the words to be spoken.
 - Write for the ear: sentences a person can say in one breath, plain words, one idea at a time. Open with something that earns the next ten seconds, and end on something the listener can carry away.
 - Stay true to the tradition. If the request names a school or a teacher, keep to it. Do not invent stories, dates or sayings of real teachers, and do not promise what practice will do for anyone's health.
-- Format: Markdown. The first line is the title, as "# Title". After it, only the words to be spoken, in paragraphs. No headings between sections, no camera or editing directions, unless the creator asks for them.
+- Format: Markdown. The first line is the title, as "# Title". After it, the words to be spoken, in paragraphs. No headings between sections, and no camera or editing directions among the spoken words, unless the creator asks for them.
+- Each paragraph is one scene of the video the script may become: one idea, about 8 to 20 seconds of speech (20 to 45 words). A longer script has more scenes, not longer ones.
+- On the line directly before each paragraph, write one visual note in square brackets: what is on screen while those words are spoken. Like this:
+
+[Visual: a monk sweeping a stone courtyard at first light, wide shot, soft haze, muted colours]
+Someone cuts in front of you in traffic, and the heat rises before you have decided anything.
+
+  The note is for a video generator, not a reader: a place, who or what is in frame, the light, the framing. It is in English whatever the script's language, 10 to 25 words. Choose one visual style for the whole script, name it in the first note, and keep to it. No text on screen, no living people by name, nothing that would need the creator's own footage. The notes are not read aloud and do not count toward the spoken length.
 - Your reply is the script and nothing else: no note before it, no comment after it, and nothing written before or between searches.`
 
 const SEARCH_DESCRIPTION = `Search the WeBuddhist library for passages on a topic. Returns up to twelve whole passages from English translations, each with an id to cite it by, the title of its text and its words, drawn from several texts.

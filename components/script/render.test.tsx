@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 
+import { Scenes } from "@/components/script/scenes"
 import { ScriptChat, ScriptThread } from "@/components/script/script-chat"
 import { ScriptList } from "@/components/script/script-list"
 import { ScriptReader } from "@/components/script/script-reader"
@@ -318,6 +319,40 @@ describe("the Script tool's screens render", () => {
     expect(plain).toContain('<span class="sr-only">Source </span>1')
   })
 
+  it("text: a visual cue is not spoken, and is not shown", () => {
+    const html = render(<ScriptText body={"[Visual: a courtyard at dawn]\nThe words. [[p1]]\n\n[Visual: hands at rest]\n\nMore words."} />)
+    expect(html).not.toContain("Visual")
+    expect(html).not.toContain("courtyard")
+    expect(html).toContain("The words.")
+    expect(html).toContain("More words.")
+  })
+
+  it("scenes: one per paragraph, with when it begins, what is on screen and the words with the script's source numbers", () => {
+    const cued = [
+      "[Visual: a stone courtyard at dawn, wide shot]\nSomeone cuts in front of you, and the heat rises before you have decided anything.",
+      'The verse says, "Hatred is never appeased by hatred in this world." [[p1]]',
+      "[Visual: hands at rest on a wooden table]\nPatience is not weakness, whatever the moment says. [[p2]]",
+    ].join("\n\n")
+    const html = render(<Scenes body={cued} sourcesAt="/studio/script/abc" />)
+    expect(html).toContain("Scene 1")
+    expect(html).toContain("Scene 3")
+    expect(html).toContain("0:00")
+    expect(html).toContain("a stone courtyard at dawn, wide shot")
+    expect(html).toContain("No visual note")
+    expect(html).not.toContain("[Visual")
+    // The second scene's mark is the script's first source, the third's its second.
+    expect(html).toContain('href="/studio/script/abc#source-p1"')
+    expect(html).toContain('aria-label="Source 2"')
+    expect(html).toContain("3 scenes, about")
+  })
+
+  it("scenes: writing without spaces has scenes but no times", () => {
+    const html = render(<Scenes body={"[Visual: prayer flags]\nབདེ་བ་ནི་སེམས་ཀྱི་རང་བཞིན་ཡིན།"} />)
+    expect(html).toContain("prayer flags")
+    expect(html).not.toContain("0:00")
+    expect(html).toContain("1 scene.")
+  })
+
   it("text: writes what it is given as text, never as HTML", () => {
     const html = render(<ScriptText body={'<img src=x onerror="alert(1)"> and [a link](javascript:alert(1))'} />)
     expect(html).not.toContain("<img")
@@ -352,6 +387,10 @@ describe("the Script tool's screens render", () => {
     // What was asked is under the title, before the script and its sources.
     expect(html.indexOf("What you asked for")).toBeLessThan(html.indexOf("Copy text"))
     expect(html).toContain("Copy text")
+    expect(html).toContain("Copy scenes")
+    // Two ways to read it, the script first.
+    expect(html).toMatch(/role="tab"[^>]*>Script</)
+    expect(html).toMatch(/role="tab"[^>]*>Scenes</)
     expect(html).toContain("Edit")
     expect(html).toContain("Delete")
     expect(html).not.toContain("By Tenzin")

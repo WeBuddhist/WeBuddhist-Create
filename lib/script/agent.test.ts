@@ -204,6 +204,18 @@ describe("writing a script", () => {
     expect(result.sources[0]).toMatchObject({ title: "The Way of the Bodhisattva", editionId: "edition-of-bca" })
   })
 
+  it("keeps the visual cues with the words, and the marks among them", async () => {
+    library(shelf)
+    const cued =
+      "[Visual: a courtyard at dawn, wide shot]\nThe Dhammapada says, “Hatred is never appeased by hatred.” [[p1]]\n\n[Visual: hands at rest]\nSo we begin. [[p9]]"
+    const mock = model([searches(["anger"]), says("# Title\n\n", cued)])
+    const { result } = await run(mock)
+
+    expect(result.body).toBe(cued.replace(" [[p9]]", ""))
+    expect(result.sources.map((source) => source.key)).toEqual(["p1"])
+    expect(sent(mock, 0)).toContain("[Visual:")
+  })
+
   it("writes without searching when the model sees no need", async () => {
     const seen = library(shelf)
     const { result, events } = await run(model([says("# Welcome\n\nThank you for being here.")]))

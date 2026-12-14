@@ -11,9 +11,13 @@ import {
   MAX_TAG_LENGTH,
   MAX_TAGS,
   readerLink,
+  scenes,
+  scenesAsText,
   spokenSeconds,
   tidyTags,
+  timeLabel,
   plainText,
+  withoutCues,
   withoutMarkers,
   wordsFor,
 } from "@/lib/script/rules"
@@ -90,6 +94,10 @@ describe("counting words", () => {
     expect(countWords("[[p1]]")).toBe(0)
   })
 
+  it("does not count a visual cue, which is not spoken", () => {
+    expect(countWords("[Visual: a monk sweeping a courtyard at dawn, wide shot]\nAnger burns the one who holds it.")).toBe(7)
+  })
+
   it("counts words in other writing that puts spaces between them", () => {
     expect(countWords("क्रोध उसी को जलाता है जो उसे पकड़े रहता है")).toBe(10)
   })
@@ -117,5 +125,72 @@ describe("tags", () => {
 
   it("keeps no more than the limit", () => {
     expect(tidyTags(Array.from({ length: 20 }, (_, index) => `tag ${index}`))).toHaveLength(MAX_TAGS)
+  })
+})
+
+describe("scenes", () => {
+  const script = [
+    "## Opening",
+    "[Visual: a monk sweeping a stone courtyard at dawn, wide shot, muted colours]\nSomeone cuts in front of you, and the heat **rises** before you have decided anything.",
+    "[Visual: close on hands resting on a wooden table]",
+    'The verse says, "Hatred is never appeased by hatred in this world." [[p1]] Seven more words to make it longer.',
+    "A paragraph that was given no cue at all.",
+    "[Visual: an orphan cue at the end]",
+  ].join("\n\n")
+
+  it("reads the words without the cues", () => {
+    expect(withoutCues(script)).toBe(
+      [
+        "## Opening",
+        "Someone cuts in front of you, and the heat **rises** before you have decided anything.",
+        'The verse says, "Hatred is never appeased by hatred in this world." [[p1]] Seven more words to make it longer.',
+        "A paragraph that was given no cue at all.",
+      ].join("\n\n"),
+    )
+    expect(plainText("[visual: lower case, spaced]  \nOnly these words.")).toBe("Only these words.")
+  })
+
+  it("is one scene per paragraph, each with its cue, its words and when it begins", () => {
+    const list = scenes(script)
+    expect(list.map((scene) => [scene.index, scene.visual, scene.words, scene.seconds, scene.startSeconds])).toEqual([
+      // The heading is carried into the first scene and counted with it.
+      [1, "a monk sweeping a stone courtyard at dawn, wide shot, muted colours", 16, 7, 0],
+      [2, "close on hands resting on a wooden table", 19, 8, 7],
+      [3, null, 9, 4, 15],
+    ])
+    expect(list[0].narration).toBe("## Opening\n\nSomeone cuts in front of you, and the heat **rises** before you have decided anything.")
+    // The marks stay with the words, for the sources.
+    expect(list[1].narration).toContain("[[p1]]")
+  })
+
+  it("is the paragraphs alone when a script has no cues", () => {
+    expect(scenes("One.\n\nTwo.").map((scene) => scene.visual)).toEqual([null, null])
+    expect(scenes("")).toEqual([])
+    // A cue with nothing to attach to is no scene.
+    expect(scenes("[Visual: nothing follows]")).toEqual([])
+  })
+
+  it("has no times for writing without spaces", () => {
+    const [scene] = scenes("[Visual: prayer flags in wind]\nཁོང་ཁྲོ་ནི་མེ་དང་འདྲ་སྟེ། རང་ཉིད་སྲེག་པར་བྱེད།")
+    expect(scene).toMatchObject({ visual: "prayer flags in wind", words: null, seconds: null, startSeconds: null })
+  })
+
+  it("writes a time as minutes and seconds", () => {
+    expect(timeLabel(0)).toBe("0:00")
+    expect(timeLabel(74)).toBe("1:14")
+    expect(timeLabel(725)).toBe("12:05")
+  })
+
+  it("lays the scenes out as a table to paste", () => {
+    expect(scenesAsText("On anger", scenes(script))).toBe(
+      [
+        "On anger",
+        "",
+        "Scene\tStart\tVisual\tWords",
+        "1\t0:00\ta monk sweeping a stone courtyard at dawn, wide shot, muted colours\tOpening Someone cuts in front of you, and the heat rises before you have decided anything.",
+        '2\t0:07\tclose on hands resting on a wooden table\tThe verse says, "Hatred is never appeased by hatred in this world." Seven more words to make it longer.',
+        "3\t0:15\t\tA paragraph that was given no cue at all.",
+      ].join("\n"),
+    )
   })
 })

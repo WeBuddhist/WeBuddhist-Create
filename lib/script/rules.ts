@@ -75,9 +75,112 @@ export function withoutMarkers(body: string): string {
     .trim()
 }
 
-/** `body` as plain words, for pasting into a teleprompter or a caption: no marks, and none of Markdown's signs. */
+/* A scene is a paragraph of the script with a note of what is on screen
+   while it is spoken. The note is a line of its own, directly before the
+   paragraph: `[Visual: a monk sweeping a stone courtyard at dawn, wide
+   shot]`. It is written for a video generator, not read aloud, and it
+   lives in the body with the words, so one text is edited, shared and
+   copied. The pattern is what script-to-video tools do: the script stays
+   spoken prose, a scene is a paragraph, the visual sits beside it, and
+   the time each scene takes comes from its words (docs/script-research.md). */
+const CUE = /^[ \t]*\[visual:[ \t]*([^\]\n]*?)[ \t]*\][ \t]*$/gim
+
+/** `body` with every cue line on a block of its own, so blocks are either a cue or spoken text. */
+const cuesApart = (body: string) => body.replace(CUE, (line) => `\n\n${line.trim()}\n\n`)
+
+/** The cue a block is, or null when it is spoken text. */
+function cueOf(block: string): string | null {
+  const match = new RegExp(CUE.source, "i").exec(block)
+  return match ? match[1] : null
+}
+
+/** `body` without its visual cues: the words to be spoken, with their marks. */
+export function withoutCues(body: string): string {
+  return cuesApart(body)
+    .split(/\n\s*\n/)
+    .filter((block) => block.trim() && cueOf(block.trim()) === null)
+    .join("\n\n")
+    .trim()
+}
+
+/** A paragraph of the script as a video tool would take it. */
+export type Scene = {
+  /** Its place in the script, from 1. */
+  index: number
+  /** What is on screen while it is spoken, from its cue. Null when the paragraph has none. */
+  visual: string | null
+  /** The words spoken, as Markdown with their marks. */
+  narration: string
+  /** How many words, how long they take to say, and when they begin, counting from the script's start. Null for writing without spaces (countWords). */
+  words: number | null
+  seconds: number | null
+  startSeconds: number | null
+}
+
+/** The scenes of `body`, one per paragraph, in order. A cue belongs to the
+    paragraph after it; a cue followed by nothing is dropped. A heading or
+    a rule is carried into the paragraph after it (or the one before, at
+    the end), since it is not a scene of its own. */
+export function scenes(body: string): Scene[] {
+  const found: { visual: string | null; narration: string }[] = []
+  let cue: string | null = null
+  let carried: string[] = []
+  for (const raw of cuesApart(body).split(/\n\s*\n/)) {
+    const block = raw.trim()
+    if (!block) continue
+    const visual = cueOf(block)
+    if (visual !== null) {
+      cue = visual || null
+      continue
+    }
+    if (/^#{1,6}\s/.test(block) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(block)) {
+      carried.push(block)
+      continue
+    }
+    found.push({ visual: cue, narration: [...carried, block].join("\n\n") })
+    cue = null
+    carried = []
+  }
+  if (carried.length > 0 && found.length > 0) {
+    const last = found[found.length - 1]
+    last.narration = [last.narration, ...carried].join("\n\n")
+  }
+
+  const timed = countWords(body) !== null
+  let start = 0
+  return found.map((scene, index) => {
+    const words = timed ? (countWords(scene.narration) ?? 0) : null
+    const seconds = words === null ? null : spokenSeconds(words)
+    const startSeconds = timed ? start : null
+    start += seconds ?? 0
+    return { index: index + 1, ...scene, words, seconds, startSeconds }
+  })
+}
+
+/** "0:00", "1:14", "12:05". */
+export function timeLabel(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}:${String(Math.round(seconds % 60)).padStart(2, "0")}`
+}
+
+/** The scenes as a table of tab-separated plain text, one line each, for
+    pasting into a spreadsheet or a video tool: scene, start, visual, the
+    words. The start is blank where it is not known. */
+export function scenesAsText(title: string, list: Scene[]): string {
+  const rows = list.map((scene) =>
+    [
+      scene.index,
+      scene.startSeconds === null ? "" : timeLabel(scene.startSeconds),
+      scene.visual ?? "",
+      plainText(scene.narration).replace(/\s+/g, " "),
+    ].join("\t"),
+  )
+  return [title, "", ["Scene", "Start", "Visual", "Words"].join("\t"), ...rows].join("\n")
+}
+
+/** `body` as plain words, for pasting into a teleprompter or a caption: no cues, no marks, and none of Markdown's signs. */
 export function plainText(body: string): string {
-  return withoutMarkers(body)
+  return withoutMarkers(withoutCues(body))
     .replace(/^[ \t]*(#{1,6}|>)[ \t]*/gm, "")
     .replace(/^[ \t]*([-*_])([ \t]*\1){2,}[ \t]*$/gm, "")
     .replace(/\*\*(.+?)\*\*/g, "$1")
@@ -94,9 +197,10 @@ export function keepMarkers(body: string, keep: (key: string) => boolean): strin
 
 /* How long a script takes to say. Words are counted where the writing
    puts spaces between them. Where it does not (Tibetan, Chinese, Japanese,
-   Thai) a count of "words" would mean nothing, and the answer is null. */
+   Thai) a count of "words" would mean nothing, and the answer is null.
+   Visual cues are not spoken and are not counted. */
 export function countWords(body: string): number | null {
-  const plain = withoutMarkers(body).replace(/[#*_>`~\[\]()]/g, " ")
+  const plain = withoutMarkers(withoutCues(body)).replace(/[#*_>`~\[\]()]/g, " ")
   const words = plain.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
   if (words.length === 0) return 0
   const letters = words.reduce((sum, word) => sum + Array.from(word).length, 0)

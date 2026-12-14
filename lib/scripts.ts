@@ -11,6 +11,7 @@ import {
   MAX_TITLE_LENGTH,
   RUN_TIMEOUT_MS,
   tidyTags,
+  withoutCues,
   withoutMarkers,
   type ScriptSource,
 } from "@/lib/script/rules"
@@ -82,7 +83,7 @@ function statusOf(row: Pick<ScriptRow, "status" | "createdAt">, now: Date): Scri
 }
 
 const plain = (body: string) =>
-  withoutMarkers(body)
+  withoutMarkers(withoutCues(body))
     .replace(/^#+\s*/gm, "")
     .replace(/[*_`>]/g, "")
     .replace(/\s+/g, " ")

@@ -1,13 +1,15 @@
 # Script tool: what was measured and why it is built this way
 
 Research done on 14 December 2026, before the Script tool was built. It
-covers two questions: how the WeBuddhist library's search behaves, and which
-library should run the agent that writes a script. Read it before changing
-`lib/library/` or swapping the agent's framework.
+covers three questions: how the WeBuddhist library's search behaves, which
+library should run the agent that writes a script, and how the tools that
+turn a script into an AI video expect a script to look. Read it before
+changing `lib/library/`, swapping the agent's framework, or changing the
+shape of a script.
 
 Everything about the library was measured against the live API with read-only
-requests. Everything about the frameworks comes from their own documentation
-and the npm registry; the link is beside each claim.
+requests. Everything about the frameworks and the video tools comes from their
+own documentation and the npm registry; the link is beside each claim.
 
 ## The library API
 
@@ -159,3 +161,37 @@ What the choice costs, and how that is contained:
 - No page states that the AI SDK supports Next.js 16 or React 19. The evidence is the peer range of `@ai-sdk/react`, which the studio does not use.
 - Render's default Node version.
 - That a streamed response of a minute or more is not cut off on Render.
+
+## How other tools take a script to video
+
+Asked whether a script should be prose, as the tool writes it, or carry
+timestamps, the lead asked for what Higgsfield and its equivalents do, so
+that the studio reproduces a proven shape rather than inventing one. The
+scripts are meant to feed an AI video tool the studio will add, so the
+shape has to serve a video generator as well as a person at a teleprompter.
+Each product's own pages were read on 14 December 2026; none was tried
+first-hand, and the pages are the vendors' own.
+
+| Product | What the creator gives it | The unit it works in | Timestamps | Visual direction | Narration |
+| --- | --- | --- | --- | --- | --- |
+| Higgsfield, [Script to Video](https://higgsfield.ai/script-to-video) (the "Faceless Video" skill of its agent) | A prose script, or only a topic | Scenes, split by the agent | None written by the creator | One visual per scene, in one style throughout | One narrator voice for the whole script, subtitles burned in |
+| Higgsfield, the filmmaker path ([Popcorn](https://higgsfield.ai/storyboard-generator) storyboards, then Cinema Studio; [guide](https://higgsfield.ai/blog/make-ai-video-from-script), [shot lists](https://higgsfield.ai/blog/script-to-ai-storyboard-shot-list), [pipeline](https://higgsfield.ai/blog/ai-short-film-pipeline)) | Scenes with a header (place, time of day) and short action lines | Shots under scenes. The shot list is Scene, Shot, Shot Size, Camera Movement, Reference, Notes, with no duration column | Only inside the prompt the tool generates ("0.0s to 3.0s") | Per shot. A clip is 8 to 15 seconds, 30 at most: "keep clips short and chain them" | A separate audio tool |
+| [Pictory](https://pictory.ai/features/script-to-video) ([guide](https://pictory.ai/academy/how-to-turn-script-into-video-pictory-ai)) | A prose script | One scene per sentence or line break | None per scene; one "estimated video length" | Chosen per scene; a cue can be written inline in brackets, "[insert product demo]" | The scene's text is the narration, captions word for word |
+| LTX Studio ([storyboard generator](https://ltx.studio/blog/ltx-storyboard-generator-update), [writing guide](https://ltx.studio/blog/how-to-write-a-video-script-with-ai)) | A prose script or a screenplay | Scenes, then shots, then frames | None in the tool. Its writing guide uses "Hook (5s)" as drafting advice, at about 150 words a minute | Per shot, as a storyboard of stills reviewed before any video | A separate audio step |
+| Google Flow ([building scenes](https://support.google.com/flow/answer/16935718), [tips](https://blog.google/innovation-and-ai/products/flow-video-tips/)) and Sora's storyboard | No script. One prompt per clip of about 8 seconds | Clips, arranged on a timeline afterwards | Sora places its cards on a grid of seconds | In the prompt | Dialogue in the prompt |
+
+What every tool does the same way:
+
+1. The script the creator reads and edits stays spoken prose. None asks the creator to write timestamps.
+2. The tool derives the scenes from the prose, and the voice sets the timing: a scene lasts as long as its words take to say.
+3. Each scene carries one short visual direction, kept apart from the words that are spoken, in one style across the script.
+4. Scenes are short, because a generated clip is 8 to 15 seconds.
+
+### What the studio does about it
+
+- A script stays prose. A scene is a paragraph (Pictory's line break, Higgsfield's "one idea a scene"), and the agent is told to keep a paragraph to 8 to 20 seconds of speech.
+- The agent writes one visual cue before each paragraph, on a line of its own: `[Visual: a monk sweeping a stone courtyard at dawn, wide shot]`. It is in English whatever the script's language, in one style for the whole script, and is never read aloud. The cue lives in the body with the words, so one text is edited, shared and copied, and no table changed.
+- `scenes()` in `lib/script/rules.ts` derives the scenes: one per paragraph, its cue, its words, and when it begins, at 140 words a minute. This is what the Scenes view shows and what a video tool will read. Writing without spaces between words has scenes but no times.
+- The Script view and every copy of the words leave the cues out; the Scenes view and "Copy scenes" (a tab-separated table: scene, start, visual, words) carry them.
+
+Not verified: how well a model keeps to one visual style over a long script, and whether a cue of 10 to 25 words is enough for the video model the studio ends up with. Both wait on a real model writing real scripts.
