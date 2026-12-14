@@ -203,6 +203,19 @@ browser ── POST /api/scripts/generate ──▶ Route Handler
    └── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`
 ```
 
+The Write page (`/studio/script`) is a chat: `components/script/script-chat.tsx`
+draws the thread from shadcn's chat components, and
+`components/script/use-generate.ts` holds it as a list of turns, one per
+request. Each request is a new run and a new script; nothing revises an
+earlier one. The thread lives in the page only. What lasts is the `scripts`
+rows, so a finished turn reads its script from `/api/scripts/<id>`.
+
+The tool's own pages (Write, My scripts, Directory) are `places` on the
+tool in `components/studio/tools.ts`, and the dock draws them as a second
+row while that tool is open. The dock's height is the CSS variable
+`--studio-dock` (`app/globals.css`); anything that must clear the dock
+reads it.
+
 ### A run
 
 1. The route checks who is asking and that a model is set up, then `startScript` opens a row as `generating`. It refuses a second run while one is going, and more than 30 runs in 24 hours for one creator.

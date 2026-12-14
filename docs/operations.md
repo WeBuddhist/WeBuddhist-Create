@@ -92,7 +92,7 @@ word, and may draw on the WeBuddhist library. Three settings:
 | Setting | What it is | Without it |
 | --- | --- | --- |
 | `SCRIPT_MODEL` | Which model writes, as `provider:model`. Providers: `anthropic`, `openai`, `google`. | The default in `lib/script/model.ts` |
-| The provider's key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` | Only the chosen provider's is needed | The Script page says scripts cannot be written here, and the button is off |
+| The provider's key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` | Only the chosen provider's is needed | The Script page says scripts cannot be written here, and the box is off |
 | `LIBRARY_API_KEY` | The key for the library's API | Scripts are still written, without passages, and the page says so |
 
 To change the model or the provider, set `SCRIPT_MODEL` and that
