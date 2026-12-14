@@ -17,18 +17,18 @@ export const metadata: Metadata = { title: "New script" }
    Who is asking, and whether this deployment can write, come with the
    request, so the conversation streams in behind the frame.
 
-   The page is one screen tall, less the studio's header above it (4rem),
-   so the thread scrolls inside it and the box to ask in stays at its foot.
-   That foot is kept clear of the dock, which floats over the bottom of
-   every studio page and holds this tool's links (components/studio/dock.tsx;
-   --studio-dock is its height, app/globals.css). On a screen too short for
-   a thread the page keeps a least height and scrolls as any other.
+   The page is as wide as the studio's header (components/studio/studio-shell.tsx),
+   so the thread starts under the logo and ends under the last button.
+   It is one screen tall, less that header above it, whose height is
+   --studio-header. So the thread scrolls inside it and the box to ask in
+   stays at the foot of the screen. On a screen too short for a thread the
+   page keeps a least height and scrolls as any other.
 
    `?again=<script>` begins with the request of one of the creator's own
    scripts: where "Try again" on a failed one leads. */
 export default function NewScriptPage({ searchParams }: PageProps<"/studio/script">) {
   return (
-    <main className="mx-auto flex h-[calc(100dvh-4rem)] min-h-112 w-full max-w-3xl flex-col px-5 pt-4 pb-[calc(var(--studio-dock)+0.75rem)] sm:px-8">
+    <main className="mx-auto flex h-[calc(100dvh-var(--studio-header))] min-h-112 w-full max-w-6xl flex-col px-5 pt-4 pb-4 sm:px-8">
       <Suspense fallback={<ChatSkeleton />}>
         <NewScript searchParams={searchParams} />
       </Suspense>

@@ -1,36 +1,27 @@
 import type { Icon } from "@phosphor-icons/react"
-import {
-  BooksIcon,
-  CompassIcon,
-  FilmSlateIcon,
-  FolderIcon,
-  PaperPlaneTiltIcon,
-  PenNibIcon,
-  TextAlignLeftIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react/dist/ssr"
+import { BooksIcon, CompassIcon, FilmSlateIcon, PaperPlaneTiltIcon, TextAlignLeftIcon } from "@phosphor-icons/react/dist/ssr"
 
 /* The studio's five tools, in the order a piece of work moves through
-   them. The dock and the studio's home page both read this list. A tool
-   without an `href` is not built yet and is shown as coming. */
-/** A place inside a tool: one of its own pages, reached from the dock while that tool is open. */
+   them. The header's links and the studio's home page both read this list.
+   A tool without an `href` is not built yet and is shown as coming. */
+/** A place inside a tool: one of its own pages, listed in the menu the tool's name opens in the header. */
 export type StudioPlace = {
   name: string
-  icon: Icon
   href: string
+  /** Current at its own address only, not on the pages under it: for a front page whose address begins pages that are not its own. */
+  exact?: boolean
 }
 
 export type StudioTool = {
   id: string
-  /** Short name, for the dock. */
+  /** Short name, for the header. */
   name: string
   /** What it does, for the home page. */
   title: string
   description: string
   icon: Icon
   href?: string
-  /** The tool's own pages, which the dock lists in a row above the tools while the tool is open. The first is the tool's front page.
-      A tool that has them marks its layout with `data-studio-places`, so pages leave room for the taller dock (app/globals.css). */
+  /** The tool's own pages. With them, the tool's name in the header opens a menu of these and is not itself a link. */
   places?: StudioPlace[]
 }
 
@@ -49,10 +40,11 @@ export const studioTools: StudioTool[] = [
     description: "Say the topic and the length. The script is written for speaking, with the library passages it quotes kept beside it.",
     icon: TextAlignLeftIcon,
     href: "/studio/script",
+    // "Write" is only its own address: a script's page is under it, and is none of the three.
     places: [
-      { name: "Write", icon: PenNibIcon, href: "/studio/script" },
-      { name: "My scripts", icon: FolderIcon, href: "/studio/script/scripts" },
-      { name: "Directory", icon: UsersThreeIcon, href: "/studio/script/directory" },
+      { name: "Write", href: "/studio/script", exact: true },
+      { name: "My scripts", href: "/studio/script/scripts" },
+      { name: "Directory", href: "/studio/script/directory" },
     ],
   },
   {

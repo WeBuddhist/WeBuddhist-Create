@@ -12,18 +12,17 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-/* The studio's frame: a header, the page, a footer, and the dock floating
-   over the foot of them (components/studio/studio-shell.tsx). Nothing here
-   reads the session, so the frame is part of the static shell and is on
-   screen at once; the account in the header and each page stream in behind
-   their own boundaries. The proxy has already turned away anyone without a
-   session, and every page checks again. The toaster is around all of it, so
-   any studio page can say something briefly in the corner, and it says it
-   above the dock, never over it. */
+/* The studio's frame: a header with the way around, the page and a footer
+   (components/studio/studio-shell.tsx). Nothing here reads the session, so
+   the frame is part of the static shell and is on screen at once; the
+   account in the header and each page stream in behind their own
+   boundaries. The proxy has already turned away anyone without a session,
+   and every page checks again. The toaster is around all of it, so any
+   studio page can say something briefly in the corner. */
 export default function StudioLayout({ children }: LayoutProps<"/studio">) {
   return (
     <QueryProvider>
-      <Toaster className="bottom-(--studio-dock)">
+      <Toaster>
         <StudioShell
           account={
             <Suspense fallback={<AccountSkeleton />}>
