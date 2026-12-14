@@ -180,6 +180,33 @@ describe("what may be imported where", () => {
     await allows("lib/library/search.ts", `import { searchContent } from "@/lib/library/client"\nexport const x = searchContent\n`)
   })
 
+  it("lets only the agent and its model know the AI SDK", async () => {
+    const sdk = `import { streamText } from "ai"\nexport const x = streamText\n`
+    await refuses("app/api/scripts/generate/route.ts", sdk, /know the AI SDK/)
+    await refuses(
+      "lib/scripts.ts",
+      `import { createAnthropic } from "@ai-sdk/anthropic"\nexport const x = createAnthropic\n`,
+      /know the AI SDK/,
+    )
+    await allows("lib/script/agent.ts", sdk)
+    await allows("lib/script/model.ts", `import { createOpenAI } from "@ai-sdk/openai"\nexport const x = createOpenAI\n`)
+    await allows("components/script/generate-form.tsx", `import { wordsFor } from "@/lib/script/rules"\nexport const x = wordsFor\n`)
+  })
+
+  it("keeps the script rules the browser imports free of server code", async () => {
+    await refuses(
+      "lib/script/rules.ts",
+      `import { getScript } from "@/lib/scripts"\nexport const x = getScript\n`,
+      /imported by the browser/,
+    )
+    await refuses(
+      "lib/script/rules.ts",
+      `import { explain } from "@/lib/script/agent"\nexport const x = explain\n`,
+      /imported by the browser/,
+    )
+    await allows("lib/script/rules.ts", `import type { ScriptView } from "@/lib/scripts"\nexport type X = ScriptView\n`)
+  })
+
   it("reads the session only through lib/auth.ts", async () => {
     await refuses(
       "app/studio/page.tsx",
@@ -226,5 +253,14 @@ describe("who sends posts and who writes them", () => {
     await refuses("lib/publish/networks/bluesky/adapter.ts", write, /written only in/)
     await allows("lib/posts.ts", write)
     await allows("lib/publish/worker.ts", write)
+  })
+
+  it("lets only lib/scripts.ts write scripts", async () => {
+    const change = `declare const db: { update(table: unknown): unknown }\ndeclare const scripts: unknown\nexport const x = () => db.update(scripts)\n`
+    await refuses("app/studio/script/actions.ts", change, /written only in lib\/scripts\.ts/)
+    await refuses("lib/posts.ts", change, /written only in lib\/scripts\.ts/)
+    await refuses("lib/script/agent.ts", change, /written only in lib\/scripts\.ts/)
+    await allows("lib/scripts.ts", change)
+    await refuses("lib/scripts.ts", write, /written only in/)
   })
 })

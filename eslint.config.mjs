@@ -22,6 +22,13 @@ const WRITES = {
     "Posts and their targets are written only in lib/posts.ts and lib/publish/worker.ts, which keep a post's status in step with its targets and log every change.",
 }
 
+/* Only lib/scripts.ts changes a script: who may change it, and the one
+   move its status makes, are decided there. */
+const SCRIPT_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name='scripts']",
+  message: "Scripts are written only in lib/scripts.ts, which keeps each to its owner and closes a run once.",
+}
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -57,11 +64,22 @@ const eslintConfig = defineConfig([
               "Only a network's own folder and the two registries (lib/publish/registry.ts, lib/publish/adapters.ts) name a network. Everything else is driven by its rules.",
           },
           {
-            from: "^server-only$|^node:|^pg$|^drizzle-orm|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library)(/|$)|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
-            notIn: ["^lib/publish/networks/[^/]+/rules\\.ts$", "^lib/publish/(registry|types)\\.ts$", "^lib/media-rules\\.ts$"],
+            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts)(/|$)|^@/lib/script/(agent|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
+            notIn: [
+              "^lib/publish/networks/[^/]+/rules\\.ts$",
+              "^lib/publish/(registry|types)\\.ts$",
+              "^lib/media-rules\\.ts$",
+              "^lib/script/rules\\.ts$",
+            ],
             types: true,
             message:
-              "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts.",
+              "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts, or for scripts in lib/scripts.ts or lib/script/agent.ts.",
+          },
+          {
+            from: "^ai(/|$)|^@ai-sdk/",
+            onlyIn: ["^lib/script/(agent|model)\\.ts$", ...TEST_FILES],
+            message:
+              "Only lib/script/agent.ts and lib/script/model.ts know the AI SDK: its API changes with every major version, and two files are what a change should cost.",
           },
           {
             from: "^@/lib/publish/adapters$",
@@ -108,12 +126,13 @@ const eslintConfig = defineConfig([
           },
         ],
       ],
-      "no-restricted-syntax": ["error", SENDS, WRITES],
+      "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES],
     },
   },
-  { files: ["lib/posts.ts"], rules: { "no-restricted-syntax": ["error", SENDS] } },
+  { files: ["lib/posts.ts"], rules: { "no-restricted-syntax": ["error", SENDS, SCRIPT_WRITES] } },
+  { files: ["lib/scripts.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES] } },
   // An adapter's own steps may be called publish or checkStatus.
-  { files: ["lib/publish/networks/**"], rules: { "no-restricted-syntax": ["error", WRITES] } },
+  { files: ["lib/publish/networks/**"], rules: { "no-restricted-syntax": ["error", WRITES, SCRIPT_WRITES] } },
   { files: ["lib/publish/worker.ts", ...TESTS], rules: { "no-restricted-syntax": "off" } },
 
   // The proxy does not gate /api, so each Route Handler asks who is calling.
