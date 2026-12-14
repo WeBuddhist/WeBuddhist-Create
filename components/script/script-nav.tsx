@@ -9,10 +9,11 @@ import { cn } from "@/lib/utils"
 const links = [
   { href: "/studio/script", label: "Write" },
   { href: "/studio/script/scripts", label: "My scripts" },
+  { href: "/studio/script/directory", label: "Directory" },
 ]
 
-/* The Script tool's places: where a script is asked for, and the scripts
-   a creator has. Which is current comes from the URL, read behind its own
+/* The Script tool's places: where a script is asked for, the scripts a
+   creator has, and those other creators have shared. Which is current comes from the URL, read behind its own
    boundary for the same reason as the studio's dock
    (components/studio/dock.tsx); the fallback is the links unmarked. */
 export function ScriptNav() {

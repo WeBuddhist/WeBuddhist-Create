@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
-import { ArrowClockwiseIcon, CopyIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import { ArrowClockwiseIcon, CopyIcon, CopySimpleIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -26,9 +27,10 @@ import { toast } from "@/components/ui/toast"
 import { LocalTime } from "@/components/local-time"
 import { unwrap } from "@/components/publish/unwrap"
 import { ScriptText } from "@/components/script/script-text"
+import { ShareDialog } from "@/components/script/share-dialog"
 import { Sources } from "@/components/script/sources"
 import { useScript } from "@/components/script/use-script"
-import { deleteScriptAction, saveScriptAction } from "@/app/studio/script/actions"
+import { copyScriptAction, deleteScriptAction, saveScriptAction } from "@/app/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
 import { countWords, durationLabel, MAX_BODY_LENGTH, MAX_TITLE_LENGTH, plainText, spokenSeconds } from "@/lib/script/rules"
 
@@ -39,8 +41,9 @@ import { countWords, durationLabel, MAX_BODY_LENGTH, MAX_TITLE_LENGTH, plainText
      until it is done (useScript);
    - not written: why, what was asked for, and a way to ask again;
    - written: the script set for reading, the passages it cites beside it,
-     and for its owner the means to edit, copy and delete it. Anyone else
-     reading a shared script sees the text and its sources, and whose it is. */
+     and for its owner the means to share, edit, copy and delete it.
+     Anyone else reading a shared script sees the text, its sources and
+     whose it is, and can take a copy of their own to work on. */
 export function ScriptReader({ script: initial }: { script: ScriptView }) {
   const script = useScript(initial)
   const [error, setError] = useState<string | null>(null)
@@ -107,8 +110,24 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
             <LocalTime iso={script.createdAt} />
           </p>
         </div>
+        {script.shared && script.tags.length > 0 ? (
+          <ul aria-label="Tags" className="flex flex-wrap gap-1.5">
+            {script.tags.map((tag) => (
+              <li key={tag}>
+                <Badge
+                  variant="secondary"
+                  className="font-normal"
+                  render={<Link href={`/studio/script/directory?tag=${encodeURIComponent(tag)}`} />}
+                >
+                  {tag}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {editing ? null : (
           <div className="flex flex-wrap gap-2">
+            {script.mine ? <ShareDialog script={script} /> : <StartFromButton scriptId={script.id} onError={setError} />}
             <Button variant="outline" onClick={() => copy(script)}>
               <CopyIcon data-icon="inline-start" />
               Copy text
@@ -255,6 +274,24 @@ function Editor({ script, onDone, onError }: { script: ScriptView; onDone: () =>
         </Button>
       </div>
     </form>
+  )
+}
+
+/* A shared script is its author's: another creator who wants to change it
+   takes a private copy, text and sources both, and is brought to it. */
+function StartFromButton({ scriptId, onError }: { scriptId: string; onError: (message: string | null) => void }) {
+  const start = useMutation({
+    mutationFn: () => unwrap(copyScriptAction(scriptId)),
+    onMutate: () => onError(null),
+    onError: (failure) => onError(failure.message),
+  })
+  // Copied, the page is about to change to the copy; the button stays busy until it does.
+  const starting = start.isPending || start.isSuccess
+  return (
+    <Button disabled={starting} onClick={() => start.mutate()}>
+      {starting ? <Spinner data-icon="inline-start" /> : <CopySimpleIcon data-icon="inline-start" />}
+      Use as a starting point
+    </Button>
   )
 }
 

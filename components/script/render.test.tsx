@@ -19,6 +19,9 @@ import type { ScriptSource } from "@/lib/script/rules"
 vi.mock("@/app/studio/script/actions", () => ({
   saveScriptAction: vi.fn(),
   deleteScriptAction: vi.fn(),
+  shareScriptAction: vi.fn(),
+  unshareScriptAction: vi.fn(),
+  copyScriptAction: vi.fn(),
 }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -171,12 +174,25 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("Edit")
     expect(html).toContain("Delete")
     expect(html).not.toContain("By Tenzin")
+    // Not shared: it can be, and its tags are not yet anyone's to follow.
+    expect(html).toMatch(/<button[^>]*>(<svg.*?<\/svg>)?Share</)
+    expect(html).not.toContain("/studio/script/directory?tag=")
+    expect(html).not.toContain("Use as a starting point")
+  })
+
+  it("script: a shared one says so to its owner, and its tags lead to the directory", () => {
+    const html = render(<ScriptReader script={script({ shared: true, tags: ["patience", "loving kindness"] })} />)
+    expect(html).toMatch(/<button[^>]*>(<svg.*?<\/svg>)?Shared</)
+    expect(html).toContain('href="/studio/script/directory?tag=patience"')
+    expect(html).toContain('href="/studio/script/directory?tag=loving%20kindness"')
   })
 
   it("script: another creator's shared script is read-only, and says whose it is", () => {
     const html = render(<ScriptReader script={script({ mine: false, shared: true, prompt: null, authorName: "Pema" })} />)
     expect(html).toContain("By Pema")
+    expect(html).toContain("Use as a starting point")
     expect(html).toContain("Copy text")
+    expect(html).not.toMatch(/>Shared?</)
     expect(html).not.toContain("Edit")
     expect(html).not.toContain("Delete")
     expect(html).not.toContain("What you asked for")
