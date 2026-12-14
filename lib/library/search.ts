@@ -1,6 +1,7 @@
 import "server-only"
 
 import {
+  getEdition,
   getSegment,
   getSegmentContent,
   getText,
@@ -23,6 +24,8 @@ import {
    and on more than one text, each passage whole and with its title.
 
    The measurements behind the numbers below are in docs/script-research.md. */
+
+export { isLibraryConfigured }
 
 /** A passage of a text, ready to be read and quoted. */
 export type Passage = {
@@ -83,6 +86,18 @@ export async function searchLibrary(queries: string[]): Promise<LibrarySearch> {
   const chosen = await choose(inTurn(found))
   const passages = await settled(chosen, AT_ONCE, read)
   return { passages: passages.filter((passage) => passage !== null), queries: outcomes }
+}
+
+/** Where the library's edition of a passage came from, when it gives a
+    link (84000's page for a translation, say). Null when it gives none, or
+    could not be asked: a script is not held up for a link. */
+export async function sourceLink(editionId: string): Promise<string | null> {
+  try {
+    const { source } = await getEdition(editionId)
+    return source && /^https?:\/\/\S+$/i.test(source.trim()) ? source.trim() : null
+  } catch {
+    return null
+  }
 }
 
 /** Trimmed, without repeats (the search ignores case), and no more than the tool allows. */
