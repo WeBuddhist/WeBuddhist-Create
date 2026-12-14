@@ -20,7 +20,15 @@ function createPool() {
   }
   const ssl =
     process.env.DATABASE_SSL === "false" || /localhost|127\.0\.0\.1/.test(connectionString) ? undefined : { rejectUnauthorized: false }
-  return new Pool({ connectionString, ssl, max: 5 })
+  const pool = new Pool({ connectionString, ssl, max: 5 })
+  // A connection that drops while idle (the network went away, the laptop
+  // slept) is reported here. The pool has already discarded it and opens a
+  // fresh one on the next query; without a listener Node treats the report
+  // as an uncaught exception.
+  pool.on("error", (error) => {
+    console.warn(`[db] dropped an idle connection: ${error.message}`)
+  })
+  return pool
 }
 
 const globalForDb = globalThis as unknown as { __studioPool?: Pool }
