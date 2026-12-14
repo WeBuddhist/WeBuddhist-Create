@@ -3,11 +3,12 @@ import { renderToString } from "react-dom/server"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 
-import { GenerateForm } from "@/components/script/generate-form"
+import { ScriptChat, ScriptThread } from "@/components/script/script-chat"
 import { ScriptList } from "@/components/script/script-list"
 import { ScriptReader } from "@/components/script/script-reader"
 import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
+import type { Turn } from "@/components/script/use-generate"
 import type { ScriptCard, ScriptView } from "@/lib/scripts"
 import type { ScriptSource } from "@/lib/script/rules"
 
@@ -95,35 +96,133 @@ const card = (over: Partial<ScriptCard>): ScriptCard => ({
   ...over,
 })
 
-/** The HTML, without the comments React puts between adjacent pieces of text. */
-function render(node: ReactNode) {
-  return renderToString(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>).replaceAll("<!-- -->", "")
+const turn = (over: Partial<Turn>): Turn => ({
+  key: "turn-1",
+  prompt: "A reflection on patience, for the moment someone is rude to you",
+  durationSeconds: 120,
+  phase: "writing",
+  id: script({}).id,
+  text: "",
+  searches: [],
+  message: null,
+  ...over,
+})
+
+/** The HTML, without the comments React puts between adjacent pieces of text. `saved` is a script the page has already read back. */
+function render(node: ReactNode, saved?: ScriptView) {
+  const client = new QueryClient()
+  if (saved) client.setQueryData(["script", saved.id], { script: saved })
+  return renderToString(<QueryClientProvider client={client}>{node}</QueryClientProvider>).replaceAll("<!-- -->", "")
 }
 
+const thread = (over: Partial<Turn>, saved?: ScriptView) => render(<ScriptThread turns={[turn(over)]} onAgain={() => {}} />, saved)
+
 describe("the Script tool's screens render", () => {
-  it("form: the request, the length with its words, and the button", () => {
-    const html = render(<GenerateForm modelReady libraryReady />)
-    expect(html).toContain("What is the script about?")
+  it("chat: before anything is asked, the question, the box with its length, and requests to start from", () => {
+    const html = render(<ScriptChat modelReady libraryReady />)
+    expect(html).toContain("What should the script be about?")
+    expect(html).toContain('aria-label="What the script is about"')
     expect(html).toContain("2 min")
     expect(html).toContain("about 280 words")
-    expect(html).toContain("Write the script")
+    // Nothing is typed yet, so there is nothing to send.
+    expect(html).toMatch(/<button(?=[^>]*aria-label="Write the script")[^>]*aria-disabled="true"/)
     // One thumb, on the third of the eight stops, read out as a length.
     expect(html.match(/<input[^>]*type="range"/g)).toHaveLength(1)
-    expect(html).toContain('aria-valuetext="2 min"')
+    expect(html).toContain('aria-valuetext="2 min, about 280 words"')
+    expect(html).toContain("Patience when someone is rude")
     expect(html).not.toContain("cannot be written here")
+    // No thread until something is asked.
+    expect(html).not.toContain('role="log"')
   })
 
-  it("form: begins with the request of a script being tried again", () => {
-    const html = render(<GenerateForm modelReady libraryReady initialPrompt="On impermanence" initialDuration={300} />)
+  it("chat: begins with the request of a script being tried again", () => {
+    const html = render(<ScriptChat modelReady libraryReady initialPrompt="On impermanence" initialDuration={300} />)
     expect(html).toContain("On impermanence")
     expect(html).toContain("about 700 words")
+    // There is something to send.
+    expect(html).toContain('aria-label="Write the script"')
+    expect(html).not.toMatch(/<button(?=[^>]*aria-label="Write the script")[^>]*aria-disabled="true"/)
   })
 
-  it("form: says so where no script can be written, or none can draw on the library", () => {
-    const off = render(<GenerateForm modelReady={false} libraryReady />)
+  it("chat: says so where no script can be written, or none can draw on the library", () => {
+    const off = render(<ScriptChat modelReady={false} libraryReady />)
     expect(off).toContain("Scripts cannot be written here yet")
-    expect(off).toMatch(/<button[^>]*disabled[^>]*>(<svg.*?<\/svg>)?Write the script/)
-    expect(render(<GenerateForm modelReady libraryReady={false} />)).toContain("The library is not connected here")
+    expect(off).toMatch(/<textarea[^>]*disabled=""/)
+    expect(off).toMatch(/<button(?=[^>]*aria-label="Write the script")[^>]*disabled=""/)
+    expect(render(<ScriptChat modelReady libraryReady={false} />)).toContain("The library is not connected here")
+  })
+
+  it("thread: the request with its length, and each search as it goes", () => {
+    const html = thread({
+      phase: "searching",
+      searches: [
+        { queries: ["patience", "anger"], passages: 3 },
+        { queries: ["forbearance"], passages: null },
+      ],
+    })
+    expect(html).toContain('role="log"')
+    expect(html).toContain('aria-busy="true"')
+    expect(html).toContain("for the moment someone is rude to you")
+    expect(html).toContain("2 min · about 280 words")
+    expect(html).toContain("Read your request")
+    expect(html).toContain("Searched the library")
+    expect(html).toContain("3 new passages")
+    expect(html).toContain("Searching the library")
+    expect(html).not.toContain("Open the script")
+  })
+
+  it("thread: says it is writing between the last search and the first words", () => {
+    expect(thread({ phase: "searching", searches: [{ queries: ["patience"], passages: 0 }] })).toContain("Writing the script")
+    expect(thread({ phase: "searching", searches: [{ queries: ["patience"], passages: 0 }] })).toContain("nothing new")
+  })
+
+  it("thread: the script as it arrives, its marks not yet leading anywhere", () => {
+    const html = thread({ phase: "writing", text: "Someone cuts in front of you. [[p1]]" })
+    expect(html).toContain("Someone cuts in front of you.")
+    expect(html).not.toContain("[[p1]]")
+    expect(html).not.toContain("#source-p1")
+    expect(html).not.toContain("Writing the script")
+  })
+
+  it("thread: a finished script is the saved one, with its title, its passages and the way to its page", () => {
+    const saved = script({})
+    const html = thread({ phase: "done", text: "What was heard, before it was saved." }, saved)
+    expect(html).toContain('aria-busy="false"')
+    expect(html).toContain("When someone is rude to you")
+    expect(html).not.toContain("What was heard")
+    expect(html).toContain(`href="/studio/script/${saved.id}#source-p1"`)
+    expect(html).toContain("Cites 3 passages from the library")
+    expect(html).toContain("words, about")
+    expect(html).toMatch(new RegExp(`<a[^>]*href="/studio/script/${saved.id}"[^>]*>Open the script`))
+    expect(html).toContain("Copy text")
+  })
+
+  it("thread: a finished script that cites nothing says so", () => {
+    expect(thread({ phase: "done" }, script({ body: "Only my own words.", sources: [] }))).toContain("Cites no passage from the library")
+  })
+
+  it("thread: a request that was refused says why and offers itself again", () => {
+    const html = thread({ phase: "failed", id: null, message: "You have asked for 30 scripts today." })
+    expect(html).toContain("The script was not written")
+    expect(html).toContain("You have asked for 30 scripts today.")
+    expect(html).toContain("Use this request again")
+    // Nothing ran, so there is no run to show.
+    expect(html).not.toContain("Read your request")
+  })
+
+  it("thread: a run that failed shows how far it got, and a search it never finished", () => {
+    const html = thread({ phase: "failed", message: "The model stopped answering.", searches: [{ queries: ["anger"], passages: null }] })
+    expect(html).toContain("Stopped searching the library")
+    expect(html).toContain("The model stopped answering.")
+  })
+
+  it("thread: a run out of hearing says the script is still being written, then shows it", () => {
+    const html = thread({ phase: "lost", text: "Half a sentence" })
+    expect(html).toContain("the script is still being written")
+    expect(html).not.toContain("Half a sentence")
+    expect(thread({ phase: "lost" }, script({}))).toContain("When someone is rude to you")
+    const failed = thread({ phase: "lost" }, script({ status: "failed", errorMessage: "The run was interrupted." }))
+    expect(failed).toContain("The run was interrupted.")
   })
 
   it("text: headings, emphasis, a quoted block, and each mark as the number of its source", () => {
@@ -134,6 +233,13 @@ describe("the Script tool's screens render", () => {
     expect(html).not.toContain("[[")
     expect(html).toContain('href="#source-p1"')
     expect(html).toContain('aria-label="Source 3"')
+  })
+
+  it("text: its marks lead to another page's sources when told to, and nowhere when there are none yet", () => {
+    expect(render(<ScriptText body={body} sourcesAt="/studio/script/abc" />)).toContain('href="/studio/script/abc#source-p1"')
+    const plain = render(<ScriptText body={body} sourcesAt={null} />)
+    expect(plain).not.toContain("href=")
+    expect(plain).toContain('<span class="sr-only">Source </span>1')
   })
 
   it("text: writes what it is given as text, never as HTML", () => {

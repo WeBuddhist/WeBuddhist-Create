@@ -1,0 +1,424 @@
+"use client"
+
+import { useRef, useState } from "react"
+import Link from "next/link"
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowRightIcon,
+  BookOpenTextIcon,
+  BooksIcon,
+  ChatTextIcon,
+  CopyIcon,
+  MagnifyingGlassIcon,
+  PenNibIcon,
+  WarningCircleIcon,
+  WifiSlashIcon,
+} from "@phosphor-icons/react"
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Bubble, BubbleContent } from "@/components/ui/bubble"
+import { Button } from "@/components/ui/button"
+import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker"
+import { Message, MessageContent, MessageFooter } from "@/components/ui/message"
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller"
+import { toast } from "@/components/ui/toast"
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceDescription,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/components/ui/trace"
+import { PromptInput } from "@/components/script/prompt-input"
+import { ScriptText, sourceAnchor } from "@/components/script/script-text"
+import { isRunning, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
+import { useSavedScript } from "@/components/script/use-script"
+import type { ScriptView } from "@/lib/scripts"
+import {
+  citedKeys,
+  countWords,
+  DEFAULT_DURATION,
+  durationLabel,
+  isDuration,
+  MAX_PROMPT_LENGTH,
+  plainText,
+  spokenSeconds,
+  wordsFor,
+} from "@/lib/script/rules"
+import { cn } from "@/lib/utils"
+
+type Props = {
+  /** False where the deployment has no model to write with. */
+  modelReady: boolean
+  /** False where the deployment cannot search the library: scripts are then written without passages. */
+  libraryReady: boolean
+  /** A request to begin with: "try again" on a script that failed brings its own. */
+  initialPrompt?: string
+  initialDuration?: number
+}
+
+/* Requests to start from: the short one is the button, the long one is what it puts in the box. */
+const suggestions = [
+  { label: "Patience when someone is rude", prompt: "A reflection on patience, for the moment someone is rude to you" },
+  { label: "What the Buddha said about anger", prompt: "What the Buddha taught about anger, and one thing to try the next time it rises" },
+  { label: "Loving-kindness for beginners", prompt: "An introduction to loving-kindness meditation for someone who has never tried it" },
+  { label: "Impermanence and the seasons", prompt: "Impermanence, told through the changing of the seasons" },
+]
+
+const HELP = "script-prompt-help"
+
+/* The Write page: a conversation in which each message asks for a script.
+
+   Before anything is asked it is a question, the box to answer it in and a
+   few requests to start from. After that it is a thread, the box at its
+   foot: the request on the creator's side, and against it what the agent
+   does (each search of the library, as it happens) and then the script,
+   arriving as it is written. A finished script stays in the thread, with
+   the way to its own page, where it is edited, shared and checked against
+   its sources.
+
+   Every message is a script of its own. The route does not revise an
+   earlier one, and the line under the box says so, since a thread invites
+   "make it shorter".
+
+   The thread is the page's memory only: the scripts themselves are saved
+   as they are written and are in My scripts whatever happens to this tab. */
+export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initialDuration }: Props) {
+  const [prompt, setPrompt] = useState(initialPrompt)
+  const [duration, setDuration] = useState(initialDuration && isDuration(initialDuration) ? initialDuration : DEFAULT_DURATION)
+  const { turns, start } = useGenerate()
+  const box = useRef<HTMLTextAreaElement>(null)
+
+  const empty = turns.length === 0
+  const busy = turns.some(isRunning)
+
+  /** Puts a request in the box, for the creator to change or send. */
+  const offer = (request: string, seconds?: number) => {
+    setPrompt(request)
+    if (seconds && isDuration(seconds)) setDuration(seconds)
+    box.current?.focus()
+  }
+
+  return (
+    <div className={cn("flex min-h-0 flex-1 flex-col gap-4", empty && "justify-center")}>
+      {empty ? (
+        <div className="flex flex-col gap-2 text-center">
+          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">What should the script be about?</h1>
+          <p className="mx-auto max-w-prose text-sm text-pretty text-muted-foreground">
+            Say the topic, and anything else that matters: who it is for, the tradition, the tone. The script is written for speaking, at
+            the length you choose, and where it draws on a text in the WeBuddhist library the passage is kept beside it.
+          </p>
+        </div>
+      ) : (
+        <>
+          <h1 className="sr-only">New script</h1>
+          <ScriptThread turns={turns} onAgain={(turn) => offer(turn.prompt, turn.durationSeconds)} />
+        </>
+      )}
+
+      <div className="flex shrink-0 flex-col gap-2">
+        {!modelReady ? (
+          <Alert>
+            <WarningCircleIcon />
+            <AlertTitle>Scripts cannot be written here yet</AlertTitle>
+            <AlertDescription>This deployment has no AI model set up. Nothing is wrong with your account.</AlertDescription>
+          </Alert>
+        ) : !libraryReady ? (
+          <Alert>
+            <BooksIcon />
+            <AlertTitle>The library is not connected here</AlertTitle>
+            <AlertDescription>Scripts are written without passages from the texts until it is.</AlertDescription>
+          </Alert>
+        ) : null}
+        <PromptInput
+          prompt={prompt}
+          onPrompt={setPrompt}
+          duration={duration}
+          onDuration={setDuration}
+          onSend={() => {
+            void start({ prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration })
+            setPrompt("")
+          }}
+          busy={busy}
+          unavailable={!modelReady}
+          placeholder={empty ? "A reflection on patience, for the moment someone is rude to you" : "Ask for another script"}
+          describedBy={HELP}
+          textareaRef={box}
+        />
+        <p id={HELP} className="text-xs text-pretty text-muted-foreground">
+          {empty
+            ? "Enter sends, Shift+Enter starts a new line. Write in the language you want the script in."
+            : "Each message asks for a new script. To change one that is written, open it and edit it there."}
+        </p>
+      </div>
+
+      {empty ? (
+        <ul aria-label="Requests to start from" className="flex flex-wrap justify-center gap-2">
+          {suggestions.map((suggestion) => (
+            <li key={suggestion.label}>
+              <Button variant="outline" size="sm" disabled={!modelReady} onClick={() => offer(suggestion.prompt)}>
+                {suggestion.label}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
+/* The thread: for each turn the request, then what came of it. The request
+   is what the view holds to when a turn begins, and the answer is followed
+   as it grows, until the reader scrolls away from it. */
+export function ScriptThread({ turns, onAgain }: { turns: Turn[]; onAgain: (turn: Turn) => void }) {
+  return (
+    <MessageScrollerProvider autoScroll>
+      <MessageScroller className="flex-1">
+        <MessageScrollerViewport>
+          {/* Not read out while it grows: a screen reader would start the script over with every word. */}
+          <MessageScrollerContent aria-busy={turns.some(isRunning)} className="py-4">
+            {turns.flatMap((turn) => [
+              <MessageScrollerItem key={`${turn.key}-asked`} messageId={`${turn.key}-asked`} scrollAnchor>
+                <Asked turn={turn} />
+              </MessageScrollerItem>,
+              <MessageScrollerItem key={`${turn.key}-answer`} messageId={`${turn.key}-answer`}>
+                <Answer turn={turn} onAgain={() => onAgain(turn)} />
+              </MessageScrollerItem>,
+            ])}
+          </MessageScrollerContent>
+        </MessageScrollerViewport>
+        <MessageScrollerButton />
+      </MessageScroller>
+    </MessageScrollerProvider>
+  )
+}
+
+/** The creator's side of a turn: what was asked for, and at what length. */
+function Asked({ turn }: { turn: Turn }) {
+  return (
+    <Message align="end">
+      <MessageContent>
+        <Bubble align="end" variant="muted">
+          <BubbleContent className="whitespace-pre-line">{turn.prompt}</BubbleContent>
+        </Bubble>
+        <MessageFooter className="tabular-nums">
+          {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words
+        </MessageFooter>
+      </MessageContent>
+    </Message>
+  )
+}
+
+/* The agent's side of a turn. While the run is heard it is what the lines
+   say: the searches, then the words. Once the run has ended, or gone out
+   of hearing, it is the script as it was saved, which is the one to trust:
+   its title is written after its text, and a mark that names no passage
+   the library gave has been taken out. */
+function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
+  const { script, unread } = useSavedScript(turn.id, turn.phase === "done" || turn.phase === "lost")
+  const failure = turn.phase === "failed" ? turn.message : script?.status === "failed" ? script.errorMessage : null
+  const written = script?.status === "ready" ? script : null
+  // Out of hearing and not yet saved: there is nothing sure to show but that it goes on.
+  const away = turn.phase === "lost" && !written && failure === null
+  // Turned away before a run began: over the day's limit, a run already going, no connection.
+  const refused = turn.phase === "failed" && turn.id === null
+
+  return (
+    <Message>
+      <MessageContent className="gap-4">
+        {refused ? null : (
+          <Trace>
+            <TraceLine status={turn.phase === "starting" ? "running" : undefined}>
+              <TraceIcon>
+                <ChatTextIcon />
+              </TraceIcon>
+              <TraceTitle>{turn.phase === "starting" ? "Reading your request" : "Read your request"}</TraceTitle>
+            </TraceLine>
+            {turn.searches.map((search, index) => (
+              <SearchRow key={index} search={search} running={isRunning(turn)} />
+            ))}
+            {turn.phase === "searching" && turn.searches.every((search) => search.passages !== null) ? (
+              <TraceLine status="running">
+                <TraceIcon>
+                  <PenNibIcon />
+                </TraceIcon>
+                <TraceTitle>Writing the script</TraceTitle>
+              </TraceLine>
+            ) : null}
+          </Trace>
+        )}
+
+        {/* A note, not a line of the run: it has more to say than a line holds. */}
+        {away ? (
+          <Marker role="status">
+            <MarkerIcon>
+              <WifiSlashIcon />
+            </MarkerIcon>
+            <MarkerContent>
+              {unread
+                ? "The connection was lost, and this page cannot reach the script. It is still being written: look for it in My scripts."
+                : "The connection was lost, but the script is still being written. It will appear here when it is ready, and it will be in My scripts."}
+            </MarkerContent>
+          </Marker>
+        ) : null}
+
+        {written ? (
+          <Written script={written} />
+        ) : failure === null && !away && turn.text ? (
+          <Bubble variant="ghost">
+            <BubbleContent>
+              <ScriptText body={turn.text} sourcesAt={null} className="max-w-prose" />
+            </BubbleContent>
+          </Bubble>
+        ) : null}
+
+        {failure !== null ? (
+          <Alert variant="destructive">
+            <WarningCircleIcon />
+            <AlertTitle>The script was not written</AlertTitle>
+            <AlertDescription>{failure}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {failure !== null ? (
+          <MessageFooter className="px-0">
+            <Button variant="outline" size="sm" onClick={onAgain}>
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
+              Use this request again
+            </Button>
+          </MessageFooter>
+        ) : turn.id && (written || turn.phase === "done" || unread) ? (
+          <MessageFooter className="flex-wrap gap-2">
+            <Button variant="outline" size="sm" render={<Link href={`/studio/script/${turn.id}`} />} nativeButton={false}>
+              Open the script
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+            {written ? (
+              <Button variant="ghost" size="sm" onClick={() => copy(written)}>
+                <CopyIcon data-icon="inline-start" />
+                Copy text
+              </Button>
+            ) : null}
+          </MessageFooter>
+        ) : null}
+      </MessageContent>
+    </Message>
+  )
+}
+
+/* One search of the library. The words it searched for are behind the
+   line, since a line shows only as much as fits. A search that never got
+   its answer stopped with the run, and says so. */
+function SearchRow({ search, running }: { search: Search; running: boolean }) {
+  const going = search.passages === null && running
+  const stopped = search.passages === null && !running
+  return (
+    <TraceCollapsible>
+      <TraceCollapsibleTrigger>
+        <TraceLine status={going ? "running" : stopped ? "error" : undefined}>
+          <TraceIcon>
+            <MagnifyingGlassIcon />
+          </TraceIcon>
+          <TraceTitle>{going ? "Searching the library" : stopped ? "Stopped searching the library" : "Searched the library"}</TraceTitle>
+          {search.passages === null ? null : (
+            <TraceDescription>
+              {search.passages === 0 ? "nothing new" : `${search.passages} new ${search.passages === 1 ? "passage" : "passages"}`}
+            </TraceDescription>
+          )}
+        </TraceLine>
+      </TraceCollapsibleTrigger>
+      <TraceCollapsibleContent className="text-xs">
+        {search.queries.length > 0 ? `Searched for: ${search.queries.join(", ")}` : "The words searched for were not kept."}
+      </TraceCollapsibleContent>
+    </TraceCollapsible>
+  )
+}
+
+/** A script that is written and saved: its title, its text, the passages it cites, and how long it runs. */
+function Written({ script }: { script: ScriptView }) {
+  const page = `/studio/script/${script.id}`
+  const cited = citedKeys(script.body).flatMap((key) => script.sources.filter((source) => source.key === key))
+  const words = countWords(script.body)
+  return (
+    <>
+      <Bubble variant="ghost">
+        <BubbleContent className="flex flex-col gap-4">
+          <h2 className="font-heading text-xl font-semibold tracking-tight text-balance">{script.title}</h2>
+          <ScriptText body={script.body} sourcesAt={page} className="max-w-prose" />
+        </BubbleContent>
+      </Bubble>
+      <Trace>
+        {cited.length === 0 ? (
+          <TraceLine>
+            <TraceIcon>
+              <BooksIcon />
+            </TraceIcon>
+            <TraceTitle>Cites no passage from the library</TraceTitle>
+          </TraceLine>
+        ) : (
+          <TraceCollapsible>
+            <TraceCollapsibleTrigger>
+              <TraceLine>
+                <TraceIcon>
+                  <BooksIcon />
+                </TraceIcon>
+                <TraceTitle>
+                  Cites {cited.length} {cited.length === 1 ? "passage" : "passages"} from the library
+                </TraceTitle>
+              </TraceLine>
+            </TraceCollapsibleTrigger>
+            <TraceCollapsibleContent>
+              <Trace>
+                {cited.map((source, index) => (
+                  <Link key={source.key} href={`${page}#${sourceAnchor(source.key)}`}>
+                    <TraceLine>
+                      <TraceIcon>
+                        <BookOpenTextIcon />
+                      </TraceIcon>
+                      <TraceTitle>
+                        {index + 1}. {source.title}
+                        {source.reference ? `, ${source.reference}` : ""}
+                      </TraceTitle>
+                      <TraceIcon>
+                        <ArrowRightIcon />
+                      </TraceIcon>
+                    </TraceLine>
+                  </Link>
+                ))}
+              </Trace>
+            </TraceCollapsibleContent>
+          </TraceCollapsible>
+        )}
+        {words ? (
+          <TraceLine>
+            <TraceIcon>
+              <PenNibIcon />
+            </TraceIcon>
+            <TraceTitle>
+              {words.toLocaleString("en")} words, about {durationLabel(spokenSeconds(words))} to say
+            </TraceTitle>
+          </TraceLine>
+        ) : null}
+      </Trace>
+    </>
+  )
+}
+
+async function copy(script: ScriptView) {
+  try {
+    await navigator.clipboard.writeText(`${script.title}\n\n${plainText(script.body)}`)
+    toast.add({ type: "success", title: "Copied", description: "The script is on your clipboard as plain text, without its source marks." })
+  } catch {
+    toast.add({ type: "error", title: "Could not copy", description: "The browser did not allow it. Select the text and copy it by hand." })
+  }
+}

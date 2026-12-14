@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { readLines } from "@/components/script/use-generate"
+import { isRunning, readLines, takeLine, type Turn } from "@/components/script/use-generate"
+import type { GenerateLine } from "@/app/api/scripts/generate/route"
 
 /** An answer that arrives in these pieces, cut wherever the test says. */
 function arriving(pieces: Uint8Array[]): ReadableStream<Uint8Array> {
@@ -48,5 +49,68 @@ describe("reading an answer that comes line by line", () => {
     // A last line with no line break after it is still a line.
     expect(seen).toEqual([{ n: 1 }, { n: 2 }])
     expect(ended).toBe(false)
+  })
+})
+
+describe("a turn, line by line", () => {
+  const asked: Turn = {
+    key: "turn-1",
+    prompt: "On anger",
+    durationSeconds: 60,
+    phase: "starting",
+    id: null,
+    text: "",
+    searches: [],
+    message: null,
+  }
+  const after = (lines: GenerateLine[], from = asked) => lines.reduce(takeLine, from)
+
+  it("keeps each search with what it found, in order", () => {
+    const turn = after([
+      { type: "started", id: "s1" },
+      { type: "searching", queries: ["anger"] },
+      { type: "found", passages: 4 },
+      { type: "searching", queries: ["hatred", "ill will"] },
+    ])
+    expect(turn.id).toBe("s1")
+    expect(turn.phase).toBe("searching")
+    expect(turn.searches).toEqual([
+      { queries: ["anger"], passages: 4 },
+      { queries: ["hatred", "ill will"], passages: null },
+    ])
+    expect(isRunning(turn)).toBe(true)
+  })
+
+  it("drops what was written before a search: it was not the script", () => {
+    const turn = after([
+      { type: "text", delta: "Let me look that up." },
+      { type: "searching", queries: ["anger"] },
+      { type: "found", passages: 0 },
+      { type: "text", delta: "Anger " },
+      { type: "text", delta: "burns." },
+    ])
+    expect(turn.phase).toBe("writing")
+    expect(turn.text).toBe("Anger burns.")
+  })
+
+  it("keeps a count that came with no search before it", () => {
+    expect(after([{ type: "found", passages: 2 }]).searches).toEqual([{ queries: [], passages: 2 }])
+  })
+
+  it("ends done or failed, and is then no longer running", () => {
+    const done = after([
+      { type: "started", id: "s1" },
+      { type: "text", delta: "Words." },
+      { type: "done", id: "s1" },
+    ])
+    expect(done.phase).toBe("done")
+    expect(done.text).toBe("Words.")
+    expect(isRunning(done)).toBe(false)
+    const failed = after([
+      { type: "started", id: "s1" },
+      { type: "failed", id: "s1", message: "The model stopped answering." },
+    ])
+    expect(failed).toMatchObject({ phase: "failed", id: "s1", message: "The model stopped answering." })
+    expect(isRunning(failed)).toBe(false)
   })
 })
