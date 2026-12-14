@@ -55,8 +55,8 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
         <div role="status" className="flex items-start gap-3 border p-4 text-sm">
           <Spinner className="mt-0.5" />
           <p className="text-pretty">
-            This takes a minute or two. The page shows the script as soon as it is ready, and you do not have to wait here: it will be in My
-            scripts.
+            This can take a few minutes. The page shows the script as soon as it is ready, and you do not have to wait here: it will be in
+            My scripts.
           </p>
         </div>
         <Asked script={script} />

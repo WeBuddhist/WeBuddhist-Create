@@ -84,6 +84,31 @@ Add a lifecycle rule that aborts incomplete multipart uploads after a day.
 The studio cleans up after itself hourly, but this catches what it cannot
 see.
 
+## The Script tool
+
+Scripts are written by an AI model, which the studio pays for by the
+word, and may draw on the WeBuddhist library. Three settings:
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `SCRIPT_MODEL` | Which model writes, as `provider:model`. Providers: `anthropic`, `openai`, `google`. | The default in `lib/script/model.ts` |
+| The provider's key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` | Only the chosen provider's is needed | The Script page says scripts cannot be written here, and the button is off |
+| `LIBRARY_API_KEY` | The key for the library's API | Scripts are still written, without passages, and the page says so |
+
+To change the model or the provider, set `SCRIPT_MODEL` and that
+provider's key; Render redeploys. Scripts already written are untouched
+(each row records which model wrote it, in `scripts.model`).
+
+- **Cost.** One script is one run: up to eight calls to the model, plus a short one to name it. Each row keeps the tokens it used (`scripts.usage`). A creator can start 30 runs in 24 hours and one at a time; both limits are in `lib/script/rules.ts` and `lib/scripts.ts`. Set a spending limit in the provider's console as well.
+- **The library key.** The same header would be accepted by the library's write routes. The studio only ever sends GET (`lib/library/client.ts`); ask the library's team for a read-only key all the same.
+- **A deploy interrupts runs.** A script being written when the service restarts is lost; its page says the run was interrupted, ten minutes after it began, and offers the request again.
+- **Node.** The AI SDK needs Node 22 or later (`engines` in `package.json`). Check the service's Node version on Render before the first deploy with this tool.
+- **Long answers.** A run can take a couple of minutes and answers as it goes. If scripts stop arriving part-way while the row still ends up `ready`, something between the browser and the service is cutting long responses; the script is safe either way, and its page shows it.
+
+Log lines begin with `script:`. `script: the run failed` is followed by
+the provider's error; `script: the library search failed` means a search
+did, and the script was written with what the other searches found.
+
 ## Before a network's review passes
 
 Instagram, Facebook, Threads and YouTube each need the platform's review
@@ -105,7 +130,8 @@ promise, so answer a request the day it arrives.
 4. Write back to say it is done. The command prints what to tell them.
 
 It removes their files from the bucket, then their posts, connected
-accounts and `users` row. It reads `.env.local`, so on a laptop it acts on
+accounts, scripts and `users` row. A script they shared leaves the
+directory; copies other creators made of it stay with those creators. It reads `.env.local`, so on a laptop it acts on
 production: read step 2's answer before step 3. It refuses while one of
 their posts is being sent; wait a few minutes. If the bucket cannot be
 reached it deletes nothing from the database; run it again.
@@ -166,6 +192,12 @@ anything that changed in between.
 | An account shows "Needs reconnecting" | The network ended the sign-in (revoked, expired, password changed) | The creator connects it again; its old posts stay attached |
 | Every account suddenly needs reconnecting | `TOKEN_ENCRYPTION_KEY` changed | Put the old key back |
 | A target is "Unknown" | The request that makes the post broke off | The creator checks the account, then chooses "It did go out" or "Try again" |
+| The Script page says "Scripts cannot be written here yet" | No key for the provider `SCRIPT_MODEL` names | Set the key ("The Script tool") |
+| A script fails with "The AI service is busy just now" | The provider's rate limit, or it is overloaded | Wait; if it keeps happening, raise the limit in the provider's console. `script: the run failed` in the logs has the provider's words |
+| A script fails with "The AI service refused the studio's key" | The provider's key is wrong, withdrawn, or out of credit | Set a working key |
+| Scripts are written but cite nothing, and the page says the library is not connected | `LIBRARY_API_KEY` is missing | Set it |
+| Scripts cite nothing though the key is set | The library is slow or down (`script: the library search failed`), or the topic's words are not in any text | Nothing to fix in the studio; try the request with other words |
+| A script page says the run was interrupted | The service restarted during the run | The creator presses "Try again" |
 | Uploads fail at once | The bucket's CORS does not allow the studio's origin | Fix the CORS rule |
 | Large uploads fail at the end | CORS does not expose `ETag` | Add it to `ExposeHeaders` |
 | Instagram, Facebook or Threads fail with a download error | The network could not fetch the file from the signed link | See "Networks that fetch files" |

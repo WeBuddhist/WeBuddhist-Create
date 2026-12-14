@@ -1,7 +1,8 @@
 # Architecture
 
-How the Publish tool works. Read this before changing anything under
-`lib/publish/`, `lib/posts.ts` or `lib/media.ts`.
+How the studio's tools work. Most of this page is the Publish tool: read
+it before changing anything under `lib/publish/`, `lib/posts.ts` or
+`lib/media.ts`. The Script tool has [its own section](#the-script-tool).
 
 ## The pieces
 
@@ -181,6 +182,96 @@ Files never pass through the web server (`lib/media.ts`):
 
 Width, height and duration for video come from the browser and are used
 for advice only.
+
+## The Script tool
+
+A creator says what a script is about and how long it should run; an AI
+model writes it, and may search the WeBuddhist library first so that what
+it quotes is real. Read this before changing anything under `lib/script/`,
+`lib/library/` or `lib/scripts.ts`. Why it is built this way, with what was
+measured on the library's API, is in [script-research.md](script-research.md).
+
+```
+browser ── POST /api/scripts/generate ──▶ Route Handler
+   ▲   lines of JSON: started, searching,      │
+   │   found, text, done or failed             ▼
+   │                                 lib/script/agent.ts     one model, one tool, 8 steps at most
+   │                                      │ search_library({ queries })
+   │                                      ▼
+   │                                 lib/library/search.ts ──▶ lib/library/client.ts ──▶ library API (GET only)
+   │                                      │
+   └── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`
+```
+
+### A run
+
+1. The route checks who is asking and that a model is set up, then `startScript` opens a row as `generating`. It refuses a second run while one is going, and more than 30 runs in 24 hours for one creator.
+2. `writeScript` (`lib/script/agent.ts`) runs the model. The page is told what happens as lines of JSON (`GenerateLine` in the route).
+3. The row becomes `ready` with the script, or `failed` with a reason the creator can read. Both are a compare-and-set on `generating`, so a run that ends twice, or after its script was deleted, changes nothing.
+
+The run belongs to the server, not to the page: the route hands it to
+`after()`, so closing the tab does not stop it. A page opened on a script
+that is still `generating` asks `/api/scripts/<id>` every three seconds
+(`components/script/use-script.ts`). A run cut off by a deploy never
+reports back; a row still `generating` after ten minutes reads as failed.
+
+### The agent
+
+The model has one tool, `search_library`, and decides for itself whether
+to call it, with which words, and whether to call it again (five searches
+at most). The tool takes one to six queries of a word or two each, because
+the library's search matches every word of a query exactly
+([script-research.md](script-research.md)). For each call
+`lib/library/search.ts` runs the queries side by side, merges the hits,
+keeps English texts, at most three passages a text and twelve in all,
+fetches their full words, and answers with passages named `p1`, `p2`, …
+and the number of hits per query, so the model can see which words found
+nothing.
+
+The script cites a passage by writing its name after the words that draw
+on it: `[[p3]]`. The length asked for becomes a number of words at 140 a
+minute (`lib/script/rules.ts`), and the script follows the language of the
+request; passages are English, so in another language a quotation is the
+model's translation.
+
+Only the model's last step is the script, and its first line, `# Title`,
+is its title. A second, short call labels it: tags and language. If that
+call fails the script is kept, without tags.
+
+### What is checked afterwards
+
+The model is not trusted to cite correctly. `lib/script/citations.ts`
+keeps a mark only if the tool returned that passage in this run, and
+stores a copy of each cited passage with the script (title, reference,
+words, and the edition's link), so the script reads the same whatever
+later happens to the library. On the page, `quoteCheck`
+(`lib/script/rules.ts`) compares each quotation with its passage and says
+"quoted word for word", "the quotation differs" or "drawn on, not quoted".
+A script that cites nothing says so.
+
+### Sharing
+
+A script is `private` or `public`. Sharing needs at least one tag (lower
+case, eight at most); the model proposes them and the creator has the last
+word. The directory (`/studio/script/directory`) lists public scripts to
+signed-in creators, by tag. Another creator sees the text, its sources,
+its tags and the author's name, never the request, and can take a private
+copy (`copied_from_id`). Unsharing or deleting takes a script out of the
+directory; copies stay.
+
+### Boundaries the lint rules keep
+
+- Only `lib/script/agent.ts` and `lib/script/model.ts` import `ai` and `@ai-sdk/*`. The SDK changes often; its version is pinned exactly in `package.json`.
+- Only `lib/library/` calls the library, and only with GET.
+- Only `lib/scripts.ts` writes the `scripts` table, and every read and write there is scoped to the asking user.
+- `lib/script/rules.ts` is the part the browser may import.
+
+### Changing the model
+
+`SCRIPT_MODEL` is `provider:model` (`anthropic`, `openai` or `google`),
+read by `lib/script/model.ts`; the default is in that file. Nothing else
+names a provider. Tests never call a model: they use the SDK's mock
+(`lib/script/agent.test.ts`), and a stand-in library (`tests/fake-library.ts`).
 
 ## Under Next.js 16 with Cache Components
 

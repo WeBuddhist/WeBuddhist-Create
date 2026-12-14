@@ -65,6 +65,41 @@ Done:
       reviewer instructions and the answers to the last page of the form
       are in `docs/meta-app-review.md`.
 
+## Script tool: on the branch `script-tool`, not merged
+
+Built and tested against stand-ins (a mock model, a stand-in library),
+and the library search against the real API. It has never written a
+script with a real model, and nobody has seen its pages signed in. How it
+works: `docs/architecture.md`, "The Script tool"; how to run it:
+`docs/operations.md`, "The Script tool".
+
+- [ ] **A key for the model.** Put `ANTHROPIC_API_KEY` in `.env.local`
+      (or set `SCRIPT_MODEL` and another provider's key). Set a spending
+      limit in the provider's console.
+- [ ] **`LIBRARY_API_KEY` in `.env.local`**, and ask the library's team
+      whether they can issue a read-only key: the one in use is accepted
+      by the API's write routes too.
+- [ ] **Run the migration** (`npm run db:migrate`). It adds the `scripts`
+      table to the production database, which the laptop shares. It only
+      adds; `main` does not read it.
+- [ ] **Try it signed in**, on the branch: a script at 1 minute and at 5
+      (is the word count near the target?); open each source link and
+      read a "quoted word for word" passage against its quotation; a
+      request in Hindi or Tibetan; edit and save; share with tags, open
+      the directory from a second account, and use the script as a
+      starting point there; stop sharing; delete.
+- [ ] **Close the tab mid-run** and open My scripts a minute later: the
+      script should be there, finished.
+- [ ] **Before merging**: Render's Node version is 22 or later; set the
+      three settings on Render; set `legal.updated` in `lib/site.ts` to
+      the day it merges (the privacy, terms and data deletion pages
+      changed); have whoever answers for the terms read the new
+      paragraphs about AI and sharing.
+- [ ] **Merge after Meta has answered** (about 3 January 2027), not
+      before: `main` deploys, and the reviewer is using the live site.
+- [ ] After the first deploy: write a script on the live site and watch
+      that the text arrives as it is written, not all at once at the end.
+
 ## YouTube: reply to Google, then the quota audit
 
 Google's OAuth verification for WeBuddhist Create was submitted on
