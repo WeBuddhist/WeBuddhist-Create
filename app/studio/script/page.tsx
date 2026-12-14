@@ -25,7 +25,13 @@ export const metadata: Metadata = { title: "New script" }
    page keeps a least height and scrolls as any other.
 
    `?again=<script>` begins with the request of one of the creator's own
-   scripts: where "Try again" on a failed one leads. */
+   scripts: where "Try again" on a failed one leads.
+
+   The thread is the conversation's state in the browser, and nothing else
+   remembers it. Coming to this address while on it (the Script menu's
+   "Write") is not a new page to Next: the page's dynamic part is fetched
+   again and the same component is kept, thread and all. So the conversation
+   is keyed to the request that rendered it, and every visit begins empty. */
 export default function NewScriptPage({ searchParams }: PageProps<"/studio/script">) {
   return (
     <main className="mx-auto flex h-[calc(100dvh-var(--studio-header))] min-h-112 w-full max-w-6xl flex-col px-5 pt-4 pb-4 sm:px-8">
@@ -42,6 +48,7 @@ async function NewScript({ searchParams }: Pick<PageProps<"/studio/script">, "se
   const before = z.uuid().safeParse(again).success ? await getScript(db(), user.id, again as string) : null
   return (
     <ScriptChat
+      key={crypto.randomUUID()}
       modelReady={isModelConfigured()}
       libraryReady={isLibraryConfigured()}
       initialPrompt={before?.prompt ?? ""}
