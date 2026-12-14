@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from "react"
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
+import { StarFourIcon } from "@phosphor-icons/react"
 import { cn } from "cn"
 
 /* A slider over a few fixed stops, drawn as a pill: a dot for each stop,
@@ -17,7 +18,13 @@ import { cn } from "cn"
    The knob's place is one number. At rest CSS works it out from the stop
    (--knob-at, a fraction of the way along), so the first paint is right
    before any script runs and a resize needs no listener. While it moves,
-   the script writes --knob-x in pixels over that. */
+   the script writes --knob-x in pixels over that.
+
+   The last stop is the most there is, and the pill says so: the fill
+   warms from red into saffron and each dot in it turns into a star that
+   twinkles. The stars come in one after another from the start of the
+   pill, and leave together and faster. Someone who asked for less motion
+   gets the colour and the stars, still. */
 
 /** The pill's height, which is also the room the knob takes at each end. */
 const TRACK = "1.25rem"
@@ -184,14 +191,53 @@ function useKnob(at: number, disabled: boolean) {
   return { pill, press, move, release }
 }
 
+/** Where a stop's dot is centred, in the pill. */
+const place = (stop: number, stops: number) => `calc(${TRACK} / 2 + ${stop / Math.max(1, stops - 1)} * (100% - ${TRACK}))`
+
 function Dots({ stops, className }: { stops: number; className: string }) {
   return Array.from({ length: stops }, (_, stop) => (
     <span
       key={stop}
       className={cn("absolute top-1/2 size-[3px] -translate-1/2 rounded-full", className)}
-      style={{ left: `calc(${TRACK} / 2 + ${stop / Math.max(1, stops - 1)} * (100% - ${TRACK}))` }}
+      style={{ left: place(stop, stops) }}
     />
   ))
+}
+
+/* A star for each stop the fill covers at the top (the last stop's is under
+   the knob, so it has none). They are not alike: each has a size, sits a
+   little above or below the line, and twinkles at its own pace from its own
+   point in the cycle. */
+const STARS = [
+  { size: 8, lift: -2, pace: 1.9, from: 0.3 },
+  { size: 10, lift: 2, pace: 2.4, from: 1.5 },
+  { size: 7, lift: -3, pace: 1.6, from: 0.9 },
+  { size: 10, lift: 1, pace: 2.1, from: 0.1 },
+  { size: 8, lift: 3, pace: 1.7, from: 1.2 },
+  { size: 9, lift: -2, pace: 2.6, from: 0.6 },
+  { size: 7, lift: 2, pace: 2.0, from: 1.8 },
+]
+
+function Stars({ stops, lit }: { stops: number; lit: boolean }) {
+  return Array.from({ length: Math.max(0, stops - 1) }, (_, stop) => {
+    const star = STARS[stop % STARS.length]
+    return (
+      <span
+        key={stop}
+        className={cn(
+          "absolute top-1/2 -translate-1/2 text-primary-foreground opacity-0 transition-[opacity,scale,filter] duration-150 ease-out motion-safe:scale-25 motion-safe:blur-[4px]",
+          lit && "opacity-100 duration-300 ease-out-strong motion-safe:scale-100 motion-safe:blur-none",
+        )}
+        style={{ left: place(stop, stops), marginTop: star.lift, transitionDelay: lit ? `${stop * 40}ms` : undefined }}
+      >
+        <StarFourIcon
+          weight="fill"
+          className={cn("block", lit && "motion-safe:animate-twinkle")}
+          style={{ width: star.size, height: star.size, animationDuration: `${star.pace}s`, animationDelay: `-${star.from}s` }}
+        />
+      </span>
+    )
+  })
 }
 
 type StepSliderProps = {
@@ -209,6 +255,8 @@ type StepSliderProps = {
 
 function StepSlider({ stops, value, onValueChange, getAriaValueText, disabled = false, className, ...props }: StepSliderProps) {
   const last = Math.max(1, stops - 1)
+  /** At the top stop. */
+  const peak = value >= last
   const { pill, press, move, release } = useKnob(clamp(value, 0, last) / last, disabled)
 
   return (
@@ -240,8 +288,21 @@ function StepSlider({ stops, value, onValueChange, getAriaValueText, disabled = 
           style={{ "--knob-at": clamp(value, 0, last) / last } as CSSProperties}
         >
           <Dots stops={stops} className="bg-muted-foreground/40" />
-          <span data-slot="step-slider-fill" className="absolute inset-0 rounded-full bg-primary" style={FILL}>
-            <Dots stops={stops} className="bg-primary-foreground/60" />
+          <span
+            data-slot="step-slider-fill"
+            data-peak={peak || undefined}
+            className="absolute inset-0 rounded-full bg-primary"
+            style={FILL}
+          >
+            {/* The fill's colour at the top, faded in over the red. A colour only fades; it never springs. */}
+            <span
+              className={cn(
+                "absolute inset-0 rounded-full bg-linear-to-r from-primary to-peak opacity-0 transition-opacity duration-150 ease-out",
+                peak && "opacity-100 duration-300",
+              )}
+            />
+            <Dots stops={stops} className={cn("bg-primary-foreground/60 transition-opacity duration-150 ease-out", peak && "opacity-0")} />
+            <Stars stops={stops} lit={peak} />
           </span>
           <span data-slot="step-slider-knob" className="absolute top-0 left-0 size-5 p-0.5" style={KNOB}>
             <span className="block size-full rounded-full bg-white shadow-sm ring-1 ring-black/5" />

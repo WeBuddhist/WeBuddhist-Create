@@ -52,6 +52,16 @@ describe("the slider over fixed stops", () => {
   it("is drawn in its place before any script runs: a quarter of the way along, with a dot for each stop on the track and in the fill", () => {
     expect(html).toContain("--knob-at:0.25")
     expect(html).not.toContain("--knob-x:")
-    expect(html.match(/left:calc\(/g)).toHaveLength(10)
+    // Five dots on the track, five in the fill, and a star for each stop but the last.
+    expect(html.match(/left:calc\(/g)).toHaveLength(14)
+  })
+
+  it("is lit only at the last stop: the fill says so and its stars twinkle", () => {
+    expect(html).not.toContain("data-peak")
+    expect(html).not.toContain("animate-twinkle")
+
+    const top = renderToString(<StepSlider stops={5} value={4} onValueChange={() => {}} aria-label="Effort" />)
+    expect(top).toContain('data-peak="true"')
+    expect(top.match(/animate-twinkle/g)).toHaveLength(4)
   })
 })
