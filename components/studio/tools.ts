@@ -27,8 +27,9 @@ export const studioTools: StudioTool[] = [
     id: "script",
     name: "Script",
     title: "Draft the script",
-    description: "Generate a script that keeps its citations, then shape the hook, pacing and length.",
+    description: "Say the topic and the length. The script is written for speaking, with the library passages it quotes kept beside it.",
     icon: TextAlignLeftIcon,
+    href: "/studio/script",
   },
   {
     id: "skills",

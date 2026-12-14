@@ -11,14 +11,15 @@ describe("the studio's dock", () => {
   it("leads home and to each tool that is built", () => {
     const html = renderToStaticMarkup(<DockItems pathname="/studio" />)
     expect(html).toContain('aria-label="Home"')
+    expect(html).toContain('href="/studio/script"')
     expect(html).toContain('href="/studio/publish"')
     for (const name of ["Library", "Script", "Skills", "Video", "Publish"]) expect(html).toContain(name)
   })
 
   it("says which tools are still coming, and does not link to them", () => {
     const html = renderToStaticMarkup(<DockItems pathname="/studio" />)
-    expect(html.match(/aria-disabled="true"/g)).toHaveLength(4)
-    expect(html.match(/<a\b/g)).toHaveLength(2)
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(3)
+    expect(html.match(/<a\b/g)).toHaveLength(3)
     expect(html).toContain(", coming soon")
   })
 
@@ -29,10 +30,15 @@ describe("the studio's dock", () => {
   })
 
   it("marks a tool on its own page and on every page under it", () => {
-    for (const pathname of ["/studio/publish", "/studio/publish/gallery/calendar"]) {
+    for (const [tool, pathname] of [
+      ["/studio/publish", "/studio/publish"],
+      ["/studio/publish", "/studio/publish/gallery/calendar"],
+      ["/studio/script", "/studio/script"],
+      ["/studio/script", "/studio/script/directory"],
+    ]) {
       const marked = current(renderToStaticMarkup(<DockItems pathname={pathname} />))
       expect(marked).toHaveLength(1)
-      expect(marked[0]).toContain('href="/studio/publish"')
+      expect(marked[0]).toContain(`href="${tool}"`)
     }
   })
 
