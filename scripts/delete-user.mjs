@@ -11,8 +11,10 @@
 //
 // What goes: the person's uploaded files (from the bucket), their posts and
 // the history of each, their connected accounts with the sealed sign-ins,
-// and their row in `users`. What stays: posts already published on the
-// networks, and their WeBuddhist sign-in in Firebase, which the apps share.
+// their scripts (shared ones leave the directory), and their row in
+// `users`. What stays: posts already published on the networks, copies
+// other creators made of a script they shared, and their WeBuddhist
+// sign-in in Firebase, which the apps share.
 //
 // The files go first. If the bucket cannot be reached nothing is deleted
 // from the database, so no file is left behind without a row to find it by;
@@ -57,6 +59,10 @@ try {
     const moving = await one(
       "select count(*)::int as n from post_targets t join posts p on p.id = t.post_id where p.user_id = $1 and t.status in ('queued', 'publishing', 'processing')",
     )
+    // A database the scripts migration has not reached yet has no scripts to count, and a request must still be carried out.
+    const scripts = (await pool.query("select to_regclass('scripts') as found")).rows[0].found
+      ? await one("select count(*)::int as n, count(*) filter (where visibility = 'public')::int as shared from scripts where user_id = $1")
+      : { n: 0, shared: 0 }
     const { rows: files } = await pool.query("select storage_key, upload_id, bytes from media_assets where user_id = $1", [user.id])
     const total = files.reduce((sum, file) => sum + Number(file.bytes), 0)
 
@@ -66,6 +72,7 @@ try {
     )
     console.log(`  connected accounts: ${accounts.n}`)
     console.log(`  posts:              ${posts.n}`)
+    console.log(`  scripts:            ${scripts.n}${scripts.shared ? ` (${scripts.shared} shared in the directory)` : ""}`)
     console.log(`  files:              ${files.length} (${megabytes(total)})`)
 
     if (moving.n > 0) {
@@ -80,6 +87,7 @@ try {
         await client.query("begin")
         // Posts first: their files and accounts cannot go while a post points at them.
         await client.query("delete from posts where user_id = $1", [user.id])
+        // Their scripts go with the row (scripts.user_id cascades).
         await client.query("delete from users where id = $1", [user.id])
         await client.query("commit")
       } catch (error) {
@@ -90,6 +98,8 @@ try {
       }
       console.log("\nDeleted. Write back to say it is done, and that:")
       console.log("  - posts already published stay on the networks until they delete them there;")
+      if (scripts.shared > 0)
+        console.log("  - scripts they shared are out of the directory; copies other creators already made stay with those creators;")
       console.log("  - they can remove the studio from their Google account at security.google.com/settings/security/permissions;")
       console.log("  - their WeBuddhist sign-in is untouched. If they sign in to the studio again, they start empty.")
     }
