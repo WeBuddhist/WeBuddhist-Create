@@ -37,3 +37,18 @@ export function useScript(initial: ScriptView): ScriptView {
   const ended = initial.status === "generating" && live.status !== "generating"
   return ended || live.updatedAt > initial.updatedAt ? live : initial
 }
+
+/* A script the Write page has just asked for, read once its run has ended
+   or gone out of hearing: the saved script is the one to show, since its
+   title is written after its text and its marks are checked against the
+   passages. While it is still being written this asks again every few
+   seconds. Null until there is an answer. */
+export function useSavedScript(id: string | null, wanted: boolean): { script: ScriptView | null; unread: boolean } {
+  const query = useQuery({
+    queryKey: ["script", id],
+    queryFn: ({ signal }) => fetchScript(id as string, signal),
+    enabled: wanted && id !== null,
+    refetchInterval: (current) => (current.state.data?.script.status === "generating" ? POLL_MS : false),
+  })
+  return { script: query.data?.script ?? null, unread: query.isError }
+}

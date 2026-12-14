@@ -16,7 +16,10 @@ export const sourceAnchor = (key: string) => `source-${key}`
 
 const INLINE = /\[\[(p\d+)\]\]|\*\*(.+?)\*\*|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])/g
 
-function inline(text: string, numbers: Map<string, number>): ReactNode[] {
+/** Where a mark leads: a number for each cited passage, and the page whose list of sources holds them. */
+type Marks = { numbers: Map<string, number>; sourcesAt: string | null }
+
+function inline(text: string, marks: Marks): ReactNode[] {
   const parts: ReactNode[] = []
   let from = 0
   for (const match of text.matchAll(INLINE)) {
@@ -26,39 +29,53 @@ function inline(text: string, numbers: Map<string, number>): ReactNode[] {
     from = match.index + match[0].length
     const key = `${match.index}`
     if (match[1]) {
-      const number = numbers.get(match[1])
+      const number = marks.numbers.get(match[1])
       if (number) {
         parts.push(
           <sup key={key} className="ms-0.5 text-[0.7em] font-medium">
-            <a
-              href={`#${sourceAnchor(match[1])}`}
-              aria-label={`Source ${number}`}
-              className="text-primary underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
-            >
-              {number}
-            </a>
+            {marks.sourcesAt === null ? (
+              <span className="text-primary">
+                <span className="sr-only">Source </span>
+                {number}
+              </span>
+            ) : (
+              <a
+                href={`${marks.sourcesAt}#${sourceAnchor(match[1])}`}
+                aria-label={`Source ${number}`}
+                className="text-primary underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
+              >
+                {number}
+              </a>
+            )}
           </sup>,
         )
       }
-    } else if (match[2]) parts.push(<strong key={key}>{inline(match[2], numbers)}</strong>)
-    else parts.push(<em key={key}>{inline(match[3] ?? match[4], numbers)}</em>)
+    } else if (match[2]) parts.push(<strong key={key}>{inline(match[2], marks)}</strong>)
+    else parts.push(<em key={key}>{inline(match[3] ?? match[4], marks)}</em>)
   }
   parts.push(text.slice(from))
   return parts
 }
 
 /** Lines of a paragraph stay lines: verse is quoted line by line. */
-function lines(text: string, numbers: Map<string, number>): ReactNode[] {
+function lines(text: string, marks: Marks): ReactNode[] {
   return text.split("\n").map((line, index) => (
     <Fragment key={index}>
       {index > 0 ? <br /> : null}
-      {inline(line, numbers)}
+      {inline(line, marks)}
     </Fragment>
   ))
 }
 
-export function ScriptText({ body, className }: { body: string; className?: string }) {
-  const numbers = new Map(citedKeys(body).map((key, index) => [key, index + 1]))
+type Props = {
+  body: string
+  className?: string
+  /** The page whose list of sources the marks lead to. Left out, it is this page; null where there is no list yet, and the marks are numbers only. */
+  sourcesAt?: string | null
+}
+
+export function ScriptText({ body, className, sourcesAt = "" }: Props) {
+  const marks: Marks = { numbers: new Map(citedKeys(body).map((key, index) => [key, index + 1])), sourcesAt }
   const blocks = body
     .trim()
     .split(/\n\s*\n/)
@@ -70,7 +87,7 @@ export function ScriptText({ body, className }: { body: string; className?: stri
         if (heading) {
           return (
             <h2 key={index} className="mt-2 font-heading text-lg font-semibold tracking-tight">
-              {inline(heading[2].replace(/\s*#+\s*$/, ""), numbers)}
+              {inline(heading[2].replace(/\s*#+\s*$/, ""), marks)}
             </h2>
           )
         }
@@ -78,11 +95,11 @@ export function ScriptText({ body, className }: { body: string; className?: stri
         if (block.split("\n").every((line) => line.startsWith(">"))) {
           return (
             <blockquote key={index} className="border-s-2 border-primary/40 ps-4 text-muted-foreground italic">
-              {lines(block.replace(/^>[ \t]?/gm, ""), numbers)}
+              {lines(block.replace(/^>[ \t]?/gm, ""), marks)}
             </blockquote>
           )
         }
-        return <p key={index}>{lines(block, numbers)}</p>
+        return <p key={index}>{lines(block, marks)}</p>
       })}
     </div>
   )
