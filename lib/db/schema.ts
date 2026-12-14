@@ -1,5 +1,21 @@
 import { relations, sql } from "drizzle-orm"
-import { bigint, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core"
+
+import type { ScriptSource } from "../script/rules"
 
 /* The studio's own database. It follows the main site's conventions (uuid
    keys, timestamptz, `<table>_<columns>_idx`) but shares no tables with it:
@@ -271,6 +287,64 @@ export const postTargetEvents = pgTable(
   (table) => [index("post_target_events_post_target_id_created_at_idx").on(table.postTargetId, table.createdAt)],
 )
 
+/* A script the Script tool wrote for a creator (lib/scripts.ts).
+   generating → ready | failed. The row is made when the run starts, so a
+   run that is cut off leaves a trace: one still `generating` long after it
+   began is read as failed (RUN_TIMEOUT_MS in lib/script/rules.ts).
+
+   `private` is seen by its owner alone. `public` is in the directory that
+   every signed-in creator can browse by tag, and only a finished script
+   can be there. */
+export const scriptStatus = pgEnum("script_status", ["generating", "ready", "failed"])
+export const scriptVisibility = pgEnum("script_visibility", ["private", "public"])
+
+export const scripts = pgTable(
+  "scripts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").default("").notNull(),
+    /** What the creator asked for, as they typed it. Theirs alone: a shared script does not show it. */
+    prompt: text("prompt").notNull(),
+    /** The script, in Markdown. A passage it draws on is cited as [[p1]], by its key in `sources`. */
+    body: text("body").default("").notNull(),
+    /** The language it is written in, as a code ("en", "bo", "hi"). Null until the run has finished. */
+    language: text("language"),
+    /** How long the creator asked it to take to say. */
+    durationSeconds: integer("duration_seconds").notNull(),
+    status: scriptStatus("status").default("generating").notNull(),
+    /** Why the run failed, in words for the creator. */
+    errorMessage: text("error_message"),
+    /** The library passages the script cites, copied at the time of writing. */
+    sources: jsonb("sources").$type<ScriptSource[]>().default([]).notNull(),
+    /** Lower case, at most MAX_TAGS. What a shared script is found by. */
+    tags: text("tags")
+      .array()
+      .default(sql`'{}'::text[]`)
+      .notNull(),
+    visibility: scriptVisibility("visibility").default("private").notNull(),
+    sharedAt: timestamp("shared_at", { withTimezone: true }),
+    /** The shared script this one was started from, while that one exists. */
+    copiedFromId: uuid("copied_from_id").references((): AnyPgColumn => scripts.id, { onDelete: "set null" }),
+    /** Which model wrote it ("anthropic:claude-opus-5-5"), and what the run used. */
+    model: text("model"),
+    usage: jsonb("usage").$type<Record<string, number>>(),
+    ...timestamps,
+  },
+  (table) => [
+    index("scripts_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("scripts_shared_at_idx")
+      .on(table.sharedAt)
+      .where(sql`${table.visibility} = 'public'`),
+    index("scripts_tags_idx")
+      .using("gin", table.tags)
+      .where(sql`${table.visibility} = 'public'`),
+    check("scripts_public_is_ready", sql`${table.visibility} <> 'public' or (${table.status} = 'ready' and ${table.sharedAt} is not null)`),
+  ],
+)
+
 export const postsRelations = relations(posts, ({ many }) => ({
   targets: many(postTargets),
 }))
@@ -285,5 +359,7 @@ export type SocialAccountRow = typeof socialAccounts.$inferSelect
 export type PostRow = typeof posts.$inferSelect
 export type PostTargetRow = typeof postTargets.$inferSelect
 export type MediaAssetRow = typeof mediaAssets.$inferSelect
+export type ScriptRow = typeof scripts.$inferSelect
+export type ScriptStatus = ScriptRow["status"]
 export type PostStatus = PostRow["status"]
 export type PostTargetStatus = PostTargetRow["status"]
