@@ -6,7 +6,7 @@ import { z } from "zod"
 
 import { assertUser } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { deleteScript, saveScript, ScriptError } from "@/lib/scripts"
+import { copyScript, deleteScript, saveScript, ScriptError, shareScript, unshareScript } from "@/lib/scripts"
 
 /* What the Script pages can change about a script that exists. (Writing a
    new one is not an action: it answers as it goes, so it is a route,
@@ -22,6 +22,8 @@ export type ActionResult = { ok: true } | { ok: false; message: string }
 
 const id = z.uuid()
 const edits = z.object({ title: z.string().max(1_000), body: z.string().max(200_000) })
+// Far more than a script may carry: lib/scripts.ts tidies them and says what is wrong in words.
+const tags = z.array(z.string().max(200)).max(50)
 
 async function attempt(work: () => Promise<void>): Promise<ActionResult> {
   try {
@@ -45,5 +47,31 @@ export async function deleteScriptAction(scriptId: string): Promise<ActionResult
   const user = await assertUser()
   const result = await attempt(() => deleteScript(db(), user.id, id.parse(scriptId)))
   if (result.ok) redirect("/studio/script/scripts")
+  return result
+}
+
+/** Puts the creator's finished script in the directory under `tags`, or changes the tags of one already there. */
+export async function shareScriptAction(scriptId: string, input: string[]): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => shareScript(db(), user.id, id.parse(scriptId), tags.parse(input)))
+  if (result.ok) refresh()
+  return result
+}
+
+export async function unshareScriptAction(scriptId: string): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => unshareScript(db(), user.id, id.parse(scriptId)))
+  if (result.ok) refresh()
+  return result
+}
+
+/** Makes the creator a private copy of a shared script and takes them to it. */
+export async function copyScriptAction(scriptId: string): Promise<ActionResult> {
+  const user = await assertUser()
+  let copy = ""
+  const result = await attempt(async () => {
+    copy = await copyScript(db(), user.id, id.parse(scriptId))
+  })
+  if (result.ok) redirect(`/studio/script/${copy}`)
   return result
 }
