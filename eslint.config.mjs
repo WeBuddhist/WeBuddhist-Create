@@ -57,7 +57,7 @@ const eslintConfig = defineConfig([
               "Only a network's own folder and the two registries (lib/publish/registry.ts, lib/publish/adapters.ts) name a network. Everything else is driven by its rules.",
           },
           {
-            from: "^server-only$|^node:|^pg$|^drizzle-orm|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api)(/|$)|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
+            from: "^server-only$|^node:|^pg$|^drizzle-orm|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library)(/|$)|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
             notIn: ["^lib/publish/networks/[^/]+/rules\\.ts$", "^lib/publish/(registry|types)\\.ts$", "^lib/media-rules\\.ts$"],
             types: true,
             message:
@@ -75,6 +75,12 @@ const eslintConfig = defineConfig([
             ],
             message:
               "An adapter signs in and posts. Only the worker, the token store (lib/social-accounts.ts) and the connect flow hold one.",
+          },
+          {
+            from: "^@/lib/library/client$",
+            onlyIn: ["^lib/library/", ...TEST_FILES],
+            message:
+              "Passages come through searchLibrary (lib/library/search.ts), which asks the library the way its search needs asking. Only lib/library/ calls the library itself.",
           },
           {
             from: "^@/lib/crypto$",

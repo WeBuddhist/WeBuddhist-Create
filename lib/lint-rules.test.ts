@@ -170,6 +170,16 @@ describe("what may be imported where", () => {
     await allows("lib/social-accounts.ts", `import { open, seal } from "@/lib/crypto"\nexport const x = [open, seal]\n`)
   })
 
+  it("reaches the library only through lib/library/", async () => {
+    await refuses(
+      "lib/scripts.ts",
+      `import { searchContent } from "@/lib/library/client"\nexport const x = searchContent\n`,
+      /Only lib\/library\/ calls the library/,
+    )
+    await allows("lib/scripts.ts", `import { searchLibrary } from "@/lib/library/search"\nexport const x = searchLibrary\n`)
+    await allows("lib/library/search.ts", `import { searchContent } from "@/lib/library/client"\nexport const x = searchContent\n`)
+  })
+
   it("reads the session only through lib/auth.ts", async () => {
     await refuses(
       "app/studio/page.tsx",
