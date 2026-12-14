@@ -1,4 +1,5 @@
 import "server-only"
+import { AsyncLocalStorage } from "node:async_hooks"
 import { z } from "zod"
 
 /* The WeBuddhist library's API (OpenPecha API v2), as the studio uses it:
@@ -39,11 +40,31 @@ export class LibraryError extends Error {
   }
 }
 
-async function get<T>(path: string, shape: z.ZodType<T>, params: Record<string, string> = {}): Promise<T> {
+/* Whoever is counting the requests made on their behalf. A search of the
+   library is many requests (lib/library/search.ts), and the page that
+   shows a search says how many (components/script/script-chat.tsx). Only
+   that a request was sent is told, never where to: the library's address
+   and routes stay on the server. */
+const watching = new AsyncLocalStorage<() => void>()
+
+/** Runs `work`, calling `onRequest` for each request it sends to the
+    library. A text or edition that is remembered is not asked for again,
+    so nothing is told of it. */
+export function watchLibrary<T>(onRequest: () => void, work: () => Promise<T>): Promise<T> {
+  return watching.run(onRequest, work)
+}
+
+/** `route` is the path, with "{id}" where `id` goes. */
+async function get<T>(
+  route: string,
+  shape: z.ZodType<T>,
+  { id = "", params = {} }: { id?: string; params?: Record<string, string> } = {},
+): Promise<T> {
   const key = process.env.LIBRARY_API_KEY
   if (!key) throw new LibraryNotConfigured()
-  const url = new URL(path, BASE_URL)
+  const url = new URL(route.replace("{id}", encodeURIComponent(id)), BASE_URL)
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value)
+  watching.getStore()?.()
 
   let response: Response
   try {
@@ -87,9 +108,7 @@ export const MAX_SEARCH_LIMIT = 100
     like "to" counts. An unmatched query is an empty list, not an error. */
 export async function searchContent(query: string, limit = 10): Promise<SearchHit[]> {
   const found = await get("/v2/content-search", hits, {
-    query,
-    search_type: "similar",
-    limit: String(Math.min(Math.max(1, limit), MAX_SEARCH_LIMIT)),
+    params: { query, search_type: "similar", limit: String(Math.min(Math.max(1, limit), MAX_SEARCH_LIMIT)) },
   })
   return found
     .filter((hit) => hit.segment_ids.length > 0)
@@ -161,25 +180,25 @@ function remembered<T>(load: (id: string) => Promise<T>) {
 }
 
 export const getText = remembered(async (id: string): Promise<LibraryText> => {
-  const found = await get(`/v2/texts/${encodeURIComponent(id)}`, text)
+  const found = await get("/v2/texts/{id}", text, { id })
   const title = found.title.en ?? Object.values(found.title)[0]
   if (!title) throw new LibraryError(`The library has no title for text ${id}.`)
   return { id: found.id, title, language: found.language }
 })
 
 export const getEdition = remembered(async (id: string): Promise<LibraryEdition> => {
-  const found = await get(`/v2/editions/${encodeURIComponent(id)}`, edition)
+  const found = await get("/v2/editions/{id}", edition, { id })
   return { id: found.id, source: found.source ?? null }
 })
 
 export async function getSegment(id: string): Promise<LibrarySegment> {
-  const found = await get(`/v2/segments/${encodeURIComponent(id)}`, segment)
+  const found = await get("/v2/segments/{id}", segment, { id })
   return { id: found.id, reference: found.reference ?? null, lines: found.lines ?? [] }
 }
 
 /** A segment's words, with nothing between one line and the next: see `lines` on the segment. */
 export function getSegmentContent(id: string): Promise<string> {
-  return get(`/v2/segments/${encodeURIComponent(id)}/content`, z.string())
+  return get("/v2/segments/{id}/content", z.string(), { id })
 }
 
 /** For tests: drop what has been remembered about texts and editions. */

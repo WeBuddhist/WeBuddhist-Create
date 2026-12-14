@@ -2,7 +2,7 @@ import "server-only"
 import { APICallError, generateText, isStepCount, Output, streamText, tool, type LanguageModel } from "ai"
 import { z } from "zod"
 
-import { isLibraryConfigured, MAX_QUERIES, searchLibrary, type Passage } from "@/lib/library/search"
+import { isLibraryConfigured, MAX_QUERIES, searchLibrary, type Cost, type Passage, type SearchStage } from "@/lib/library/search"
 import { settleCitations } from "@/lib/script/citations"
 import { ModelNotConfigured, scriptModel } from "@/lib/script/model"
 import { durationLabel, MAX_TITLE_LENGTH, wordsFor } from "@/lib/script/rules"
@@ -32,12 +32,32 @@ const MAX_SEARCHES = 5
 const RUN_LIMIT_MS = 8 * 60_000
 const SEARCH_LIMIT_MS = 90_000
 
-/** What happens during a run, for whoever is watching it. */
+/** A passage a search read and handed to the model. */
+export type ReadPassage = {
+  /** The id the model cites it by: "p3". */
+  key: string
+  /** The title of its text, and its number within it. */
+  title: string
+  reference: string | null
+  /** The query that found it. */
+  query: string
+  /** False when an earlier search of this run had found it already. */
+  fresh: boolean
+}
+
+/* What happens during a run, for whoever is watching it. A search is three
+   stages (lib/library/search.ts), and each says what it came to and what
+   it cost as it ends: `matched`, `chosen`, `found`. A search the library
+   did not answer ends with `unanswered` instead, wherever it had got to. */
 export type RunEvent =
   /** The model is searching the library for these words. Anything it wrote before was not the script. */
   | { type: "searching"; queries: string[] }
-  /** That search brought back this many passages it had not seen yet. */
-  | { type: "found"; passages: number }
+  /** `matched`: the library's search has answered each query. `chosen`: passages were chosen from the places matched. */
+  | SearchStage
+  /** The passages were read and handed to the model. `passages` of them it had not seen yet. */
+  | ({ type: "found"; passages: number; read: ReadPassage[] } & Cost)
+  /** The library could not be reached, and the search ended with nothing. */
+  | { type: "unanswered" }
   /** The next piece of the script. */
   | { type: "text"; delta: string }
 
@@ -130,22 +150,25 @@ export async function writeScript(
       searches += 1
       emit({ type: "searching", queries })
       try {
-        const found = await searchLibrary(queries)
-        let fresh = 0
-        const returned = found.passages.map((passage) => {
+        const found = await searchLibrary(queries, emit)
+        const read = found.passages.map((passage): ReadPassage => {
           const identity = passage.segmentIds.join("+")
-          let key = keys.get(identity)
-          if (!key) {
-            key = `p${passages.size + 1}`
+          const known = keys.get(identity)
+          const key = known ?? `p${passages.size + 1}`
+          if (!known) {
             keys.set(identity, key)
             passages.set(key, passage)
-            fresh += 1
           }
-          return { id: key, title: passage.title, reference: passage.reference, text: passage.text }
+          return { key, title: passage.title, reference: passage.reference, query: passage.query, fresh: !known }
         })
-        emit({ type: "found", passages: fresh })
+        emit({ type: "found", passages: read.filter((passage) => passage.fresh).length, read, ...found.reading })
         return {
-          passages: returned,
+          passages: found.passages.map((passage, index) => ({
+            id: read[index].key,
+            title: passage.title,
+            reference: passage.reference,
+            text: passage.text,
+          })),
           matches: found.queries.map((query) =>
             query.failed ? { query: query.query, failed: true } : { query: query.query, places: query.hits },
           ),
@@ -153,7 +176,7 @@ export async function writeScript(
         }
       } catch (error) {
         console.error("script: the library search failed", error)
-        emit({ type: "found", passages: 0 })
+        emit({ type: "unanswered" })
         return {
           passages: [],
           note: "The library could not be reached. If it fails again, write the script without quoting scripture.",

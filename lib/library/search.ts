@@ -9,6 +9,7 @@ import {
   LibraryError,
   LibraryNotConfigured,
   searchContent,
+  watchLibrary,
   type SearchHit,
 } from "@/lib/library/client"
 
@@ -22,6 +23,11 @@ import {
    this file does what the search does not: it asks each one, puts the
    answers together, and returns a short list that draws on every query
    and on more than one text, each passage whole and with its title.
+
+   That is three stages, and many requests: the queries are asked, passages
+   are chosen from the places they matched, and each passage is read. A
+   caller that wants to show the search going is told as each stage ends,
+   with what it cost.
 
    The measurements behind the numbers below are in docs/script-research.md. */
 
@@ -48,7 +54,18 @@ export type Passage = {
 /** What became of one query. `failed`: the library did not answer it, which is not the same as finding nothing. */
 export type QueryOutcome = { query: string; hits: number; failed?: true }
 
-export type LibrarySearch = { passages: Passage[]; queries: QueryOutcome[] }
+/** What a stage of a search cost: how many requests it sent to the library, and how long it took. */
+export type Cost = { requests: number; ms: number }
+
+/** A stage of a search that has ended, before the last. */
+export type SearchStage =
+  /** The library's search has answered each query. */
+  | ({ type: "matched"; queries: QueryOutcome[] } & Cost)
+  /** From the places matched, this many passages were chosen to be read, from this many texts. */
+  | ({ type: "chosen"; passages: number; texts: number } & Cost)
+
+/** `reading` is what the last stage cost: reading the chosen passages whole. */
+export type LibrarySearch = { passages: Passage[]; queries: QueryOutcome[]; reading: Cost }
 
 export const MAX_QUERIES = 6
 /** One search for "happiness" gave 32 of its first 100 hits to a single text: enough are asked for to get past that. */
@@ -64,17 +81,19 @@ const AT_ONCE = 4
 
 type Candidate = SearchHit & { query: string }
 
-/** Passages for `queries`, the best of each query first. Throws when the
-    library is not set up or answered none of them. */
-export async function searchLibrary(queries: string[]): Promise<LibrarySearch> {
+/** Passages for `queries`, the best of each query first. `report` is told
+    as each stage before the last ends. Throws when the library is not set
+    up or answered none of the queries. */
+export async function searchLibrary(queries: string[], report: (stage: SearchStage) => void = () => {}): Promise<LibrarySearch> {
   if (!isLibraryConfigured()) throw new LibraryNotConfigured()
   const asked = tidy(queries)
-  if (asked.length === 0) return { passages: [], queries: [] }
+  if (asked.length === 0) return { passages: [], queries: [], reading: { requests: 0, ms: 0 } }
 
-  const answers = await Promise.allSettled(asked.map((query) => searchContent(query, HITS_PER_QUERY)))
+  const [answers, asking] = await costed(() => Promise.allSettled(asked.map((query) => searchContent(query, HITS_PER_QUERY))))
   const outcomes: QueryOutcome[] = answers.map((answer, index) =>
     answer.status === "fulfilled" ? { query: asked[index], hits: answer.value.length } : { query: asked[index], hits: 0, failed: true },
   )
+  report({ type: "matched", queries: outcomes, ...asking })
   if (outcomes.every((outcome) => outcome.failed)) {
     const first = answers.find((answer) => answer.status === "rejected")?.reason
     throw first instanceof Error ? first : new LibraryError("The library could not be searched.")
@@ -83,9 +102,20 @@ export async function searchLibrary(queries: string[]): Promise<LibrarySearch> {
   const found = answers.map((answer, index) =>
     answer.status === "fulfilled" ? answer.value.map((hit) => ({ ...hit, query: asked[index] })) : [],
   )
-  const chosen = await choose(inTurn(found))
-  const passages = await settled(chosen, AT_ONCE, read)
-  return { passages: passages.filter((passage) => passage !== null), queries: outcomes }
+  const [chosen, choosing] = await costed(() => choose(inTurn(found)))
+  report({ type: "chosen", passages: chosen.length, texts: new Set(chosen.map((candidate) => candidate.textId)).size, ...choosing })
+  const [passages, reading] = await costed(() => settled(chosen, AT_ONCE, read))
+  return { passages: passages.filter((passage) => passage !== null), queries: outcomes, reading }
+}
+
+/** What `work` came to, and what it cost. */
+async function costed<T>(work: () => Promise<T>): Promise<[T, Cost]> {
+  let requests = 0
+  const began = performance.now()
+  const value = await watchLibrary(() => {
+    requests++
+  }, work)
+  return [value, { requests, ms: Math.round(performance.now() - began) }]
 }
 
 /** Where the library's edition of a passage came from, when it gives a

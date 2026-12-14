@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { getSegmentContent, getText, LibraryError, LibraryNotConfigured, resetLibrary, searchContent } from "@/lib/library/client"
-import { excerpt, searchLibrary, splitLines } from "@/lib/library/search"
+import { excerpt, searchLibrary, splitLines, type SearchStage } from "@/lib/library/search"
 import { english, hit, library, type Shelf } from "@/tests/fake-library"
 import { json, stubFetch, type Seen } from "@/tests/http"
 
@@ -102,6 +102,40 @@ describe("searching the library", () => {
         query: "fire",
       },
     ])
+  })
+
+  it("says how each stage went, and the requests it sent", async () => {
+    library({
+      searches: { fire: [hit("t1", ["s1", "s2"]), hit("t1", ["s3"]), hit("tibetan", ["s4"])], "how to make fire": [] },
+      texts: { t1: english("On Fire"), tibetan: { title: { bo: "མེ" }, language: "bo" } },
+    })
+    const stages: SearchStage[] = []
+    const { passages, reading } = await searchLibrary(["fire", "how to make fire"], (stage) => stages.push(stage))
+
+    const ms = expect.any(Number)
+    expect(stages).toEqual([
+      {
+        type: "matched",
+        queries: [
+          { query: "fire", hits: 3 },
+          { query: "how to make fire", hits: 0 },
+        ],
+        requests: 2,
+        ms,
+      },
+      // Three places, two texts asked after once each; the two passages in English are from one of them.
+      { type: "chosen", passages: 2, texts: 1, requests: 2, ms },
+    ])
+    expect(passages).toHaveLength(2)
+    // Three segments, each asked for its words and its lines; the text is not asked for again.
+    expect(reading).toEqual({ requests: 6, ms })
+  })
+
+  it("says what was asked before it gives up on a library that answered nothing", async () => {
+    library({ searches: { hatred: 500 } })
+    const stages: SearchStage[] = []
+    await expect(searchLibrary(["hatred"], (stage) => stages.push(stage))).rejects.toBeInstanceOf(LibraryError)
+    expect(stages).toMatchObject([{ type: "matched", queries: [{ query: "hatred", hits: 0, failed: true }] }])
   })
 
   it("deals the queries out in turn, whatever their scores", async () => {

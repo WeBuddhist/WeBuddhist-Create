@@ -111,9 +111,23 @@ describe("writing a script", () => {
     ])
     const { result, events } = await run(mock)
 
+    const ms = expect.any(Number)
     expect(events).toEqual([
       { type: "searching", queries: ["anger"] },
-      { type: "found", passages: 2 },
+      // Asked, chosen and read, each with the requests it sent to the library.
+      { type: "matched", queries: [{ query: "anger", hits: 2 }], requests: 1, ms },
+      { type: "chosen", passages: 2, texts: 2, requests: 2, ms },
+      {
+        type: "found",
+        passages: 2,
+        read: [
+          { key: "p1", title: "The Dhammapada", reference: "1-5", query: "anger", fresh: true },
+          { key: "p2", title: "The Way of the Bodhisattva", reference: "6-2", query: "anger", fresh: true },
+        ],
+        // The texts are known by now, so reading asks only for the segments.
+        requests: 4,
+        ms,
+      },
       { type: "text", delta: "# Putting anger down\n\n" },
       { type: "text", delta: "The Dhammapada says, “Hatred is never appeased by hatred in this world.” [[p1]]" },
       { type: "text", delta: "\n\nSo we begin with patience." },
@@ -169,9 +183,11 @@ describe("writing a script", () => {
     const { result, events } = await run(mock)
 
     // "hatred" finds s1 again (p1 already) and s3, which is new.
-    expect(events.filter((event) => event.type === "found")).toEqual([
-      { type: "found", passages: 2 },
-      { type: "found", passages: 1 },
+    const found = events.filter((event) => event.type === "found")
+    expect(found.map((event) => event.passages)).toEqual([2, 1])
+    expect(found[1].read.map((passage) => [passage.key, passage.query, passage.fresh])).toEqual([
+      ["p1", "hatred", false],
+      ["p3", "hatred", true],
     ])
     expect(result.sources.map((source) => [source.key, source.segmentIds[0]])).toEqual([
       ["p1", "s1"],
@@ -207,7 +223,7 @@ describe("writing a script", () => {
 
     expect(result.body).toBe("The script.")
     // The page drops what it has shown when a search starts.
-    expect(events.map((event) => event.type)).toEqual(["text", "searching", "found", "text"])
+    expect(events.map((event) => event.type)).toEqual(["text", "searching", "matched", "chosen", "found", "text"])
   })
 
   it("stops offering searches after the fifth", async () => {
@@ -247,9 +263,15 @@ describe("when something is missing", () => {
     const mock = model([searches(["anger"]), says("# Title\n\nIn my own words.")])
     const { result, events } = await run(mock)
 
-    expect(events.slice(0, 2)).toEqual([
+    expect(events.slice(0, 3)).toEqual([
       { type: "searching", queries: ["anger"] },
-      { type: "found", passages: 0 },
+      {
+        type: "matched",
+        queries: [{ query: "anger", hits: 0, failed: true }],
+        requests: 1,
+        ms: expect.any(Number),
+      },
+      { type: "unanswered" },
     ])
     expect(sent(mock, 1)).toContain("The library could not be reached.")
     expect(result).toMatchObject({ body: "In my own words.", sources: [] })
