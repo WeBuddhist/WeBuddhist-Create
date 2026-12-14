@@ -17,41 +17,56 @@ sentence.
 
 ## Reviewer instructions
 
-Fill in the two blanks before pasting. Do not use a personal account.
+Four boxes on the last page of the form. Fill in the two blanks before
+pasting. Do not use a personal account.
+
+### Instructions for accessing the app (instructions-web-2)
 
 ```
-WeBuddhist Create (https://create.webuddhist.com) is a website where
-Buddhist teachers and creators write a post once and publish it to their
-own social accounts. It is a website only; there is no mobile app.
+Facebook Login: yes. WeBuddhist Create uses Facebook Login for Business to connect a Facebook Page and an Instagram professional account, so that a person can publish their own posts to them. It is not used to sign in to the website; the website signs people in with Google or Apple. A Threads account is connected through the Threads sign-in, not Facebook Login.
+
+About the website
+WeBuddhist Create (https://create.webuddhist.com) is a website where Buddhist teachers and creators write a post once and publish it to their own social accounts. It is a website only; there is no mobile app. No payment or membership is needed.
 
 Sign in to the website
 1. Open https://create.webuddhist.com/login
 2. Press "Continue with Google" and sign in with this test account:
-   Email: ________
-   Password: ________
-   (The website signs people in with Google or Apple. Facebook Login is
-   not used to sign in to the website. It is used on the Accounts page,
-   below, to connect a Facebook Page, an Instagram account or a Threads
-   account.)
+Email: ________
+Password: ________
 
-Connect an account (this is where Facebook Login is)
+Connect an account
 3. Open https://create.webuddhist.com/studio/publish/accounts
-4. Press "Connect Facebook", "Connect Instagram" or "Connect Threads" and
-   sign in with your own test account. For Facebook choose a Page. For
-   Instagram choose a business portfolio and a professional Instagram
-   account.
+4. Press "Connect Facebook", "Connect Instagram" or "Connect Threads" and sign in with your own test account. "Connect Facebook" and "Connect Instagram" open Facebook Login. "Connect Threads" opens the Threads sign-in. For Facebook choose a Page. For Instagram choose a business portfolio and a professional Instagram account.
 5. The account now appears on the Accounts page with its name and picture.
 
 Publish a post
 6. Open https://create.webuddhist.com/studio/publish
 7. Write a caption and add a JPEG photo (Instagram needs a photo or video).
 8. Under "Publish to", tick the account you connected.
-9. Press "Publish now". The post's page shows its progress and, when it is
-   published, a link to the post on the network.
+9. Press "Publish now". The post's page shows its progress and, when it is published, a link to the post on the network.
 
 Disconnect
-10. On the Accounts page press "Disconnect" on the account. The website
-    deletes the access token it held.
+10. On the Accounts page press "Disconnect" on the account and confirm. The website deletes the access token it held.
+```
+
+### Is Facebook Login integrated on this platform? (fblogin-web-1)
+
+Yes.
+
+### Access codes or test credentials (accesscode-web-1)
+
+```
+No payment or membership is needed; every feature is open to any signed-in person. The only credentials needed are the Google test account in the instructions above (Email: ________ Password: ________).
+```
+
+### Gift codes (accesscode-web-2)
+
+Leave empty: there is nothing to download.
+
+### Geographic limits (geo-web-5)
+
+```
+None. The website is not limited to any country and uses no geo-blocking or geo-fencing.
 ```
 
 ## Facebook Pages
