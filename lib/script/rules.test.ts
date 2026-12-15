@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  castIn,
   citedKeys,
   countWords,
   DEFAULT_DURATION,
@@ -204,5 +205,24 @@ describe("scenes", () => {
         "3\t0:15\t0:19\t\t\t\tA paragraph that was given no cue at all.",
       ].join("\n"),
     )
+  })
+
+  it("adds a column of pictures to the table when given them", () => {
+    const table = scenesAsText("On anger", scenes(script), ["https://bucket.example/1.png", null, "https://bucket.example/3.png"])
+    const lines = table.split("\n")
+    expect(lines[2]).toBe("Scene\tStart\tEnd\tVisual\tAudio\tText\tWords\tPicture")
+    expect(lines[3].endsWith("\thttps://bucket.example/1.png")).toBe(true)
+    expect(lines[4].endsWith("longer.\t")).toBe(true)
+    expect(lines[5].endsWith("\thttps://bucket.example/3.png")).toBe(true)
+  })
+
+  it("finds the cast in a scene by name, in its direction or its words, whatever the case or the article", () => {
+    const cast = [{ name: "The Fox" }, { name: "the henhouse" }, { name: "A bowl" }, { name: "  " }]
+    const [first] = scenes("[Visual: the fox at the door of the HENHOUSE]\nIt looked in. [[p1]]")
+    expect(castIn(first, cast).map((member) => member.name)).toEqual(["The Fox", "the henhouse"])
+    const [second] = scenes("The bowl was empty.")
+    expect(castIn(second, cast).map((member) => member.name)).toEqual(["A bowl"])
+    const [third] = scenes("Nobody here.")
+    expect(castIn(third, cast)).toEqual([])
   })
 })

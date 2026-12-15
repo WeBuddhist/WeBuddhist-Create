@@ -71,6 +71,13 @@
       "when": 1797332207285,
       "tag": "0009_characters_and_look",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797333289631,
+      "tag": "0010_storyboard_frames",
+      "breakpoints": true
     }
   ]
 }

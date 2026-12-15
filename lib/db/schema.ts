@@ -417,8 +417,40 @@ export const scriptCharacters = pgTable(
   ],
 )
 
+export const frameStatus = pgEnum("frame_status", ["drawing", "drawn", "failed"])
+
+/* The storyboard of a story: one picture per scene, drawn from the
+   scene's visual direction with the cast's sheets beside it. A scene can
+   be drawn again; every frame is kept, and the newest drawn is the one
+   shown. The cue is a snapshot: when the script is edited and the scene's
+   cue no longer matches, the frame is stale. Written only in lib/frames.ts. */
+export const scriptFrames = pgTable(
+  "script_frames",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scriptId: uuid("script_id")
+      .notNull()
+      .references(() => scripts.id, { onDelete: "cascade" }),
+    /** The scene it was drawn for, counted from 1 (lib/script/rules.ts, scenes()). */
+    sceneIndex: integer("scene_index").notNull(),
+    /** The scene's visual direction as it was when the frame was drawn. */
+    cue: text("cue").notNull(),
+    /** What was sent to the picture model, once written. */
+    prompt: text("prompt"),
+    assetId: uuid("asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    status: frameStatus("status").default("drawing").notNull(),
+    errorMessage: text("error_message"),
+    ...timestamps,
+  },
+  (table) => [
+    index("script_frames_script_id_scene_idx").on(table.scriptId, table.sceneIndex, table.createdAt),
+    index("script_frames_asset_id_idx").on(table.assetId),
+  ],
+)
+
 export type MediaAssetRow = typeof mediaAssets.$inferSelect
 export type ScriptCharacterRow = typeof scriptCharacters.$inferSelect
+export type ScriptFrameRow = typeof scriptFrames.$inferSelect
 export type ScriptRow = typeof scripts.$inferSelect
 export type ScriptStatus = ScriptRow["status"]
 export type PostStatus = PostRow["status"]

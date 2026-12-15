@@ -162,6 +162,28 @@ export type SheetStatus = "none" | "drawing" | "drawn" | "failed"
 /** What every picture of a story is drawn with: the approved style and palette, and the shape. */
 export type Look = { style: string; palette: string; format: Format }
 
+/* After the sheets, the storyboard: one picture (a keyframe) for each
+   scene, drawn from the scene's visual direction with the sheets of the
+   cast members in the scene beside it, so they look as they do on their
+   sheets. A frame keeps the cue it was drawn for; when the script is
+   edited and the cue changes, the frame is stale and says so. */
+export type FrameStatus = "drawing" | "drawn" | "failed"
+/** How many sheets go with a frame's prompt at most: the model takes only so many reference pictures. */
+export const MAX_REFERENCE_SHEETS = 5
+export const MAX_FRAME_PROMPT_LENGTH = 2_000
+
+/** The cast members a scene has in it: those whose name is in its visual direction or its words. */
+export function castIn<T extends { name: string }>(scene: { visual: string | null; narration: string }, cast: T[]): T[] {
+  const haystack = `${scene.visual ?? ""}\n${withoutMarkers(scene.narration)}`.toLowerCase()
+  return cast.filter((member) => {
+    const name = member.name
+      .trim()
+      .toLowerCase()
+      .replace(/^(the|a|an)\s+/, "")
+    return name.length > 0 && haystack.includes(name)
+  })
+}
+
 /* A passage of the library that a script draws on, as it was when the
    script was written. The script keeps its own copy, so it reads the same
    whatever later happens to the library. */
@@ -320,8 +342,8 @@ export function timeLabel(seconds: number): string {
     pasting into a spreadsheet or a video tool: scene, start, end, visual,
     audio, text on screen, the words. The times are blank where they are
     not known. */
-export function scenesAsText(title: string, list: Scene[]): string {
-  const rows = list.map((scene) =>
+export function scenesAsText(title: string, list: Scene[], pictures?: (string | null)[]): string {
+  const rows = list.map((scene, index) =>
     [
       scene.index,
       scene.startSeconds === null ? "" : timeLabel(scene.startSeconds),
@@ -330,9 +352,11 @@ export function scenesAsText(title: string, list: Scene[]): string {
       scene.audio ?? "",
       scene.text ?? "",
       plainText(scene.narration).replace(/\s+/g, " "),
+      ...(pictures ? [pictures[index] ?? ""] : []),
     ].join("\t"),
   )
-  return [title, "", ["Scene", "Start", "End", "Visual", "Audio", "Text", "Words"].join("\t"), ...rows].join("\n")
+  const head = ["Scene", "Start", "End", "Visual", "Audio", "Text", "Words", ...(pictures ? ["Picture"] : [])]
+  return [title, "", head.join("\t"), ...rows].join("\n")
 }
 
 /** `body` as plain words, for pasting into a teleprompter or a caption: no cues, no marks, and none of Markdown's signs. */
