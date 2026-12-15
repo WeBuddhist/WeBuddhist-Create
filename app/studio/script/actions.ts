@@ -8,8 +8,10 @@ import { assertUser } from "@/lib/auth"
 import { addCharacter, CastError, removeCharacter, saveCharacter } from "@/lib/cast"
 import { db } from "@/lib/db"
 import { FrameError, removeFrame } from "@/lib/frames"
+import { removeClip, VoiceError } from "@/lib/voice"
 import { FORMATS, MAX_CHARACTER_TEXT_LENGTH, MAX_PALETTE_LENGTH, MAX_STYLE_LENGTH } from "@/lib/script/rules"
 import {
+  chooseVoice,
   approveLook,
   copyScript,
   deleteScript,
@@ -61,7 +63,7 @@ async function attempt(work: () => Promise<void>): Promise<ActionResult> {
     await work()
     return { ok: true }
   } catch (error) {
-    if (error instanceof ScriptError || error instanceof CastError || error instanceof FrameError)
+    if (error instanceof ScriptError || error instanceof CastError || error instanceof FrameError || error instanceof VoiceError)
       return { ok: false, message: error.message }
     if (error instanceof z.ZodError) return { ok: false, message: "That request was not understood. Reload the page and try again." }
     throw error
@@ -162,6 +164,24 @@ export async function removeCharacterAction(scriptId: string, characterId: strin
 export async function removeFrameAction(scriptId: string, frameId: string): Promise<ActionResult> {
   const user = await assertUser()
   const result = await attempt(() => removeFrame(db(), user.id, id.parse(scriptId), id.parse(frameId)))
+  if (result.ok) refresh()
+  return result
+}
+
+/* ---------- the voice-over ---------- */
+
+/** Chooses the voice the story is read in from now on. */
+export async function chooseVoiceAction(scriptId: string, voice: string): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => chooseVoice(db(), user.id, id.parse(scriptId), z.string().max(40).parse(voice)))
+  if (result.ok) refresh()
+  return result
+}
+
+/** Takes a clip out of the voice-over, sound and all. */
+export async function removeClipAction(scriptId: string, clipId: string): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => removeClip(db(), user.id, id.parse(scriptId), id.parse(clipId)))
   if (result.ok) refresh()
   return result
 }
