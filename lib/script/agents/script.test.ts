@@ -3,7 +3,8 @@ import { MockLanguageModelV4 } from "ai/test"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { resetLibrary } from "@/lib/library/client"
-import { explain, RunError, writeScript, type RunEvent } from "@/lib/script/agent"
+import { explain, RunError, type RunEvent } from "@/lib/script/agents/run"
+import { writeScript, type RunInput } from "@/lib/script/agents/script"
 import { ModelNotConfigured, scriptModel } from "@/lib/script/model"
 import { english, hit, library, type Shelf } from "@/tests/fake-library"
 
@@ -65,9 +66,12 @@ type Rounds = ConstructorParameters<typeof MockLanguageModelV4>[0]
 const model = (doStream: NonNullable<Rounds>["doStream"], doGenerate: NonNullable<Rounds>["doGenerate"] = labelled(labels)) =>
   new MockLanguageModelV4({ doStream, doGenerate })
 
-const run = async (mock: MockLanguageModelV4, prompt = "a script on anger") => {
+const run = async (mock: MockLanguageModelV4, prompt = "a script on anger", more: Partial<RunInput> = {}) => {
   const events: RunEvent[] = []
-  const result = await writeScript({ prompt, durationSeconds: 120 }, (event) => events.push(event), { name: "test:model", model: mock })
+  const result = await writeScript({ prompt, durationSeconds: 120, ...more }, (event) => events.push(event), {
+    name: "test:model",
+    model: mock,
+  })
   return { result, events }
 }
 
@@ -147,6 +151,7 @@ describe("writing a script", () => {
         },
       ],
       tags: ["Anger", "patience"],
+      review: null,
       model: "test:model",
       usage: { inputTokens: 210, outputTokens: 85, searches: 1, passagesFound: 2 },
     })
@@ -249,7 +254,7 @@ describe("writing a script", () => {
 
     expect(mock.doStreamCalls.slice(0, 5).map((call) => call.toolChoice?.type ?? "auto")).toEqual(["auto", "auto", "auto", "auto", "auto"])
     expect(mock.doStreamCalls[5].toolChoice).toEqual({ type: "none" })
-    expect(sent(mock, 5)).toContain("This was the last search of this script.")
+    expect(sent(mock, 5)).toContain("This was the last search of this run.")
     expect(result.body).toBe("Words.")
   })
 })

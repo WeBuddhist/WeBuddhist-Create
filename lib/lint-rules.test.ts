@@ -188,7 +188,9 @@ describe("what may be imported where", () => {
       `import { createAnthropic } from "@ai-sdk/anthropic"\nexport const x = createAnthropic\n`,
       /know the AI SDK/,
     )
-    await allows("lib/script/agent.ts", sdk)
+    await allows("lib/script/agents/script.ts", sdk)
+    await allows("lib/script/agents/review.ts", sdk)
+    await refuses("lib/script/agents/deeper/file.ts", sdk, /know the AI SDK/)
     await allows("lib/script/model.ts", `import { createOpenAI } from "@ai-sdk/openai"\nexport const x = createOpenAI\n`)
     await allows("components/script/generate-form.tsx", `import { wordsFor } from "@/lib/script/rules"\nexport const x = wordsFor\n`)
   })
@@ -201,7 +203,7 @@ describe("what may be imported where", () => {
     )
     await refuses(
       "lib/script/rules.ts",
-      `import { explain } from "@/lib/script/agent"\nexport const x = explain\n`,
+      `import { explain } from "@/lib/script/agents/run"\nexport const x = explain\n`,
       /imported by the browser/,
     )
     await allows("lib/script/rules.ts", `import type { ScriptView } from "@/lib/scripts"\nexport type X = ScriptView\n`)
@@ -259,7 +261,7 @@ describe("who sends posts and who writes them", () => {
     const change = `declare const db: { update(table: unknown): unknown }\ndeclare const scripts: unknown\nexport const x = () => db.update(scripts)\n`
     await refuses("app/studio/script/actions.ts", change, /written only in lib\/scripts\.ts/)
     await refuses("lib/posts.ts", change, /written only in lib\/scripts\.ts/)
-    await refuses("lib/script/agent.ts", change, /written only in lib\/scripts\.ts/)
+    await refuses("lib/script/agents/script.ts", change, /written only in lib\/scripts\.ts/)
     await allows("lib/scripts.ts", change)
     await refuses("lib/scripts.ts", write, /written only in/)
   })

@@ -64,7 +64,7 @@ const eslintConfig = defineConfig([
               "Only a network's own folder and the two registries (lib/publish/registry.ts, lib/publish/adapters.ts) name a network. Everything else is driven by its rules.",
           },
           {
-            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts)(/|$)|^@/lib/script/(agent|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
+            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts)(/|$)|^@/lib/script/(agents/[^/]+|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
             notIn: [
               "^lib/publish/networks/[^/]+/rules\\.ts$",
               "^lib/publish/(registry|types)\\.ts$",
@@ -73,13 +73,13 @@ const eslintConfig = defineConfig([
             ],
             types: true,
             message:
-              "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts, or for scripts in lib/scripts.ts or lib/script/agent.ts.",
+              "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts, or for scripts in lib/scripts.ts or lib/script/agents/.",
           },
           {
             from: "^ai(/|$)|^@ai-sdk/",
-            onlyIn: ["^lib/script/(agent|model)\\.ts$", ...TEST_FILES],
+            onlyIn: ["^lib/script/agents/[^/]+\\.ts$", "^lib/script/model\\.ts$", ...TEST_FILES],
             message:
-              "Only lib/script/agent.ts and lib/script/model.ts know the AI SDK: its API changes with every major version, and two files are what a change should cost.",
+              "Only the agents (lib/script/agents/) and lib/script/model.ts know the AI SDK: its API changes with every major version, and those files are what a change should cost.",
           },
           {
             from: "^@/lib/publish/adapters$",

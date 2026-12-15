@@ -15,7 +15,7 @@ export const metadata: Metadata = {
    lib/media.ts and lib/posts.ts (deleting, disconnecting), lib/session.ts (the cookie),
    lib/publish/networks/youtube/adapter.ts (what is asked of YouTube),
    lib/publish/recheck.ts (the daily check of each channel, and the times
-   promised here: a day, 30 days), lib/script/agent.ts (what is sent to the
+   promised here: a day, 30 days), lib/script/agents/ (what is sent to the
    AI provider and to the library: the request and the passages, never who
    asked), lib/script/model.ts (which providers there are), lib/scripts.ts
    (what of a shared script others see).

@@ -146,7 +146,7 @@ Sources:
 
 What the choice costs, and how that is contained:
 
-- The AI SDK renames things between majors (version 7 renamed `stepCountIs`, `onStepFinish`, `fullStream` and `system`). The version is pinned exactly, and only `lib/script/agent.ts` and `lib/script/model.ts` import it.
+- The AI SDK renames things between majors (version 7 renamed `stepCountIs`, `onStepFinish`, `fullStream` and `system`). The version is pinned exactly, and only the agents under `lib/script/agents/` and `lib/script/model.ts` import it.
 - It needs Node 22 or later and is ESM-only.
 - Its quickstart defaults to Vercel's AI Gateway. The studio passes a provider package's model instead, so nothing goes through the gateway.
 

@@ -13,7 +13,7 @@ import type { LanguageModel } from "ai"
    environment behind its back. Everything is written on the studio's
    keys: creators bring none of their own.
 
-   This file and lib/script/agent.ts are the only ones that know the AI
+   This file and the agents under lib/script/agents/ are the only ones that know the AI
    SDK. Changing provider is a change of setting; changing SDK is a change
    of these two files. */
 

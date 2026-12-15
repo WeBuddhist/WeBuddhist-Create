@@ -1,7 +1,7 @@
 import "server-only"
-import { and, arrayContains, count, desc, eq, gt, isNull, or, sql } from "drizzle-orm"
+import { and, arrayContains, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 
-import type { Db } from "@/lib/db"
+import type { Db, Tx } from "@/lib/db"
 import { scripts, users, type ScriptRow, type ScriptStatus } from "@/lib/db/schema"
 import {
   isDuration,
@@ -13,6 +13,8 @@ import {
   tidyTags,
   withoutCues,
   withoutMarkers,
+  type Brief,
+  type Review,
   type ScriptSource,
 } from "@/lib/script/rules"
 
@@ -24,9 +26,13 @@ import {
    shared script and start their own from it; nobody but its owner can
    change it, and its prompt stays its owner's.
 
-   A script's status moves once: generating → ready, or generating →
-   failed. Both moves are a compare-and-set on `generating`, so a run that
-   finishes after its script was deleted, or twice, changes nothing. */
+   A script's status follows its stages: `generating` while the story is
+   planned, `briefed` once its brief is written, `generating` again while
+   the script is written from the brief, then `ready` or `failed`. A
+   creator who asks for words with no plan goes generating → ready in one
+   run. Every move is a compare-and-set on the status it leaves, so a run
+   that finishes after its script was deleted, or twice, changes nothing.
+   A revision is a new row that names the script it revised. */
 
 /** A refusal the creator should read, as opposed to a bug. */
 export class ScriptError extends Error {
@@ -47,6 +53,13 @@ export type ScriptView = {
   errorMessage: string | null
   /** Every passage the run cited. The body says which are still cited (citedKeys). */
   sources: ScriptSource[]
+  /** The story's plan, where it was planned first. */
+  brief: Brief | null
+  /** What the fresh-eyes reviewer said of the script. */
+  review: Review | null
+  /** The creator's own script this one revised, and the ones that revised this. Empty for anyone else's. */
+  revisedFromId: string | null
+  revisedIntoIds: string[]
   tags: string[]
   shared: boolean
   authorName: string
@@ -77,9 +90,9 @@ export type ScriptCard = {
 const INTERRUPTED = "The run was interrupted before it finished. Nothing was lost but the wait: try again."
 const ANONYMOUS = "A creator"
 
-/** A run that never reported back reads as failed (RUN_TIMEOUT_MS). */
-function statusOf(row: Pick<ScriptRow, "status" | "createdAt">, now: Date): ScriptStatus {
-  return row.status === "generating" && now.getTime() - row.createdAt.getTime() > RUN_TIMEOUT_MS ? "failed" : row.status
+/** A run that never reported back reads as failed (RUN_TIMEOUT_MS). A run begins by touching `updatedAt`. */
+function statusOf(row: Pick<ScriptRow, "status" | "updatedAt">, now: Date): ScriptStatus {
+  return row.status === "generating" && now.getTime() - row.updatedAt.getTime() > RUN_TIMEOUT_MS ? "failed" : row.status
 }
 
 const plain = (body: string) =>
@@ -93,10 +106,32 @@ const plain = (body: string) =>
 
 export type RunInput = { prompt: string; durationSeconds: number }
 
+/** Refuses a second run while one of the creator's is going. */
+async function assertNotRunning(tx: Tx, userId: string, now: Date) {
+  const [running] = await tx
+    .select({ id: scripts.id })
+    .from(scripts)
+    .where(
+      and(eq(scripts.userId, userId), eq(scripts.status, "generating"), gt(scripts.updatedAt, new Date(now.getTime() - RUN_TIMEOUT_MS))),
+    )
+    .limit(1)
+  if (running) throw new ScriptError("A script of yours is still being written. Wait for it to finish, then start the next.")
+}
+
+/** Refuses the day's run after the limit. A script deleted since still took its run, but its row is gone, so it is not counted. */
+async function assertUnderDayLimit(tx: Tx, userId: string, now: Date) {
+  const [{ runs }] = await tx
+    .select({ runs: count() })
+    .from(scripts)
+    .where(and(eq(scripts.userId, userId), isNull(scripts.copiedFromId), gt(scripts.createdAt, new Date(now.getTime() - 24 * 60 * 60_000))))
+  if (runs >= MAX_RUNS_PER_DAY) {
+    throw new ScriptError(`You have reached ${MAX_RUNS_PER_DAY} scripts in 24 hours. Try again tomorrow.`)
+  }
+}
+
 /** Opens a run: the script's row, `generating`. One at a time for a
-    creator, and no more than MAX_RUNS_PER_DAY in any 24 hours; a script
-    deleted since still took its run, but its row is gone, so it is not
-    counted. */
+    creator, and no more than MAX_RUNS_PER_DAY in any 24 hours. The row
+    serves the story's first stage, its brief, and then its script. */
 export async function startScript(db: Db, userId: string, input: RunInput, now = new Date()): Promise<string> {
   const prompt = input.prompt.trim()
   if (!prompt) throw new ScriptError("Say what the script should be about.")
@@ -108,25 +143,8 @@ export async function startScript(db: Db, userId: string, input: RunInput, now =
   return db.transaction(async (tx) => {
     // Two requests from the same creator take turns here, so both cannot slip under the limits.
     await tx.execute(sql`select 1 from ${users} where ${users.id} = ${userId} for update`)
-
-    const [running] = await tx
-      .select({ id: scripts.id })
-      .from(scripts)
-      .where(
-        and(eq(scripts.userId, userId), eq(scripts.status, "generating"), gt(scripts.createdAt, new Date(now.getTime() - RUN_TIMEOUT_MS))),
-      )
-      .limit(1)
-    if (running) throw new ScriptError("A script of yours is still being written. Wait for it to finish, then start the next.")
-
-    const [{ runs }] = await tx
-      .select({ runs: count() })
-      .from(scripts)
-      .where(
-        and(eq(scripts.userId, userId), isNull(scripts.copiedFromId), gt(scripts.createdAt, new Date(now.getTime() - 24 * 60 * 60_000))),
-      )
-    if (runs >= MAX_RUNS_PER_DAY) {
-      throw new ScriptError(`You have reached ${MAX_RUNS_PER_DAY} scripts in 24 hours. Try again tomorrow.`)
-    }
+    await assertNotRunning(tx, userId, now)
+    await assertUnderDayLimit(tx, userId, now)
 
     const [row] = await tx
       .insert(scripts)
@@ -136,12 +154,110 @@ export async function startScript(db: Db, userId: string, input: RunInput, now =
   })
 }
 
+export type BriefResult = {
+  brief: Brief
+  /** The passages the story was planned on, kept for the writer. */
+  passages: ScriptSource[]
+  model: string
+  usage: Record<string, number>
+}
+
+/** Closes the planning stage with its brief: the row is `briefed`, waiting for the creator. False when it was no longer waiting for one. */
+export async function finishBrief(db: Db, id: string, result: BriefResult, now = new Date()): Promise<boolean> {
+  const updated = await db
+    .update(scripts)
+    .set({
+      brief: result.brief,
+      sources: result.passages,
+      model: result.model,
+      usage: result.usage,
+      status: "briefed",
+      errorMessage: null,
+      updatedAt: now,
+    })
+    .where(and(eq(scripts.id, id), eq(scripts.status, "generating")))
+    .returning({ id: scripts.id })
+  return updated.length > 0
+}
+
+/** What the writer is given when a script is started from a brief, or a revision from a script. */
+export type Writing = {
+  id: string
+  prompt: string
+  durationSeconds: number
+  brief: Brief | null
+  passages: ScriptSource[]
+  revision: { body: string; review: Review | null; notes: string } | null
+}
+
+/** Opens the writing stage of the creator's own planned script, with the
+    brief as they last edited it: a `briefed` row, or a `failed` one whose
+    writing did not finish, which is tried again. The row's run was counted
+    when the story was planned; this stage is not another. */
+export async function startFromBrief(db: Db, userId: string, id: string, brief: Brief, now = new Date()): Promise<Writing> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select 1 from ${users} where ${users.id} = ${userId} for update`)
+    await assertNotRunning(tx, userId, now)
+    const [row] = await tx
+      .update(scripts)
+      .set({ brief, status: "generating", errorMessage: null, updatedAt: now })
+      .where(and(eq(scripts.id, id), eq(scripts.userId, userId), inArray(scripts.status, ["briefed", "failed"]), isNotNull(scripts.brief)))
+      .returning({ prompt: scripts.prompt, durationSeconds: scripts.durationSeconds, passages: scripts.sources })
+    if (!row) throw new ScriptError("That story is not waiting to be written: it is not here any more, or its script was started already.")
+    return { id, ...row, brief, revision: null }
+  })
+}
+
+/** Opens a revision of the creator's own finished script: a new row and a
+    new run, with the same request, length and brief, that names the script
+    it revises. `notes` is what the creator asks for, beside the review. */
+export async function reviseScript(db: Db, userId: string, id: string, notes: string, now = new Date()): Promise<Writing> {
+  const asked = notes.trim()
+  if (asked.length > MAX_PROMPT_LENGTH) {
+    throw new ScriptError(`Keep the notes under ${MAX_PROMPT_LENGTH.toLocaleString("en")} characters.`)
+  }
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select 1 from ${users} where ${users.id} = ${userId} for update`)
+    const [source] = await tx
+      .select()
+      .from(scripts)
+      .where(and(eq(scripts.id, id), eq(scripts.userId, userId), eq(scripts.status, "ready")))
+      .limit(1)
+    if (!source) throw new ScriptError("Only a finished script of yours can be revised.")
+    await assertNotRunning(tx, userId, now)
+    await assertUnderDayLimit(tx, userId, now)
+
+    const [row] = await tx
+      .insert(scripts)
+      .values({
+        userId,
+        prompt: source.prompt,
+        durationSeconds: source.durationSeconds,
+        brief: source.brief,
+        revisedFromId: source.id,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: scripts.id })
+    return {
+      id: row.id,
+      prompt: source.prompt,
+      durationSeconds: source.durationSeconds,
+      brief: source.brief,
+      passages: [],
+      revision: { body: source.body, review: source.review, notes: asked },
+    }
+  })
+}
+
 export type RunResult = {
   title: string
   body: string
   language: string | null
   sources: ScriptSource[]
   tags: string[]
+  /** What the fresh-eyes reviewer said, or null where it could not read the script. */
+  review: Review | null
   model: string
   usage: Record<string, number>
 }
@@ -156,6 +272,7 @@ export async function finishScript(db: Db, id: string, result: RunResult, now = 
       language: result.language,
       sources: result.sources,
       tags: tidyTags(result.tags),
+      review: result.review,
       model: result.model,
       usage: result.usage,
       status: "ready",
@@ -191,6 +308,13 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
   const { row } = found
   const mine = row.userId === userId
   const status = statusOf(row, now)
+  const revisions = mine
+    ? await db
+        .select({ id: scripts.id })
+        .from(scripts)
+        .where(and(eq(scripts.revisedFromId, id), eq(scripts.userId, userId), inArray(scripts.status, ["generating", "ready"])))
+        .orderBy(scripts.createdAt)
+    : []
   return {
     id: row.id,
     title: row.title,
@@ -200,6 +324,10 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
     status,
     errorMessage: status === "failed" && mine ? (row.errorMessage ?? INTERRUPTED) : null,
     sources: row.sources,
+    brief: row.brief,
+    review: mine ? row.review : null,
+    revisedFromId: mine ? row.revisedFromId : null,
+    revisedIntoIds: revisions.map((revision) => revision.id),
     tags: row.tags,
     shared: row.visibility === "public",
     authorName: found.authorName?.trim() || ANONYMOUS,
@@ -213,14 +341,15 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
 const card = {
   id: scripts.id,
   title: scripts.title,
-  // Enough of the start to make an excerpt from, without carrying every script whole.
-  start: sql<string>`left(${scripts.body}, 600)`,
+  // Enough of the start to make an excerpt from, without carrying every script whole. A story not yet written begins with its meaning.
+  start: sql<string>`case when ${scripts.body} = '' then coalesce(${scripts.brief}->>'meaning', '') else left(${scripts.body}, 600) end`,
   tags: scripts.tags,
   language: scripts.language,
   durationSeconds: scripts.durationSeconds,
   status: scripts.status,
   visibility: scripts.visibility,
   createdAt: scripts.createdAt,
+  updatedAt: scripts.updatedAt,
   sharedAt: scripts.sharedAt,
   prompt: scripts.prompt,
   authorName: users.name,
@@ -236,6 +365,7 @@ type CardRow = {
   status: ScriptStatus
   visibility: ScriptRow["visibility"]
   createdAt: Date
+  updatedAt: Date
   sharedAt: Date | null
   prompt: string
   authorName: string | null
@@ -377,6 +507,7 @@ export async function copyScript(db: Db, userId: string, id: string, now = new D
       durationSeconds: source.durationSeconds,
       status: "ready",
       sources: source.sources,
+      brief: source.brief,
       tags: source.tags,
       copiedFromId: source.id,
       model: source.model,
