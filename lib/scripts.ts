@@ -1,21 +1,30 @@
 import "server-only"
-import { and, arrayContains, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
+import { and, arrayContains, asc, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 
-import type { Db, Tx } from "@/lib/db"
-import { scripts, users, type ScriptRow, type ScriptStatus } from "@/lib/db/schema"
+import type { Db, Executor, Tx } from "@/lib/db"
+import { scriptCharacters, scripts, users, type ScriptCharacterRow, type ScriptRow, type ScriptStatus } from "@/lib/db/schema"
+import * as media from "@/lib/media"
+import type { MediaView } from "@/lib/media-rules"
 import {
+  DRAW_TIMEOUT_MS,
   isDuration,
+  isFormat,
   MAX_BODY_LENGTH,
+  MAX_PALETTE_LENGTH,
   MAX_PROMPT_LENGTH,
   MAX_RUNS_PER_DAY,
+  MAX_STYLE_LENGTH,
   MAX_TITLE_LENGTH,
   RUN_TIMEOUT_MS,
   tidyTags,
   withoutCues,
   withoutMarkers,
   type Brief,
+  type CharacterRole,
+  type Format,
   type Review,
   type ScriptSource,
+  type SheetStatus,
 } from "@/lib/script/rules"
 
 /* A creator's scripts, and the directory of the ones they have shared.
@@ -32,7 +41,13 @@ import {
    creator who asks for words with no plan goes generating → ready in one
    run. Every move is a compare-and-set on the status it leaves, so a run
    that finishes after its script was deleted, or twice, changes nothing.
-   A revision is a new row that names the script it revised. */
+   A revision is a new row that names the script it revised.
+
+   After the script comes the look: the style and palette its pictures
+   are drawn in, proposed by the cast agent and edited by the creator, and
+   the cast, which has a table of its own (lib/cast.ts writes it; the view
+   of it is read here with the script). Approving the look fixes it, and
+   is what lets the sheets be drawn. */
 
 /** A refusal the creator should read, as opposed to a bug. */
 export class ScriptError extends Error {
@@ -60,6 +75,8 @@ export type ScriptView = {
   /** The creator's own script this one revised, and the ones that revised this. Empty for anyone else's. */
   revisedFromId: string | null
   revisedIntoIds: string[]
+  /** How the story is to be drawn, and who is in it. */
+  look: LookView
   tags: string[]
   shared: boolean
   authorName: string
@@ -69,6 +86,33 @@ export type ScriptView = {
   prompt: string | null
   createdAt: string
   updatedAt: string
+}
+
+export type CharacterView = {
+  id: string
+  name: string
+  role: CharacterRole
+  description: string
+  features: string
+  /** The design sheet, once drawn. */
+  sheet: MediaView | null
+  /** Sheets drawn before the current one, oldest first. */
+  earlierSheets: MediaView[]
+  sheetStatus: SheetStatus
+  /** Why the last drawing failed. */
+  errorMessage: string | null
+}
+
+export type LookView = {
+  /** Null until the cast agent has proposed one. */
+  style: string | null
+  palette: string | null
+  format: Format
+  /** When the creator approved the look; null while it is still open. */
+  approvedAt: string | null
+  /** Whether any sheet has been drawn: the look cannot be reopened once one has. */
+  drawn: boolean
+  characters: CharacterView[]
 }
 
 /** A script as a row of a list. */
@@ -94,6 +138,10 @@ const ANONYMOUS = "A creator"
 function statusOf(row: Pick<ScriptRow, "status" | "updatedAt">, now: Date): ScriptStatus {
   return row.status === "generating" && now.getTime() - row.updatedAt.getTime() > RUN_TIMEOUT_MS ? "failed" : row.status
 }
+
+/** A drawing that never reported back reads as failed (DRAW_TIMEOUT_MS). */
+export const sheetStatusOf = (row: Pick<ScriptCharacterRow, "sheetStatus" | "updatedAt">, now: Date): SheetStatus =>
+  row.sheetStatus === "drawing" && now.getTime() - row.updatedAt.getTime() > DRAW_TIMEOUT_MS ? "failed" : row.sheetStatus
 
 const plain = (body: string) =>
   withoutMarkers(withoutCues(body))
@@ -315,6 +363,7 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
         .where(and(eq(scripts.revisedFromId, id), eq(scripts.userId, userId), inArray(scripts.status, ["generating", "ready"])))
         .orderBy(scripts.createdAt)
     : []
+  const look = await lookOf(db, row, now)
   return {
     id: row.id,
     title: row.title,
@@ -328,6 +377,7 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
     review: mine ? row.review : null,
     revisedFromId: mine ? row.revisedFromId : null,
     revisedIntoIds: revisions.map((revision) => revision.id),
+    look,
     tags: row.tags,
     shared: row.visibility === "public",
     authorName: found.authorName?.trim() || ANONYMOUS,
@@ -335,6 +385,39 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
     prompt: mine ? row.prompt : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  }
+}
+
+/** The look and the cast of a script, with a link to each sheet. The sheets are the owner's files. */
+async function lookOf(db: Db, row: ScriptRow, now: Date): Promise<LookView> {
+  const members = await db
+    .select()
+    .from(scriptCharacters)
+    .where(eq(scriptCharacters.scriptId, row.id))
+    .orderBy(asc(scriptCharacters.sort), asc(scriptCharacters.createdAt))
+  const ids = members.flatMap((member) => [...member.earlierSheetIds, ...(member.sheetAssetId ? [member.sheetAssetId] : [])])
+  const views = new Map((await media.viewAssets(db, row.userId, ids)).map((view) => [view.id, view]))
+  const characters = members.map((member) => {
+    const status = sheetStatusOf(member, now)
+    return {
+      id: member.id,
+      name: member.name,
+      role: member.role,
+      description: member.description,
+      features: member.features,
+      sheet: (member.sheetAssetId && views.get(member.sheetAssetId)) || null,
+      earlierSheets: member.earlierSheetIds.flatMap((sheetId) => views.get(sheetId) ?? []),
+      sheetStatus: status,
+      errorMessage: status === "failed" ? (member.errorMessage ?? "The drawing was interrupted before it finished. Try again.") : null,
+    }
+  })
+  return {
+    style: row.style,
+    palette: row.palette,
+    format: isFormat(row.format) ? row.format : "16:9",
+    approvedAt: row.lookApprovedAt?.toISOString() ?? null,
+    drawn: members.some((member) => member.sheetAssetId !== null),
+    characters,
   }
 }
 
@@ -458,9 +541,71 @@ export async function saveScript(db: Db, userId: string, id: string, input: { ti
   if (updated.length === 0) throw new ScriptError("That script cannot be edited: it is not here any more, or it was never finished.")
 }
 
-/** Deletes the creator's own script. Scripts others started from it stay. */
+/** Deletes the creator's own script, and the sheets drawn for it. Scripts others started from it stay. */
 export async function deleteScript(db: Db, userId: string, id: string) {
+  const sheets = await db
+    .select({ sheetAssetId: scriptCharacters.sheetAssetId, earlierSheetIds: scriptCharacters.earlierSheetIds })
+    .from(scriptCharacters)
+    .innerJoin(scripts, eq(scripts.id, scriptCharacters.scriptId))
+    .where(and(eq(scripts.id, id), eq(scripts.userId, userId)))
   await db.delete(scripts).where(and(eq(scripts.id, id), eq(scripts.userId, userId)))
+  await media.discardUnused(
+    db,
+    userId,
+    sheets.flatMap((row) => [...row.earlierSheetIds, ...(row.sheetAssetId ? [row.sheetAssetId] : [])]),
+  )
+}
+
+/* ---------- the look ---------- */
+
+export type LookInput = { style: string; palette: string; format?: Format }
+
+/** Saves the look as the creator (or the cast agent) has it. Only while the look is open. */
+export async function saveLook(db: Executor, userId: string, id: string, input: LookInput, now = new Date()) {
+  const style = input.style.trim()
+  const palette = input.palette.trim()
+  if (!style) throw new ScriptError("Say how the pictures are to look.")
+  if (style.length > MAX_STYLE_LENGTH || palette.length > MAX_PALETTE_LENGTH)
+    throw new ScriptError("Keep the style and the palette shorter.")
+  const updated = await db
+    .update(scripts)
+    .set({ style, palette, ...(input.format ? { format: input.format } : {}), updatedAt: now })
+    .where(and(eq(scripts.id, id), eq(scripts.userId, userId), eq(scripts.status, "ready"), isNull(scripts.lookApprovedAt)))
+    .returning({ id: scripts.id })
+  if (updated.length === 0)
+    throw new ScriptError("The look cannot be changed: the script is not finished, or the look is approved already.")
+}
+
+/** Fixes the look. The sheets can be drawn from now on, and the style no longer changes. */
+export async function approveLook(db: Db, userId: string, id: string, now = new Date()) {
+  const updated = await db
+    .update(scripts)
+    .set({ lookApprovedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(scripts.id, id),
+        eq(scripts.userId, userId),
+        eq(scripts.status, "ready"),
+        isNotNull(scripts.style),
+        isNull(scripts.lookApprovedAt),
+      ),
+    )
+    .returning({ id: scripts.id })
+  if (updated.length === 0) throw new ScriptError("The look cannot be approved: there is none yet, or it is approved already.")
+}
+
+/** Opens the look again, while nothing has been drawn in it. */
+export async function reopenLook(db: Db, userId: string, id: string, now = new Date()) {
+  const [drawn] = await db
+    .select({ id: scriptCharacters.id })
+    .from(scriptCharacters)
+    .where(and(eq(scriptCharacters.scriptId, id), isNotNull(scriptCharacters.sheetAssetId)))
+    .limit(1)
+  if (drawn) throw new ScriptError("A sheet has been drawn in this look, so the look stays. Start a new story to try another.")
+  await db
+    .update(scripts)
+    .set({ lookApprovedAt: null, updatedAt: now })
+    .where(and(eq(scripts.id, id), eq(scripts.userId, userId)))
 }
 
 /** Puts a finished script in the directory under `tags`, or changes the tags of one already there. */

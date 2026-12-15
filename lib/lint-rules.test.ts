@@ -265,4 +265,14 @@ describe("who sends posts and who writes them", () => {
     await allows("lib/scripts.ts", change)
     await refuses("lib/scripts.ts", write, /written only in/)
   })
+
+  it("lets only lib/cast.ts write a story's cast", async () => {
+    const change = `declare const db: { update(table: unknown): unknown }\ndeclare const scriptCharacters: unknown\nexport const x = () => db.update(scriptCharacters)\n`
+    await refuses("app/studio/script/actions.ts", change, /written only in lib\/cast\.ts/)
+    await refuses("lib/scripts.ts", change, /written only in lib\/cast\.ts/)
+    await refuses("lib/posts.ts", change, /written only in lib\/cast\.ts/)
+    await allows("lib/cast.ts", change)
+    const script = `declare const db: { update(table: unknown): unknown }\ndeclare const scripts: unknown\nexport const x = () => db.update(scripts)\n`
+    await refuses("lib/cast.ts", script, /written only in lib\/scripts\.ts/)
+  })
 })
