@@ -11,27 +11,34 @@ import { Scenes } from "@/components/script/scenes"
 import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
 import { storyboardState, StoryboardColumn } from "@/components/script/storyboard-column"
+import { voiceState, VoiceColumn } from "@/components/script/voice-column"
 import type { ScriptView } from "@/lib/scripts"
+import { measuredDurations, scenes as scenesOf } from "@/lib/script/rules"
 
 /* A finished story as a board: its stages side by side, left to right,
    the way they were made. Story (the plan), Script (the words, as a
    script or as scenes, with the review and the sources under them),
-   Characters (the look and the cast, with their sheets) and Storyboard
-   (a frame per scene, drawn in the look with the sheets). Each column
-   says where it stands. On a narrow screen the columns stack in the
-   same order; on a middling one they are two by two. It is a grid, not
-   a canvas: the stages are fixed, and what varies is what is in them. */
+   Characters (the look and the cast, with their sheets), Storyboard (a
+   frame per scene, drawn in the look with the sheets) and Voice (a clip
+   per scene, read aloud). Each column says where it stands. On a narrow
+   screen the columns stack in the same order; on a middling one they are
+   two by two. It is a grid, not a canvas: the stages are fixed, and what
+   varies is what is in them. Once every scene has its clip, the times
+   shown anywhere on the board are measured from the recordings. */
 
 type Props = {
   script: ScriptView
   /** Whether this deployment can draw pictures. */
   drawing: boolean
+  /** Whether this deployment can record a voice-over. */
+  speaking: boolean
   onError: (message: string | null) => void
 }
 
-export function Board({ script, drawing, onError }: Props) {
+export function Board({ script, drawing, speaking, onError }: Props) {
   const [view, setView] = useState<"script" | "scenes">("script")
   const { look } = script
+  const durations = measuredDurations(script.audio, scenesOf(script.body).length)
   const castState =
     look.style === null
       ? { label: "Not yet", variant: "outline" as const }
@@ -48,7 +55,7 @@ export function Board({ script, drawing, onError }: Props) {
         : { label: "Needs work", variant: "destructive" as const }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-2 2xl:grid-cols-[18rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="grid items-start gap-8 lg:grid-cols-2 2xl:grid-cols-[16rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.9fr)]">
       <Column title="Story" state={script.brief ? { label: "Planned", variant: "secondary" } : { label: "No plan", variant: "outline" }}>
         {script.brief ? (
           <BriefSummary brief={script.brief} />
@@ -70,7 +77,7 @@ export function Board({ script, drawing, onError }: Props) {
           </TabsContent>
           <TabsContent value="scenes" className="text-base">
             <article lang={script.language ?? undefined}>
-              <Scenes body={script.body} />
+              <Scenes body={script.body} durations={durations} />
             </article>
           </TabsContent>
         </Tabs>
@@ -95,7 +102,11 @@ export function Board({ script, drawing, onError }: Props) {
       </Column>
 
       <Column title="Storyboard" state={storyboardState(script)}>
-        <StoryboardColumn script={script} drawing={drawing} onError={onError} />
+        <StoryboardColumn script={script} drawing={drawing} durations={durations} onError={onError} />
+      </Column>
+
+      <Column title="Voice" state={voiceState(script)}>
+        <VoiceColumn script={script} speaking={speaking} durations={durations} onError={onError} />
       </Column>
     </div>
   )

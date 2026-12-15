@@ -27,20 +27,23 @@ import { scenes as scenesOf, scenesAsText, type Scene } from "@/lib/script/rules
    direction that has since been changed is marked as such, and a frame
    of a scene that is no longer in the script is listed apart. "Copy the
    storyboard" puts the scenes table on the clipboard with a link to each
-   picture, for a spreadsheet or a video tool. */
+   picture and, where there is one, each clip of the voice-over, for a
+   spreadsheet or a video tool. */
 
 type Props = {
   script: ScriptView
   /** Whether this deployment can draw pictures. */
   drawing: boolean
+  /** How long each scene's recording plays, where it has one (measuredDurations), for the times on the cards. */
+  durations?: (number | null)[]
   onError: (message: string | null) => void
 }
 
 /** A scene with every frame ever drawn for it, newest first. */
 type SceneFrames = { scene: Scene; frames: FrameView[] }
 
-const byScene = (script: ScriptView): SceneFrames[] =>
-  scenesOf(script.body).map((scene) => ({ scene, frames: script.frames.filter((frame) => frame.sceneIndex === scene.index) }))
+const byScene = (script: ScriptView, durations?: (number | null)[]): SceneFrames[] =>
+  scenesOf(script.body, durations).map((scene) => ({ scene, frames: script.frames.filter((frame) => frame.sceneIndex === scene.index) }))
 
 /** The frame a scene shows: the one being drawn, else the newest drawn, else the newest failure. */
 const current = (frames: FrameView[]): FrameView | null =>
@@ -71,9 +74,9 @@ async function post(url: string, body?: unknown): Promise<void> {
   )
 }
 
-export function StoryboardColumn({ script, drawing, onError }: Props) {
+export function StoryboardColumn({ script, drawing, durations, onError }: Props) {
   const router = useRouter()
-  const list = byScene(script)
+  const list = byScene(script, durations)
   const approved = script.look.approvedAt !== null
   const drawable = script.mine && approved && drawing
   const [asked, setAsked] = useState<number[]>([])
@@ -128,7 +131,7 @@ export function StoryboardColumn({ script, drawing, onError }: Props) {
             </Button>
           ) : null}
           {anyPicture ? (
-            <Button size="sm" variant="ghost" onClick={() => copyStoryboard(script)}>
+            <Button size="sm" variant="ghost" onClick={() => copyStoryboard(script, durations)}>
               <TableIcon data-icon="inline-start" />
               Copy the storyboard
             </Button>
@@ -333,23 +336,29 @@ function RemoveFrame({
   )
 }
 
-/** The scenes as a table with a link to each scene's picture, for a spreadsheet or a video tool. */
-async function copyStoryboard(script: ScriptView) {
-  const list = byScene(script)
+/** The scenes as a table with a link to each scene's picture, and to its clip where it has one, for a spreadsheet or a video tool. */
+async function copyStoryboard(script: ScriptView, durations?: (number | null)[]) {
+  const list = byScene(script, durations)
   const pictures = list.map((entry) => entry.frames.find((frame) => frame.status === "drawn" && frame.picture?.url)?.picture?.url ?? null)
+  const sounds = list.map(
+    ({ scene }) =>
+      script.audio.find((clip) => clip.sceneIndex === scene.index && clip.status === "recorded" && clip.sound?.url)?.sound?.url ?? null,
+  )
+  const anySound = sounds.some((url) => url !== null)
   try {
     await navigator.clipboard.writeText(
       scenesAsText(
         script.title,
         list.map(({ scene }) => scene),
-        pictures,
+        anySound ? { pictures, sounds } : { pictures },
       ),
     )
     toast.add({
       type: "success",
       title: "Copied",
-      description:
-        "The storyboard is on your clipboard as a table: scene, start, end, visual, audio, text, words, and a link to each picture. The links work for an hour; save the pictures you want to keep.",
+      description: anySound
+        ? "The storyboard is on your clipboard as a table: scene, start, end, visual, audio, text, words, a link to each picture and to each clip. The links work for an hour; save what you want to keep."
+        : "The storyboard is on your clipboard as a table: scene, start, end, visual, audio, text, words, and a link to each picture. The links work for an hour; save the pictures you want to keep.",
     })
   } catch {
     toast.add({ type: "error", title: "Could not copy", description: "The browser did not allow it. Save the pictures by hand." })

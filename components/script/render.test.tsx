@@ -12,7 +12,8 @@ import { Sources } from "@/components/script/sources"
 import type { Search, Turn } from "@/components/script/use-generate"
 import type { FrameView } from "@/lib/frames"
 import type { CharacterView, LookView, ScriptCard, ScriptView } from "@/lib/scripts"
-import { scenes as scenesOf, type Brief, type Review, type ScriptSource } from "@/lib/script/rules"
+import type { ClipView } from "@/lib/voice"
+import { durationLabel, scenes as scenesOf, type Brief, type Review, type ScriptSource } from "@/lib/script/rules"
 
 /* A smoke test: each of the Script tool's screens renders to HTML from
    plausible data without throwing, and says what it should. It does not
@@ -32,6 +33,8 @@ vi.mock("@/app/studio/script/actions", () => ({
   saveCharacterAction: vi.fn(),
   removeCharacterAction: vi.fn(),
   removeFrameAction: vi.fn(),
+  chooseVoiceAction: vi.fn(),
+  removeClipAction: vi.fn(),
 }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -85,6 +88,8 @@ const script = (over: Partial<ScriptView>): ScriptView => ({
   revisedIntoIds: [],
   look: { style: null, palette: null, format: "16:9", approvedAt: null, drawn: false, characters: [] },
   frames: [],
+  audio: [],
+  voice: "Kore",
   tags: ["patience", "anger"],
   shared: false,
   authorName: "Tenzin",
@@ -128,6 +133,31 @@ const look = (over: Partial<LookView>): LookView => ({
   approvedAt: null,
   drawn: false,
   characters: [member({}), member({ id: "ch-2", name: "The henhouse", role: "place", description: "A low wooden hut.", features: "" })],
+  ...over,
+})
+
+const clip = (over: Partial<ClipView>): ClipView => ({
+  id: "cl-1",
+  sceneIndex: 1,
+  narration: "Opening Someone cuts in front of you, and the heat rises.",
+  voice: "Kore",
+  status: "recorded",
+  errorMessage: null,
+  sound: {
+    id: "asset-c1",
+    kind: "audio",
+    mime: "audio/wav",
+    bytes: 96_044,
+    width: null,
+    height: null,
+    durationMs: 2_000,
+    filename: "scene-1.wav",
+    url: "https://bucket.example/scene-1.wav",
+    altText: null,
+  },
+  durationMs: 2_000,
+  stale: false,
+  createdAt: "2026-12-15T10:00:00.000Z",
   ...over,
 })
 
@@ -769,6 +799,109 @@ describe("the Script tool's screens render", () => {
     expect(theirs).not.toContain("Draw the frame")
     expect(theirs).not.toContain("Remove the frame")
     expect(theirs).not.toContain("Draw the 2 missing")
+  })
+
+  it("voice: the owner chooses a voice and records the scenes, one or all; without the model the column says so", () => {
+    const html = render(<ScriptReader script={script({ brief })} speaking />)
+    expect(html).toContain("Voice")
+    expect(html).toContain("Not yet")
+    expect(html).toContain("Record all scenes")
+    expect(html).toContain("Record the scene")
+    expect(html).toContain("Clips already recorded keep theirs")
+    expect(html).toContain("Kore")
+    expect(html).not.toContain("Copy the storyboard")
+    // A deployment without a voice model says so instead.
+    const without = render(<ScriptReader script={script({ brief })} />)
+    expect(without).not.toContain("Record all scenes")
+    expect(without).toContain("The voice-over cannot be recorded on this deployment")
+    // Someone else's shared script: nothing to press.
+    const theirs = render(<ScriptReader script={script({ brief, mine: false, shared: true })} speaking />)
+    expect(theirs).not.toContain("Record all scenes")
+    expect(theirs).not.toContain("cannot be recorded")
+  })
+
+  it("voice: the clips are heard where they are, stale ones and gone ones marked", () => {
+    const audio = [
+      clip({}),
+      clip({
+        id: "cl-2",
+        sceneIndex: 2,
+        narration: "Some earlier words of the second scene.",
+        stale: true,
+        sound: { ...clip({}).sound!, id: "asset-c2", url: "https://bucket.example/scene-2.wav" },
+      }),
+      clip({ id: "cl-3", sceneIndex: 3, status: "recording", sound: null, durationMs: null }),
+      clip({
+        id: "cl-4",
+        sceneIndex: 4,
+        status: "failed",
+        errorMessage: "The voice model answered without sound.",
+        sound: null,
+        durationMs: null,
+      }),
+      clip({
+        id: "cl-9",
+        sceneIndex: 9,
+        stale: true,
+        sound: { ...clip({}).sound!, id: "asset-c9", url: "https://bucket.example/scene-9.wav" },
+      }),
+      // An earlier clip of scene 1, under the current one.
+      clip({
+        id: "cl-0",
+        createdAt: "2026-12-15T09:00:00.000Z",
+        voice: "Puck",
+        sound: { ...clip({}).sound!, id: "asset-c0", url: "https://bucket.example/scene-0.wav" },
+      }),
+    ]
+    const html = render(<ScriptReader script={script({ brief, audio, voice: "Puck" })} speaking />)
+    expect(html).toContain("Recording")
+    expect(html).toContain('<audio controls="" preload="none" src="https://bucket.example/scene-1.wav"')
+    expect(html).toContain("Clip of scene 1")
+    expect(html).toContain("Read by Kore")
+    expect(html).toContain("Save the sound")
+    expect(html).toContain("One earlier clip")
+    expect(html).toContain("Recorded for earlier words")
+    expect(html).toContain("Some earlier words of the second scene.")
+    expect(html).toContain("Record the new words")
+    expect(html).toContain("Being recorded")
+    expect(html).toContain("Not recorded")
+    expect(html).toContain("The voice model answered without sound.")
+    expect(html).toContain("Clips of scenes no longer in the script")
+    expect(html).toContain("Remove the clip of scene 9")
+    // Scenes 2 (stale) and 4 (failed) want a clip; 3 is being recorded.
+    expect(html).toContain("Record the 2 missing scenes")
+    // Not every scene is recorded, so the times are still the words'.
+    expect(html).not.toContain("those of the voice-over itself")
+
+    // Someone else's shared script: the sounds, and nothing to press.
+    const theirs = render(<ScriptReader script={script({ brief, audio, mine: false, shared: true })} speaking />)
+    expect(theirs).toContain('src="https://bucket.example/scene-1.wav"')
+    expect(theirs).not.toContain("Record the scene")
+    expect(theirs).not.toContain("Remove the clip")
+  })
+
+  it("voice: with a clip for every scene, the column reads recorded and the board's times are the recordings'", () => {
+    const n = scenesOf(script({}).body).length
+    const audio = Array.from({ length: n }, (_, index) =>
+      clip({ id: `cl-${index + 1}`, sceneIndex: index + 1, durationMs: 10_000 * (index + 1) }),
+    )
+    const frames = [frame({})]
+    const html = render(
+      <ScriptReader script={script({ audio, frames, look: look({ approvedAt: "2026-12-15T10:00:00.000Z" }) })} speaking drawing />,
+    )
+    expect(html).toContain(">Recorded<")
+    expect(html).not.toContain("Record the ")
+    expect(html).toContain("Record again")
+    expect(html).toContain("the times on this page are those of the voice-over itself")
+    // Scene 2 begins where scene 1's ten seconds end, on the storyboard's card and the clip's alike.
+    expect(html.split("0:10 to 0:30").length).toBe(3)
+    // The Scenes view (behind the Script tab) says the times are the recordings', and how long they come to.
+    const durations = audio.map((entry) => entry.durationMs)
+    const view = render(<Scenes body={script({}).body} durations={durations} />)
+    expect(view).toContain("in the recorded voice-over")
+    expect(view).toContain(`${durationLabel((10_000 * (n * (n + 1))) / 2 / 1000)} as recorded`)
+    expect(view).toContain("0:10 to 0:30")
+    expect(render(<Scenes body={script({}).body} />)).toContain("read at an unhurried pace")
   })
 
   it("storyboard: with a frame for every scene, the column reads drawn", () => {

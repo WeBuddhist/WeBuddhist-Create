@@ -47,6 +47,7 @@ import {
   durationLabel,
   MAX_BODY_LENGTH,
   MAX_TITLE_LENGTH,
+  measuredDurations,
   plainText,
   scenes,
   scenesAsText,
@@ -63,11 +64,22 @@ import {
    - not written: why, what was asked for, and a way to ask again;
    - written: the board (components/script/board.tsx): the plan, the
      script set for reading or as the scenes of a video with its review
-     and sources, and the look and the cast with their sheets; and for
+     and sources, the look and the cast with their sheets, the storyboard
+     and the voice-over; and for
      its owner the means to share, edit, copy and delete it. Anyone else
      reading a shared script sees the same board without the buttons,
      and can take a copy of their own to work on. */
-export function ScriptReader({ script: initial, drawing = false }: { script: ScriptView; drawing?: boolean }) {
+export function ScriptReader({
+  script: initial,
+  drawing = false,
+  speaking = false,
+}: {
+  script: ScriptView
+  /** Whether this deployment can draw pictures. */
+  drawing?: boolean
+  /** Whether this deployment can record a voice-over. */
+  speaking?: boolean
+}) {
   const script = useScript(initial)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
@@ -218,7 +230,7 @@ export function ScriptReader({ script: initial, drawing = false }: { script: Scr
       {editing ? (
         <Editor script={script} onDone={() => setEditing(false)} onError={setError} />
       ) : (
-        <Board script={script} drawing={drawing} onError={setError} />
+        <Board script={script} drawing={drawing} speaking={speaking} onError={setError} />
       )}
     </div>
   )
@@ -280,7 +292,8 @@ async function copy(script: ScriptView) {
 /** The scenes as a table, for a spreadsheet or a video tool that takes one. */
 async function copyScenes(script: ScriptView) {
   try {
-    await navigator.clipboard.writeText(scenesAsText(script.title, scenes(script.body)))
+    const list = scenes(script.body)
+    await navigator.clipboard.writeText(scenesAsText(script.title, scenes(script.body, measuredDurations(script.audio, list.length))))
     toast.add({
       type: "success",
       title: "Copied",

@@ -10,8 +10,9 @@ import { durationLabel, scenes as scenesOf, spokenSeconds, timeLabel, type Scene
    (the words themselves, with their marks leading to the same list of
    sources as the script, and the Audio note under them), and the on-screen
    text, shown only where the scene has some. The times come from the words
-   at 140 a minute (lib/script/rules.ts); writing without spaces between
-   words has none. This is the view a creator checks before taking the
+   at 140 a minute (lib/script/rules.ts), or from the recorded voice-over
+   once every scene has a clip; writing without spaces between words and
+   no recording has none. This is the view a creator checks before taking the
    script to a video tool, and the shape such a tool will read. The
    storyboard's cards (storyboard-column.tsx) show the same three sections
    under each frame. */
@@ -20,12 +21,16 @@ type Props = {
   body: string
   /** The page whose list of sources the marks lead to. Left out, it is this page. */
   sourcesAt?: string | null
+  /** How long each scene's recording plays, where it has one (measuredDurations). */
+  durations?: (number | null)[]
 }
 
-export function Scenes({ body, sourcesAt }: Props) {
-  const list = scenesOf(body)
+export function Scenes({ body, sourcesAt, durations }: Props) {
+  const list = scenesOf(body, durations)
   if (list.length === 0) return <p className="text-sm text-muted-foreground">This script has no scenes yet.</p>
+  const measured = list.every((scene) => scene.measured)
   const words = list.reduce<number | null>((sum, scene) => (sum === null || scene.words === null ? null : sum + scene.words), 0)
+  const total = measured ? list[list.length - 1].endSeconds : words === null ? null : spokenSeconds(words)
   return (
     <div className="flex flex-col gap-4">
       <ol className="flex flex-col gap-4">
@@ -41,8 +46,10 @@ export function Scenes({ body, sourcesAt }: Props) {
       </ol>
       <p className="text-sm text-muted-foreground tabular-nums">
         {list.length === 1 ? "1 scene" : `${list.length} scenes`}
-        {words === null ? "" : `, about ${durationLabel(spokenSeconds(words))} to say`}. Times are where each scene begins and ends when the
-        script is read at an unhurried pace.
+        {total === null ? "" : measured ? `, ${durationLabel(total)} as recorded` : `, about ${durationLabel(total)} to say`}.{" "}
+        {measured
+          ? "Times are where each scene begins and ends in the recorded voice-over."
+          : "Times are where each scene begins and ends when the script is read at an unhurried pace."}
       </p>
     </div>
   )

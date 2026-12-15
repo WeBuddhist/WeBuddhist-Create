@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ScriptReader } from "@/components/script/script-reader"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { isImageConfigured } from "@/lib/script/model"
+import { isImageConfigured, isSpeechConfigured } from "@/lib/script/model"
 import { getScript } from "@/lib/scripts"
 
 export const metadata: Metadata = { title: "Script" }
@@ -32,7 +32,7 @@ async function Script({ params }: Pick<PageProps<"/studio/script/[scriptId]">, "
 
   const script = await getScript(db(), user.id, scriptId)
   if (!script) notFound()
-  return <ScriptReader script={script} drawing={isImageConfigured()} />
+  return <ScriptReader script={script} drawing={isImageConfigured()} speaking={isSpeechConfigured()} />
 }
 
 function ScriptSkeleton() {
