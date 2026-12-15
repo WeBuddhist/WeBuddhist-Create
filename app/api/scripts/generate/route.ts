@@ -1,40 +1,58 @@
 import { after } from "next/server"
-import { z } from "zod"
 
 import { withUser } from "@/lib/api"
 import { db } from "@/lib/db"
-import { explain, writeScript, type RunEvent } from "@/lib/script/agent"
-import { scriptModel } from "@/lib/script/model"
-import { failScript, finishScript, startScript } from "@/lib/scripts"
+import { reviewScript } from "@/lib/script/agents/review"
+import { explain, type RunEvent } from "@/lib/script/agents/run"
+import { writeScript } from "@/lib/script/agents/script"
+import { writeBrief } from "@/lib/script/agents/story"
+import { scriptModel, type ScriptModel } from "@/lib/script/model"
+import { generateInput, type Brief, type Review } from "@/lib/script/rules"
+import { failScript, finishBrief, finishScript, reviseScript, startFromBrief, startScript, type Writing } from "@/lib/scripts"
 
-/* Writes a script, and tells the page how it is going while it does.
+/* Runs one stage of a story, and tells the page how it is going while it
+   does. The stages:
+
+   - `brief`: a new script row; the story agent plans the story from the
+     request, and the row ends `briefed`, holding the brief.
+   - `script`: the creator has read the brief and sends it back as they
+     edited it; the script agent writes the script from it, the reviewer
+     reads it with fresh eyes, and the row ends `ready`.
+   - `revise`: a new row that revises a finished script, with the review
+     and the creator's notes; written and reviewed as `script` is.
 
    The answer is a stream of lines, each a JSON object (GenerateLine):
-   `started` with the new script's id, then what the agent does (it
-   searches, it finds, it writes), then `done` or `failed`. A request that
-   is refused before anything starts (signed out, over the day's limit, a
-   run already going, no model set up) is an ordinary JSON answer with a
-   message instead.
+   `started` with the script's id, then what the agents do (they search,
+   they find, they write, they review), then `done` or `failed`. A request
+   that is refused before anything starts (signed out, over the day's
+   limit, a run already going, no model set up, a brief sent for a script
+   that is not waiting for one) is an ordinary JSON answer with a message
+   instead.
 
-   The run does not depend on anyone listening. Its script exists from the
+   The run does not depend on anyone listening. Its row exists from the
    first line, `generating`, and is finished or failed in the database
    whether or not the page is still there: a creator who closes the tab
-   finds the script among their scripts. What stops a run is the server
-   stopping, and then the script reads as failed after ten minutes
+   finds the story among their scripts. What stops a run is the server
+   stopping, and then the row reads as failed after ten minutes
    (RUN_TIMEOUT_MS). */
 
 export type GenerateLine =
-  { type: "started"; id: string } | RunEvent | { type: "done"; id: string } | { type: "failed"; id: string; message: string }
-
-const input = z.object({ prompt: z.string(), durationSeconds: z.number() })
+  | { type: "started"; id: string }
+  | RunEvent
+  /** The story is planned. */
+  | { type: "brief"; brief: Brief }
+  /** The script is written and is being read with fresh eyes. */
+  | { type: "reviewing" }
+  /** What the reviewer said. Not sent where it could not read the script. */
+  | { type: "review"; review: Review }
+  | { type: "done"; id: string }
+  | { type: "failed"; id: string; message: string }
 
 export async function POST(request: Request) {
   return withUser(async (user) => {
-    const asked = input.parse(await request.json().catch(() => null))
-    // Before a script is opened: a deployment with no model is refused here, and no run is counted.
+    const asked = generateInput.parse(await request.json().catch(() => null))
+    // Before a row is opened: a deployment with no model is refused here, and no run is counted.
     const model = scriptModel()
-    const id = await startScript(db(), user.id, asked)
-
     const encoder = new TextEncoder()
     let page!: ReadableStreamDefaultController<Uint8Array>
     let listening = true
@@ -54,12 +72,36 @@ export async function POST(request: Request) {
         listening = false
       },
     })
+
+    const open = async (): Promise<{ id: string; work: () => Promise<void> }> => {
+      switch (asked.stage) {
+        case "brief": {
+          const id = await startScript(db(), user.id, asked)
+          return {
+            id,
+            work: async () => {
+              const planned = await writeBrief(asked, say, model)
+              await finishBrief(db(), id, planned)
+              say({ type: "brief", brief: planned.brief })
+            },
+          }
+        }
+        case "script": {
+          const writing = await startFromBrief(db(), user.id, asked.id, asked.brief)
+          return { id: writing.id, work: () => write(writing, say, model) }
+        }
+        case "revise": {
+          const writing = await reviseScript(db(), user.id, asked.id, asked.notes)
+          return { id: writing.id, work: () => write(writing, say, model) }
+        }
+      }
+    }
+    const { id, work } = await open()
     say({ type: "started", id })
 
     const run = (async () => {
       try {
-        const written = await writeScript(asked, say, model)
-        await finishScript(db(), id, written)
+        await work()
         say({ type: "done", id })
       } catch (error) {
         const message = explain(error)
@@ -80,4 +122,18 @@ export async function POST(request: Request) {
       },
     })
   })
+}
+
+/* The writing stage: the script, then the review, then the row is closed
+   with both. The review is read before the row turns ready, so the page
+   finds it there; a review that fails costs nothing but the review. */
+async function write(writing: Writing, say: (line: GenerateLine) => void, model: ScriptModel) {
+  const written = await writeScript(writing, say, model)
+  say({ type: "reviewing" })
+  const review = await reviewScript({ title: written.title, body: written.body }, model).catch((error: unknown) => {
+    console.error("script: the review failed", error)
+    return null
+  })
+  if (review) say({ type: "review", review })
+  await finishScript(db(), writing.id, { ...written, review })
 }

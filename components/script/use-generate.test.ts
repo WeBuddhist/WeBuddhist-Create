@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { isOver, isRunning, readLines, takeLine, type Turn } from "@/components/script/use-generate"
+import { isOver, isRunning, openTurn, readLines, takeLine, type Turn } from "@/components/script/use-generate"
+import type { Brief, Review } from "@/lib/script/rules"
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
 
 /** An answer that arrives in these pieces, cut wherever the test says. */
@@ -55,12 +56,15 @@ describe("reading an answer that comes line by line", () => {
 describe("a turn, line by line", () => {
   const asked: Turn = {
     key: "turn-1",
+    stage: "brief",
     prompt: "On anger",
     durationSeconds: 60,
     phase: "starting",
     id: null,
     text: "",
     searches: [],
+    brief: null,
+    review: null,
     message: null,
   }
   const after = (lines: GenerateLine[], from = asked) => lines.reduce(takeLine, from)
@@ -127,5 +131,48 @@ describe("a turn, line by line", () => {
     ])
     expect(failed).toMatchObject({ phase: "failed", id: "s1", message: "The model stopped answering." })
     expect(isRunning(failed)).toBe(false)
+  })
+
+  const brief: Brief = {
+    meaning: "A fox learns that a kept promise is worth more than a quick meal.",
+    character: "A young fox who wants to be trusted.",
+    setting: "A farm at the edge of a forest.",
+    beats: {
+      hook: "A henhouse at night.",
+      conflict: "Hunger.",
+      journey: "Two nights.",
+      turningPoint: "Fallen apples.",
+      transformation: "It shares.",
+      lesson: "Giving feeds.",
+    },
+    teaching: "Generosity.",
+  }
+  const review: Review = { understood: "A fox waits and is fed.", verdict: "pass", notes: [] }
+
+  it("keeps the plan when it arrives, and the review while and after the script is read", () => {
+    const planned = after([
+      { type: "started", id: "s1" },
+      { type: "brief", brief },
+      { type: "done", id: "s1" },
+    ])
+    expect(planned).toMatchObject({ phase: "done", brief, review: null })
+
+    const reading = after([{ type: "text", delta: "Words." }, { type: "reviewing" }], { ...asked, stage: "script", id: "s1" })
+    expect(reading.phase).toBe("reviewing")
+    expect(isRunning(reading)).toBe(true)
+    const read = takeLine(reading, { type: "review", review })
+    expect(read).toMatchObject({ phase: "reviewing", review })
+    expect(takeLine(read, { type: "done", id: "s1" })).toMatchObject({ phase: "done", text: "Words.", review })
+  })
+
+  it("opens a turn for each stage with what the page knows of it", () => {
+    expect(openTurn("turn-1", { stage: "brief", prompt: "On anger", durationSeconds: 60 }, 60)).toEqual(asked)
+    expect(openTurn("turn-2", { stage: "script", id: "s1", brief }, 60)).toMatchObject({ stage: "script", id: "s1", brief, prompt: "" })
+    expect(openTurn("turn-3", { stage: "revise", id: "s1", notes: "Shorter." }, 60)).toMatchObject({
+      stage: "revise",
+      id: "s1",
+      prompt: "Shorter.",
+      brief: null,
+    })
   })
 })

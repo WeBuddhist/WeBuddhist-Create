@@ -3,14 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
+import type { Brief, GenerateInput, Review, Stage } from "@/lib/script/rules"
 
 /* The Write page's thread, as the page sees it: each turn is one request
-   to /api/scripts/generate and the lines that come back (GenerateLine),
-   folded into what to show. A turn is one script: the route writes a new
-   one for every request and does not revise an earlier one.
+   to /api/scripts/generate, for one stage of a story (GenerateInput in
+   lib/script/rules.ts), and the lines that come back (GenerateLine),
+   folded into what to show. A `brief` turn ends with the story's plan, a
+   `script` turn with the script and its review, a `revise` turn with a
+   new script written from the review and the creator's notes.
 
    The run itself is the server's. If this page goes away, or the
-   connection drops, the script is still written and saved, so `lost`
+   connection drops, the stage is still finished and saved, so `lost`
    (lines stopped coming, and no end was said) is not a failure: the page
    asks after the script until it is ready (useSavedScript). */
 
@@ -18,7 +21,7 @@ type Line<Type extends GenerateLine["type"]> = Extract<GenerateLine, { type: Typ
 
 /* One search of the library during a run. It goes in three stages, and
    each is here once it has ended, with what it came to and what it cost
-   (RunEvent in lib/script/agent.ts). */
+   (RunEvent in lib/script/agents/run.ts). */
 export type Search = {
   /** The words searched for. */
   queries: string[]
@@ -40,23 +43,31 @@ const asked = (queries: string[]): Search => ({ queries, matched: null, chosen: 
 export type Turn = {
   /** The turn's own name on this page. The script's id comes later, and not at all for a request that is refused. */
   key: string
+  /** Which stage was asked for. */
+  stage: Stage
+  /** What the creator wrote for this turn: the request, or the notes for a revision. Empty for "write the script". */
   prompt: string
   durationSeconds: number
-  phase: "starting" | "searching" | "writing" | "done" | "lost" | "failed"
-  /** The script's id, once the server has said it. */
+  phase: "starting" | "searching" | "writing" | "reviewing" | "done" | "lost" | "failed"
+  /** The script's id, once the server has said it. For `script` and `revise` it is known from the start. */
   id: string | null
   /** What has been written so far. Emptied when a search starts: words before a search are not the script. */
   text: string
   /** The searches so far, in order. */
   searches: Search[]
+  /** The story's plan, once a `brief` turn has it. */
+  brief: Brief | null
+  /** What the reviewer said, once a writing turn has it. */
+  review: Review | null
   /** Why it failed. */
   message: string | null
 }
 
 /** Whether a turn is still being listened to. */
-export const isRunning = (turn: Turn) => turn.phase === "starting" || turn.phase === "searching" || turn.phase === "writing"
+export const isRunning = (turn: Turn) =>
+  turn.phase === "starting" || turn.phase === "searching" || turn.phase === "writing" || turn.phase === "reviewing"
 
-const CONNECTION = "The connection was lost before the script was started. Check that you are online and try again."
+const CONNECTION = "The connection was lost before anything was started. Check that you are online and try again."
 
 /** A turn after one more line of its answer. */
 export function takeLine(turn: Turn, line: GenerateLine): Turn {
@@ -78,6 +89,12 @@ export function takeLine(turn: Turn, line: GenerateLine): Turn {
     }
     case "text":
       return { ...turn, phase: "writing", text: turn.text + line.delta }
+    case "brief":
+      return { ...turn, brief: line.brief }
+    case "reviewing":
+      return { ...turn, phase: "reviewing" }
+    case "review":
+      return { ...turn, review: line.review }
     case "done":
       return { ...turn, phase: "done", id: line.id }
     case "failed":
@@ -108,23 +125,41 @@ export async function readLines<Line>(body: ReadableStream<Uint8Array>, take: (l
   }
 }
 
-export function useGenerate() {
-  const [turns, setTurns] = useState<Turn[]>([])
+/** A turn as it begins, from what was asked. */
+export function openTurn(key: string, input: GenerateInput, durationSeconds: number): Turn {
+  return {
+    key,
+    stage: input.stage,
+    prompt: input.stage === "brief" ? input.prompt : input.stage === "revise" ? input.notes : "",
+    durationSeconds,
+    phase: "starting",
+    id: input.stage === "brief" ? null : input.id,
+    text: "",
+    searches: [],
+    brief: input.stage === "script" ? input.brief : null,
+    review: null,
+    message: null,
+  }
+}
+
+export function useGenerate(initial: Turn[] = []) {
+  const [turns, setTurns] = useState<Turn[]>(initial)
   const leaving = useRef<AbortController | null>(null)
-  const asked = useRef(0)
+  const asked = useRef(initial.length)
   // Leaving the page stops the listening, not the writing.
   useEffect(() => () => leaving.current?.abort(), [])
 
-  const start = useCallback(async (input: { prompt: string; durationSeconds: number }) => {
+  /** Asks for a stage. `durationSeconds` is the story's, shown with the turn. */
+  const start = useCallback(async (input: GenerateInput, durationSeconds: number) => {
     const abort = new AbortController()
     leaving.current = abort
-    let turn: Turn = { key: `turn-${++asked.current}`, ...input, phase: "starting", id: null, text: "", searches: [], message: null }
+    let turn = openTurn(`turn-${++asked.current}`, input, durationSeconds)
     setTurns((before) => [...before, turn])
     const show = (next: Turn) => {
       turn = next
       setTurns((before) => before.map((other) => (other.key === next.key ? next : other)))
     }
-    // The lines stopped without an ending: a script that was started is still being written, one that was not never will be.
+    // The lines stopped without an ending: a stage that was started is still running, one that was not never will be.
     const cut = () => show(turn.id ? { ...turn, phase: "lost" } : { ...turn, phase: "failed", message: CONNECTION })
 
     try {
@@ -136,7 +171,12 @@ export function useGenerate() {
       })
       if (!response.ok || !response.body) {
         const refusal = (await response.json().catch(() => null)) as { message?: string } | null
-        return show({ ...turn, phase: "failed", message: refusal?.message ?? `The script could not be started (${response.status}).` })
+        return show({
+          ...turn,
+          id: null,
+          phase: "failed",
+          message: refusal?.message ?? `The script could not be started (${response.status}).`,
+        })
       }
       const ended = await readLines<GenerateLine>(response.body, (line) => {
         show(takeLine(turn, line))
