@@ -3,6 +3,7 @@ import { and, arrayContains, asc, count, desc, eq, gt, inArray, isNotNull, isNul
 
 import type { Db, Executor, Tx } from "@/lib/db"
 import { scriptCharacters, scripts, users, type ScriptCharacterRow, type ScriptRow, type ScriptStatus } from "@/lib/db/schema"
+import { frameAssetIds, framesOf, type FrameView } from "@/lib/frames"
 import * as media from "@/lib/media"
 import type { MediaView } from "@/lib/media-rules"
 import {
@@ -77,6 +78,8 @@ export type ScriptView = {
   revisedIntoIds: string[]
   /** How the story is to be drawn, and who is in it. */
   look: LookView
+  /** The storyboard: every frame drawn, newest first (lib/frames.ts). */
+  frames: FrameView[]
   tags: string[]
   shared: boolean
   authorName: string
@@ -364,6 +367,7 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
         .orderBy(scripts.createdAt)
     : []
   const look = await lookOf(db, row, now)
+  const frames = await framesOf(db, row, now)
   return {
     id: row.id,
     title: row.title,
@@ -378,6 +382,7 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
     revisedFromId: mine ? row.revisedFromId : null,
     revisedIntoIds: revisions.map((revision) => revision.id),
     look,
+    frames,
     tags: row.tags,
     shared: row.visibility === "public",
     authorName: found.authorName?.trim() || ANONYMOUS,
@@ -541,19 +546,24 @@ export async function saveScript(db: Db, userId: string, id: string, input: { ti
   if (updated.length === 0) throw new ScriptError("That script cannot be edited: it is not here any more, or it was never finished.")
 }
 
-/** Deletes the creator's own script, and the sheets drawn for it. Scripts others started from it stay. */
+/** Deletes the creator's own script, and the pictures drawn for it. Scripts others started from it stay. */
 export async function deleteScript(db: Db, userId: string, id: string) {
+  const [own] = await db
+    .select({ id: scripts.id })
+    .from(scripts)
+    .where(and(eq(scripts.id, id), eq(scripts.userId, userId)))
+    .limit(1)
+  if (!own) return
   const sheets = await db
     .select({ sheetAssetId: scriptCharacters.sheetAssetId, earlierSheetIds: scriptCharacters.earlierSheetIds })
     .from(scriptCharacters)
-    .innerJoin(scripts, eq(scripts.id, scriptCharacters.scriptId))
-    .where(and(eq(scripts.id, id), eq(scripts.userId, userId)))
+    .where(eq(scriptCharacters.scriptId, id))
+  const frames = await frameAssetIds(db, id)
   await db.delete(scripts).where(and(eq(scripts.id, id), eq(scripts.userId, userId)))
-  await media.discardUnused(
-    db,
-    userId,
-    sheets.flatMap((row) => [...row.earlierSheetIds, ...(row.sheetAssetId ? [row.sheetAssetId] : [])]),
-  )
+  await media.discardUnused(db, userId, [
+    ...sheets.flatMap((row) => [...row.earlierSheetIds, ...(row.sheetAssetId ? [row.sheetAssetId] : [])]),
+    ...frames,
+  ])
 }
 
 /* ---------- the look ---------- */

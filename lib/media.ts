@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { and, eq, gt, inArray, lt, notExists, or, sql } from "drizzle-orm"
 
 import type { Db } from "@/lib/db"
-import { mediaAssets, postMedia, scriptCharacters, type MediaAssetRow } from "@/lib/db/schema"
+import { mediaAssets, postMedia, scriptCharacters, scriptFrames, type MediaAssetRow } from "@/lib/db/schema"
 import {
   IMAGE_MIMES,
   MAX_IMAGE_BYTES,
@@ -324,9 +324,9 @@ export async function readyAssets(db: Pick<Db, "select">, userId: string, ids: s
 const DAY_MS = 24 * 60 * 60_000
 
 /* Housekeeping, run now and then by the worker: uploads that were started
-   and abandoned, and files that have been on no post and no character for
-   a day (the creator took them off a draft, or closed the tab before
-   saving; a story and its sheets were deleted). */
+   and abandoned, and files that have been on no post, no character and no
+   frame for a day (the creator took them off a draft, or closed the tab
+   before saving; a story and its pictures were deleted). */
 export async function cleanUpMedia(db: Db, now = new Date()) {
   if (!storage.isStorageConfigured()) return 0
   const cutoff = new Date(now.getTime() - DAY_MS)
@@ -349,6 +349,12 @@ export async function cleanUpMedia(db: Db, now = new Date()) {
             .where(
               or(eq(scriptCharacters.sheetAssetId, mediaAssets.id), sql`${mediaAssets.id} = any(${scriptCharacters.earlierSheetIds})`),
             ),
+        ),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(scriptFrames)
+            .where(eq(scriptFrames.assetId, mediaAssets.id)),
         ),
       ),
     )

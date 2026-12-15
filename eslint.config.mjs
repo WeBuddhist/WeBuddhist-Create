@@ -36,6 +36,13 @@ const CAST_WRITES = {
   message: "A story's cast is written only in lib/cast.ts, which keeps each sheet's status to one move at a time.",
 }
 
+/* Only lib/frames.ts changes a storyboard: a frame's status makes one
+   move at a time, and a frame leaves with its picture. */
+const FRAME_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name='scriptFrames']",
+  message: "A storyboard's frames are written only in lib/frames.ts, which keeps each frame's status to one move at a time.",
+}
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -71,7 +78,7 @@ const eslintConfig = defineConfig([
               "Only a network's own folder and the two registries (lib/publish/registry.ts, lib/publish/adapters.ts) name a network. Everything else is driven by its rules.",
           },
           {
-            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts|cast)(/|$)|^@/lib/script/(agents/[^/]+|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
+            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts|cast|frames)(/|$)|^@/lib/script/(agents/[^/]+|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
             notIn: [
               "^lib/publish/networks/[^/]+/rules\\.ts$",
               "^lib/publish/(registry|types)\\.ts$",
@@ -133,14 +140,15 @@ const eslintConfig = defineConfig([
           },
         ],
       ],
-      "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES],
+      "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES],
     },
   },
-  { files: ["lib/posts.ts"], rules: { "no-restricted-syntax": ["error", SENDS, SCRIPT_WRITES, CAST_WRITES] } },
-  { files: ["lib/scripts.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, CAST_WRITES] } },
-  { files: ["lib/cast.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES] } },
+  { files: ["lib/posts.ts"], rules: { "no-restricted-syntax": ["error", SENDS, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES] } },
+  { files: ["lib/scripts.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, CAST_WRITES, FRAME_WRITES] } },
+  { files: ["lib/frames.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES] } },
+  { files: ["lib/cast.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, FRAME_WRITES] } },
   // An adapter's own steps may be called publish or checkStatus.
-  { files: ["lib/publish/networks/**"], rules: { "no-restricted-syntax": ["error", WRITES, SCRIPT_WRITES, CAST_WRITES] } },
+  { files: ["lib/publish/networks/**"], rules: { "no-restricted-syntax": ["error", WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES] } },
   { files: ["lib/publish/worker.ts", ...TESTS], rules: { "no-restricted-syntax": "off" } },
 
   // The proxy does not gate /api, so each Route Handler asks who is calling.

@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { getCurrentUser, type CurrentUser } from "@/lib/auth"
 import { CastError } from "@/lib/cast"
+import { FrameError } from "@/lib/frames"
 import { MediaError } from "@/lib/media"
 import { ModelNotConfigured } from "@/lib/script/model"
 import { ScriptError } from "@/lib/scripts"
@@ -23,7 +24,7 @@ export async function withUser(work: (user: CurrentUser) => Promise<Response>): 
   try {
     return await work(user)
   } catch (error) {
-    if (error instanceof MediaError || error instanceof ScriptError || error instanceof CastError)
+    if (error instanceof MediaError || error instanceof ScriptError || error instanceof CastError || error instanceof FrameError)
       return answer({ error: "refused", message: error.message }, 422)
     if (error instanceof StorageNotConfigured) return answer({ error: "storage_off", message: error.message }, 503)
     if (error instanceof ModelNotConfigured) {
