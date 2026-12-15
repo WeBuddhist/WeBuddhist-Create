@@ -118,7 +118,7 @@ export const socialAccounts = pgTable(
    uploading → ready | failed. Only the size, the type and (for images) the
    dimensions are checked by the server; a video's dimensions and length
    are what the browser reported, good for advice and nothing more. */
-export const mediaKind = pgEnum("media_kind", ["image", "video"])
+export const mediaKind = pgEnum("media_kind", ["image", "video", "audio"])
 export const mediaStatus = pgEnum("media_status", ["uploading", "ready", "failed"])
 
 export const mediaAssets = pgTable(
@@ -328,6 +328,8 @@ export const scripts = pgTable(
     lookApprovedAt: timestamp("look_approved_at", { withTimezone: true }),
     /** The shape of the story's pictures: "16:9", "9:16" or "1:1" (lib/script/rules.ts, Format). */
     format: text("format").default("16:9").notNull(),
+    /** The voice the story is read in (lib/script/rules.ts, VOICES). Null means the default. */
+    voice: text("voice"),
     /** How long the creator asked it to take to say. */
     durationSeconds: integer("duration_seconds").notNull(),
     status: scriptStatus("status").default("generating").notNull(),
@@ -448,7 +450,41 @@ export const scriptFrames = pgTable(
   ],
 )
 
+export const clipStatus = pgEnum("clip_status", ["recording", "recorded", "failed"])
+
+/* The voice-over of a story: one clip per scene, the scene's words read
+   aloud by the voice model in the chosen voice. A scene can be recorded
+   again; every clip is kept, and the newest recorded is the one heard.
+   The narration is a snapshot: when the script is edited and the scene's
+   words no longer match, the clip is stale. Written only in lib/voice.ts. */
+export const scriptAudio = pgTable(
+  "script_audio",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scriptId: uuid("script_id")
+      .notNull()
+      .references(() => scripts.id, { onDelete: "cascade" }),
+    /** The scene it reads, counted from 1 (lib/script/rules.ts, scenes()). */
+    sceneIndex: integer("scene_index").notNull(),
+    /** The words as they were read, plain. */
+    narration: text("narration").notNull(),
+    /** The voice it was read in. */
+    voice: text("voice").notNull(),
+    assetId: uuid("asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    /** How long it plays, measured from the recording. */
+    durationMs: integer("duration_ms"),
+    status: clipStatus("status").default("recording").notNull(),
+    errorMessage: text("error_message"),
+    ...timestamps,
+  },
+  (table) => [
+    index("script_audio_script_id_scene_idx").on(table.scriptId, table.sceneIndex, table.createdAt),
+    index("script_audio_asset_id_idx").on(table.assetId),
+  ],
+)
+
 export type MediaAssetRow = typeof mediaAssets.$inferSelect
+export type ScriptAudioRow = typeof scriptAudio.$inferSelect
 export type ScriptCharacterRow = typeof scriptCharacters.$inferSelect
 export type ScriptFrameRow = typeof scriptFrames.$inferSelect
 export type ScriptRow = typeof scripts.$inferSelect

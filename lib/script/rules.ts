@@ -285,6 +285,8 @@ export type Scene = {
   seconds: number | null
   startSeconds: number | null
   endSeconds: number | null
+  /** True when the times come from the recorded voice-over rather than the word count. */
+  measured: boolean
 }
 
 type Cues = Record<CueKind, string | null>
@@ -294,8 +296,10 @@ const noCues = (): Cues => ({ visual: null, audio: null, text: null })
     paragraph after it, whatever order the cues come in; a cue followed by
     nothing is dropped. A heading or a rule is carried into the paragraph
     after it (or the one before, at the end), since it is not a scene of
-    its own. */
-export function scenes(body: string): Scene[] {
+    its own. Given `measuredMs`, how long each scene's recording plays
+    (measuredDurations), the times come from the recordings where every
+    scene has one, and from the word count otherwise. */
+export function scenes(body: string, measuredMs?: (number | null)[]): Scene[] {
   const found: (Cues & { narration: string })[] = []
   let cues = noCues()
   let carried: string[] = []
@@ -320,15 +324,31 @@ export function scenes(body: string): Scene[] {
     last.narration = [last.narration, ...carried].join("\n\n")
   }
 
-  const timed = countWords(body) !== null
+  const measured =
+    measuredMs !== undefined &&
+    found.length > 0 &&
+    found.every((_, index) => typeof measuredMs[index] === "number" && measuredMs[index] > 0)
+  const counted = countWords(body) !== null
+  const timed = measured || counted
   let start = 0
   return found.map((scene, index) => {
-    const words = timed ? (countWords(scene.narration) ?? 0) : null
-    const seconds = words === null ? null : spokenSeconds(words)
+    const words = counted ? (countWords(scene.narration) ?? 0) : null
+    const seconds = measured ? (measuredMs[index] as number) / 1000 : words === null ? null : spokenSeconds(words)
     const startSeconds = timed ? start : null
     start += seconds ?? 0
     const endSeconds = timed ? start : null
-    return { index: index + 1, ...scene, words, seconds, startSeconds, endSeconds }
+    return { index: index + 1, ...scene, words, seconds, startSeconds, endSeconds, measured }
+  })
+}
+
+/** For each of `count` scenes, how long its newest recording plays, where it has one for the words it has now. */
+export function measuredDurations(
+  clips: { sceneIndex: number; status: string; stale: boolean; durationMs: number | null }[],
+  count: number,
+): (number | null)[] {
+  return Array.from({ length: count }, (_, index) => {
+    const clip = clips.find((entry) => entry.sceneIndex === index + 1 && entry.status === "recorded" && !entry.stale && entry.durationMs)
+    return clip?.durationMs ?? null
   })
 }
 
@@ -342,7 +362,12 @@ export function timeLabel(seconds: number): string {
     pasting into a spreadsheet or a video tool: scene, start, end, visual,
     audio, text on screen, the words. The times are blank where they are
     not known. */
-export function scenesAsText(title: string, list: Scene[], pictures?: (string | null)[]): string {
+export function scenesAsText(
+  title: string,
+  list: Scene[],
+  links: { pictures?: (string | null)[]; sounds?: (string | null)[] } = {},
+): string {
+  const { pictures, sounds } = links
   const rows = list.map((scene, index) =>
     [
       scene.index,
@@ -353,9 +378,20 @@ export function scenesAsText(title: string, list: Scene[], pictures?: (string | 
       scene.text ?? "",
       plainText(scene.narration).replace(/\s+/g, " "),
       ...(pictures ? [pictures[index] ?? ""] : []),
+      ...(sounds ? [sounds[index] ?? ""] : []),
     ].join("\t"),
   )
-  const head = ["Scene", "Start", "End", "Visual", "Audio", "Text", "Words", ...(pictures ? ["Picture"] : [])]
+  const head = [
+    "Scene",
+    "Start",
+    "End",
+    "Visual",
+    "Audio",
+    "Text",
+    "Words",
+    ...(pictures ? ["Picture"] : []),
+    ...(sounds ? ["Voice-over"] : []),
+  ]
   return [title, "", head.join("\t"), ...rows].join("\n")
 }
 
@@ -414,3 +450,27 @@ export function tidyTags(tags: string[]): string[] {
     .filter(Boolean)
   return [...new Set(tidy)].slice(0, MAX_TAGS)
 }
+
+/* ---------- the voice-over ---------- */
+
+/** The voices a story can be read in: Gemini's prebuilt voices, by their names, with a word on each. */
+export const VOICES = [
+  { key: "Kore", label: "Kore", note: "firm and even" },
+  { key: "Sulafat", label: "Sulafat", note: "warm" },
+  { key: "Aoede", label: "Aoede", note: "breezy" },
+  { key: "Leda", label: "Leda", note: "youthful" },
+  { key: "Puck", label: "Puck", note: "upbeat" },
+  { key: "Charon", label: "Charon", note: "informative" },
+  { key: "Orus", label: "Orus", note: "firm and deep" },
+  { key: "Enceladus", label: "Enceladus", note: "breathy" },
+] as const
+export type Voice = (typeof VOICES)[number]["key"]
+export const DEFAULT_VOICE: Voice = "Kore"
+export const isVoice = (value: string): value is Voice => VOICES.some((voice) => voice.key === value)
+
+/** Where a scene's recording stands. */
+export type ClipStatus = "recording" | "recorded" | "failed"
+/** How many clips the studio records for one creator in 24 hours. */
+export const MAX_CLIPS_PER_DAY = 60
+/** The most words of one scene the voice model is given at once. */
+export const MAX_NARRATION_LENGTH = 5_000

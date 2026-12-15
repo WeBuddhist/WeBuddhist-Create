@@ -5,12 +5,15 @@ import {
   citedKeys,
   countWords,
   DEFAULT_DURATION,
+  DEFAULT_VOICE,
   durationLabel,
   DURATIONS,
   isDuration,
+  isVoice,
   keepMarkers,
   MAX_TAG_LENGTH,
   MAX_TAGS,
+  measuredDurations,
   readerLink,
   scenes,
   scenesAsText,
@@ -18,6 +21,7 @@ import {
   tidyTags,
   timeLabel,
   plainText,
+  VOICES,
   withoutCues,
   withoutMarkers,
   wordsFor,
@@ -129,6 +133,17 @@ describe("tags", () => {
   })
 })
 
+describe("voices", () => {
+  it("offers Gemini's voices by name, with a word on each, and knows one that is not on the list", () => {
+    expect(VOICES.length).toBeGreaterThanOrEqual(6)
+    expect(VOICES.every((voice) => voice.key === voice.label && voice.note.length > 0)).toBe(true)
+    expect(isVoice(DEFAULT_VOICE)).toBe(true)
+    expect(isVoice("Puck")).toBe(true)
+    expect(isVoice("Marvin")).toBe(false)
+    expect(isVoice("")).toBe(false)
+  })
+})
+
 describe("scenes", () => {
   const script = [
     "## Opening",
@@ -208,12 +223,55 @@ describe("scenes", () => {
   })
 
   it("adds a column of pictures to the table when given them", () => {
-    const table = scenesAsText("On anger", scenes(script), ["https://bucket.example/1.png", null, "https://bucket.example/3.png"])
+    const table = scenesAsText("On anger", scenes(script), {
+      pictures: ["https://bucket.example/1.png", null, "https://bucket.example/3.png"],
+    })
     const lines = table.split("\n")
     expect(lines[2]).toBe("Scene\tStart\tEnd\tVisual\tAudio\tText\tWords\tPicture")
     expect(lines[3].endsWith("\thttps://bucket.example/1.png")).toBe(true)
     expect(lines[4].endsWith("longer.\t")).toBe(true)
     expect(lines[5].endsWith("\thttps://bucket.example/3.png")).toBe(true)
+  })
+
+  it("adds a column of the voice-over's clips after the pictures, when given them", () => {
+    const sounds = [null, "https://bucket.example/2.wav", null]
+    const both = scenesAsText("On anger", scenes(script), { pictures: ["https://bucket.example/1.png", null, null], sounds }).split("\n")
+    expect(both[2]).toBe("Scene\tStart\tEnd\tVisual\tAudio\tText\tWords\tPicture\tVoice-over")
+    expect(both[3].endsWith("\thttps://bucket.example/1.png\t")).toBe(true)
+    expect(both[4].endsWith("longer.\t\thttps://bucket.example/2.wav")).toBe(true)
+    const alone = scenesAsText("On anger", scenes(script), { sounds }).split("\n")
+    expect(alone[2]).toBe("Scene\tStart\tEnd\tVisual\tAudio\tText\tWords\tVoice-over")
+  })
+
+  it("takes its times from the recorded voice-over once every scene has a clip, and from the words until then", () => {
+    const counted = scenes(script)
+    expect(counted.map((scene) => scene.measured)).toEqual([false, false, false])
+    const measured = scenes(script, [1_500, 12_000, 2_250])
+    expect(measured.map((scene) => [scene.startSeconds, scene.endSeconds, scene.measured])).toEqual([
+      [0, 1.5, true],
+      [1.5, 13.5, true],
+      [13.5, 15.75, true],
+    ])
+    // The word count stays, for the length; the seconds are the recording's.
+    expect(measured.map((scene) => scene.words)).toEqual(counted.map((scene) => scene.words))
+    expect(scenesAsText("On anger", measured).split("\n")[4].startsWith("2\t0:02\t0:14\t")).toBe(true)
+    // One scene without a clip, or with an empty one, and the words time them all.
+    expect(scenes(script, [1_500, null, 2_250]).map((scene) => scene.measured)).toEqual([false, false, false])
+    expect(scenes(script, [1_500, 0, 2_250]).map((scene) => scene.endSeconds)).toEqual(counted.map((scene) => scene.endSeconds))
+    expect(scenes(script, []).map((scene) => scene.measured)).toEqual([false, false, false])
+  })
+
+  it("finds each scene's newest clip of its present words for the times", () => {
+    const clips = [
+      { sceneIndex: 1, status: "recorded", stale: false, durationMs: 4_000 },
+      { sceneIndex: 1, status: "recorded", stale: false, durationMs: 3_000 },
+      { sceneIndex: 2, status: "recorded", stale: true, durationMs: 2_000 },
+      { sceneIndex: 3, status: "recording", stale: false, durationMs: null },
+      { sceneIndex: 4, status: "failed", stale: false, durationMs: null },
+      { sceneIndex: 5, status: "recorded", stale: false, durationMs: 1_000 },
+    ]
+    expect(measuredDurations(clips, 4)).toEqual([4_000, null, null, null])
+    expect(measuredDurations([], 2)).toEqual([null, null])
   })
 
   it("finds the cast in a scene by name, in its direction or its words, whatever the case or the article", () => {

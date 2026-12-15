@@ -78,6 +78,13 @@
       "when": 1797333289631,
       "tag": "0010_storyboard_frames",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797334508429,
+      "tag": "0011_voice_over",
+      "breakpoints": true
     }
   ]
 }
