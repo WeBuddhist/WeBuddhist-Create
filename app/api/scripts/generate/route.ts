@@ -3,10 +3,9 @@ import { z } from "zod"
 
 import { withUser } from "@/lib/api"
 import { db } from "@/lib/db"
-import { modelForChoice } from "@/lib/model-keys"
 import { explain, writeScript, type RunEvent } from "@/lib/script/agent"
-import { parseChoice } from "@/lib/script/providers"
-import { failScript, finishScript, ScriptError, startScript } from "@/lib/scripts"
+import { scriptModel } from "@/lib/script/model"
+import { failScript, finishScript, startScript } from "@/lib/scripts"
 
 /* Writes a script, and tells the page how it is going while it does.
 
@@ -14,11 +13,8 @@ import { failScript, finishScript, ScriptError, startScript } from "@/lib/script
    `started` with the new script's id, then what the agent does (it
    searches, it finds, it writes), then `done` or `failed`. A request that
    is refused before anything starts (signed out, over the day's limit, a
-   run already going, no key for the model asked for) is an ordinary JSON
-   answer with a message instead.
-
-   `model` says what writes it: the studio's own model, or a service the
-   creator has brought a key for (ModelChoice, lib/script/providers.ts).
+   run already going, no model set up) is an ordinary JSON answer with a
+   message instead.
 
    The run does not depend on anyone listening. Its script exists from the
    first line, `generating`, and is finished or failed in the database
@@ -30,15 +26,13 @@ import { failScript, finishScript, ScriptError, startScript } from "@/lib/script
 export type GenerateLine =
   { type: "started"; id: string } | RunEvent | { type: "done"; id: string } | { type: "failed"; id: string; message: string }
 
-const input = z.object({ prompt: z.string(), durationSeconds: z.number(), model: z.string().optional() })
+const input = z.object({ prompt: z.string(), durationSeconds: z.number() })
 
 export async function POST(request: Request) {
   return withUser(async (user) => {
-    const { model: wanted = "studio", ...asked } = input.parse(await request.json().catch(() => null))
-    const choice = parseChoice(wanted)
-    if (!choice) throw new ScriptError("Choose a model from the menu under the box.")
-    // Before a script is opened: a deployment with no model, or a creator with no key for the one they chose, is refused here, and no run is counted.
-    const model = await modelForChoice(db(), user.id, choice)
+    const asked = input.parse(await request.json().catch(() => null))
+    // Before a script is opened: a deployment with no model is refused here, and no run is counted.
+    const model = scriptModel()
     const id = await startScript(db(), user.id, asked)
 
     const encoder = new TextEncoder()
@@ -68,7 +62,7 @@ export async function POST(request: Request) {
         await finishScript(db(), id, written)
         say({ type: "done", id })
       } catch (error) {
-        const message = explain(error, { ownKey: model.own })
+        const message = explain(error)
         await failScript(db(), id, message).catch((failure) => console.error("script: could not record a failed run", failure))
         say({ type: "failed", id, message })
       }

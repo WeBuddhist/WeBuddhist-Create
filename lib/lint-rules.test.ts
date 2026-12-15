@@ -168,7 +168,6 @@ describe("what may be imported where", () => {
     )
     await allows("lib/posts.ts", `import { isCryptoConfigured } from "@/lib/crypto"\nexport const x = isCryptoConfigured\n`)
     await allows("lib/social-accounts.ts", `import { open, seal } from "@/lib/crypto"\nexport const x = [open, seal]\n`)
-    await allows("lib/model-keys.ts", `import { open, seal } from "@/lib/crypto"\nexport const x = [open, seal]\n`)
   })
 
   it("reaches the library only through lib/library/", async () => {

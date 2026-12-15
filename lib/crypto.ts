@@ -2,9 +2,8 @@ import "server-only"
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto"
 
 /* Sealing for secrets the studio keeps for a creator: a network's access
-   and refresh tokens in the database, the keys they bring for AI services
-   (lib/model-keys.ts), and the short-lived state of a sign-in round trip
-   in a cookie.
+   and refresh tokens in the database, and the short-lived state of a
+   sign-in round trip in a cookie.
 
    AES-256-GCM under a key derived from TOKEN_ENCRYPTION_KEY, one derived
    key per purpose, so a token can never be opened as a cookie or the other
@@ -14,7 +13,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:cr
 
    Format: v1.<iv>.<tag>.<ciphertext>, each part base64url. */
 
-export type Purpose = "tokens" | "oauth-state" | "model-keys"
+export type Purpose = "tokens" | "oauth-state"
 
 const keys = new Map<Purpose, Buffer>()
 

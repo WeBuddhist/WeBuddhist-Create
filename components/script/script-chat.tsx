@@ -40,16 +40,12 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace"
-import { KeysDialog } from "@/components/script/keys-dialog"
-import { chosenName, ModelMenu } from "@/components/script/model-menu"
 import { PromptInput } from "@/components/script/prompt-input"
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
 import { isOver, isRunning, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
-import { chooseModelAction } from "@/app/studio/script/actions"
 import type { Cost } from "@/lib/library/search"
 import type { ScriptView } from "@/lib/scripts"
-import { defaultModel, ownChoice, providerOf, type ModelChoice, type ModelOption } from "@/lib/script/providers"
 import {
   citedKeys,
   countWords,
@@ -64,14 +60,8 @@ import {
 import { cn } from "@/lib/utils"
 
 type Props = {
-  /** False where the deployment has no model of its own to write with. A creator's own key still writes. */
+  /** False where the deployment has no model to write with. */
   modelReady: boolean
-  /** What the studio's own model is called. */
-  studioModel: string
-  /** Every service a creator can bring a key for, with the end of their key where they have one. */
-  options: ModelOption[]
-  /** The model the creator last wrote with. */
-  initialChoice: ModelChoice
   /** False where the deployment cannot search the WeBuddhist library: scripts are then written without passages. */
   libraryReady: boolean
   /** A request to begin with: "try again" on a script that failed brings its own. */
@@ -111,39 +101,16 @@ const count = (number: number, one: string) => `${number.toLocaleString("en")} $
    "make it shorter".
 
    The thread is the page's memory only: the scripts themselves are saved
-   as they are written and are in My scripts whatever happens to this tab.
-   For the same reason the page keeps for itself what the model menu and
-   the keys change, rather than asking the server for the page again. */
-export function ScriptChat({
-  modelReady,
-  studioModel,
-  options: initialOptions,
-  initialChoice,
-  libraryReady,
-  initialPrompt = "",
-  initialDuration,
-}: Props) {
+   as they are written and are in My scripts whatever happens to this tab. */
+export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initialDuration }: Props) {
   const [prompt, setPrompt] = useState(initialPrompt)
   const [duration, setDuration] = useState(initialDuration && isDuration(initialDuration) ? initialDuration : DEFAULT_DURATION)
-  const [choice, setChoice] = useState<ModelChoice>(initialChoice)
-  const [options, setOptions] = useState(initialOptions)
-  const [keysOpen, setKeysOpen] = useState(false)
   const { turns, start } = useGenerate()
   const box = useRef<HTMLTextAreaElement>(null)
 
   const empty = turns.length === 0
   const busy = turns.some(isRunning)
-  const ownKeys = options.some((option) => option.keyHint !== null)
-  // The studio's model is missing here and no key of the creator's stands in for it.
-  const unavailable = !modelReady && providerOf(choice) === null
-
-  /** Makes `next` the model, here and for the next visit. The server's memory of it is a convenience, so a miss is only mentioned. */
-  const choose = (next: ModelChoice) => {
-    setChoice(next)
-    void chooseModelAction(next).then((result) => {
-      if (!result.ok) toast.add({ type: "error", title: "The choice was not remembered", description: result.message })
-    })
-  }
+  const unavailable = !modelReady
 
   /** Puts a request in the box, for the creator to change or send. */
   const offer = (request: string, seconds?: number) => {
@@ -171,14 +138,11 @@ export function ScriptChat({
       )}
 
       <div className="flex shrink-0 flex-col gap-2">
-        {!modelReady && !ownKeys ? (
+        {!modelReady ? (
           <Alert>
             <WarningCircleIcon />
             <AlertTitle>Scripts cannot be written here yet</AlertTitle>
-            <AlertDescription>
-              This deployment has no AI model set up. Nothing is wrong with your account. A key of your own, from the model menu under the
-              box, still writes.
-            </AlertDescription>
+            <AlertDescription>This deployment has no AI model set up. Nothing is wrong with your account.</AlertDescription>
           </Alert>
         ) : !libraryReady ? (
           <Alert>
@@ -193,12 +157,7 @@ export function ScriptChat({
           duration={duration}
           onDuration={setDuration}
           onSend={() => {
-            void start({
-              prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH),
-              durationSeconds: duration,
-              model: choice,
-              modelName: chosenName(choice, studioModel),
-            })
+            void start({ prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration })
             setPrompt("")
           }}
           busy={busy}
@@ -206,30 +165,6 @@ export function ScriptChat({
           placeholder={empty ? "A story about patience, for a child whose friend was unkind to them" : "Ask for another story"}
           describedBy={HELP}
           textareaRef={box}
-          modelMenu={
-            <ModelMenu
-              choice={choice}
-              onChoice={choose}
-              studioModel={studioModel}
-              studioReady={modelReady}
-              options={options}
-              onKeys={() => setKeysOpen(true)}
-            />
-          }
-        />
-        <KeysDialog
-          open={keysOpen}
-          onOpenChange={setKeysOpen}
-          options={options}
-          onSaved={(provider, hint) => {
-            // A key just checked writes from here on, with its service's first model, as the server also remembers it (saveModelKey).
-            setOptions((before) => before.map((option) => (option.provider === provider ? { ...option, keyHint: hint } : option)))
-            setChoice(ownChoice(provider, defaultModel(provider).id))
-          }}
-          onRemoved={(provider) => {
-            setOptions((before) => before.map((option) => (option.provider === provider ? { ...option, keyHint: null } : option)))
-            if (providerOf(choice) === provider) setChoice("studio")
-          }}
         />
         <p id={HELP} className="text-xs text-pretty text-muted-foreground">
           {empty
@@ -279,7 +214,7 @@ export function ScriptThread({ turns, onAgain }: { turns: Turn[]; onAgain: (turn
   )
 }
 
-/** The creator's side of a turn: what was asked for, at what length, and of which model. */
+/** The creator's side of a turn: what was asked for, and at what length. */
 function Asked({ turn }: { turn: Turn }) {
   return (
     <Message align="end">
@@ -288,7 +223,7 @@ function Asked({ turn }: { turn: Turn }) {
           <BubbleContent className="whitespace-pre-line">{turn.prompt}</BubbleContent>
         </Bubble>
         <MessageFooter className="tabular-nums">
-          {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words · {turn.modelName}
+          {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words
         </MessageFooter>
       </MessageContent>
     </Message>

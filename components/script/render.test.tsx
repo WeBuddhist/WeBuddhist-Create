@@ -11,7 +11,6 @@ import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
 import type { Search, Turn } from "@/components/script/use-generate"
 import type { ScriptCard, ScriptView } from "@/lib/scripts"
-import type { ModelOption, Provider } from "@/lib/script/providers"
 import type { ScriptSource } from "@/lib/script/rules"
 
 /* A smoke test: each of the Script tool's screens renders to HTML from
@@ -25,9 +24,6 @@ vi.mock("@/app/studio/script/actions", () => ({
   shareScriptAction: vi.fn(),
   unshareScriptAction: vi.fn(),
   copyScriptAction: vi.fn(),
-  saveModelKeyAction: vi.fn(),
-  removeModelKeyAction: vi.fn(),
-  chooseModelAction: vi.fn(),
 }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -103,8 +99,6 @@ const turn = (over: Partial<Turn>): Turn => ({
   key: "turn-1",
   prompt: "A reflection on patience, for the moment someone is rude to you",
   durationSeconds: 120,
-  model: "studio",
-  modelName: "Claude Opus 5.5",
   phase: "writing",
   id: script({}).id,
   text: "",
@@ -145,17 +139,8 @@ function render(node: ReactNode, saved?: ScriptView) {
 
 const thread = (over: Partial<Turn>, saved?: ScriptView) => render(<ScriptThread turns={[turn(over)]} onAgain={() => {}} />, saved)
 
-/** The services a key can be brought for, none brought unless `keys` says so. */
-const options = (keys: Partial<Record<Provider, string>> = {}): ModelOption[] => [
-  { provider: "anthropic", keyHint: keys.anthropic ?? null },
-  { provider: "google", keyHint: keys.google ?? null },
-  { provider: "openai", keyHint: keys.openai ?? null },
-]
-
-/** The Write page with the studio's model, Claude Sonnet 5.5, chosen and no key of the creator's. */
-const chat = (over: Partial<ComponentProps<typeof ScriptChat>> = {}) => (
-  <ScriptChat modelReady libraryReady studioModel="Claude Sonnet 5.5" options={options()} initialChoice="studio" {...over} />
-)
+/** The Write page on a deployment that can write and search. */
+const chat = (over: Partial<ComponentProps<typeof ScriptChat>> = {}) => <ScriptChat modelReady libraryReady {...over} />
 
 describe("the Script tool's screens render", () => {
   it("chat: before anything is asked, the question, the box with its length, and requests to start from", () => {
@@ -172,8 +157,6 @@ describe("the Script tool's screens render", () => {
     // The slider has no word beside it: what it says is written after it.
     expect(html).not.toContain(">Length<")
     expect(html).toContain('aria-label="Length"')
-    // The model menu, closed, names the model.
-    expect(html).toContain('aria-label="Model: Claude Sonnet 5.5"')
     expect(html).toContain("Patience for children")
     expect(html).not.toContain("cannot be written here")
     // No thread until something is asked.
@@ -197,13 +180,6 @@ describe("the Script tool's screens render", () => {
     expect(render(chat({ libraryReady: false }))).toContain("The WeBuddhist library is not connected here")
   })
 
-  it("chat: a key of the creator's writes where the studio's model is not set up", () => {
-    const html = render(chat({ modelReady: false, options: options({ google: "x7Qp" }), initialChoice: "own:google:gemini-3.5-flash" }))
-    expect(html).not.toContain("Scripts cannot be written here yet")
-    expect(html).not.toMatch(/<textarea[^>]*disabled=""/)
-    expect(html).toContain('aria-label="Model: Gemini 3.5 Flash"')
-  })
-
   it("thread: the request with its length, and each search stage by stage as it goes", () => {
     const html = thread({
       phase: "searching",
@@ -212,7 +188,7 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain('role="log"')
     expect(html).toContain('aria-busy="true"')
     expect(html).toContain("for the moment someone is rude to you")
-    expect(html).toContain("2 min · about 280 words · Claude Opus 5.5")
+    expect(html).toContain("2 min · about 280 words")
     expect(html).toContain("Read your request")
     // The first search is over: what it asked, what it chose, what it read.
     expect(html).toContain("Searched the WeBuddhist library")

@@ -50,6 +50,13 @@
       "when": 1797317835769,
       "tag": "0006_model_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797329747182,
+      "tag": "0007_drop_model_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -79,9 +79,10 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
 - [ ] **`LIBRARY_API_KEY` in `.env.local`**, and ask the library's team
       whether they can issue a read-only key: the one in use is accepted
       by the API's write routes too.
-- [ ] **Run the migration** (`npm run db:migrate`). It adds the `scripts`
-      table to the production database, which the laptop shares. It only
-      adds; `main` does not read it.
+- [ ] **Run migration 0007** (`npm run db:migrate`). It drops the
+      `model_keys` table and `users.script_model`, which 0006 added on
+      15 December for the own-key feature that was taken out the same
+      day. Nothing on `main` reads either.
 - [ ] **Try it signed in**, on the branch: a script at 1 minute and at 5
       (is the word count near the target?); open each source link and
       read a passage against its quotation; a

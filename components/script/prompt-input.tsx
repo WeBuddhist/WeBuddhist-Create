@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode, RefObject } from "react"
+import type { RefObject } from "react"
 import { ArrowUpIcon } from "@phosphor-icons/react"
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
@@ -23,16 +23,13 @@ type Props = {
   /** The id of the line under the box that says how it works. */
   describedBy: string
   textareaRef: RefObject<HTMLTextAreaElement | null>
-  /** Which model writes, beside the send button (ModelMenu). */
-  modelMenu?: ReactNode
 }
 
 /** The length as the slider says it: the time, and the words it comes to. */
 const lengthText = (seconds: number) => `${durationLabel(seconds)}, about ${wordsFor(seconds).toLocaleString("en")} words`
 
 /* Where a script is asked for: one box to say what it is about, and along
-   its foot how long it should take to say, which model writes it, and the
-   button that sends it. The length is a slider over a few fixed stops,
+   its foot how long it should take to say and the button that sends it. The length is a slider over a few fixed stops,
    each shown with the number of words it comes to, since that is what the
    model is held to; the slider needs no name beside it, since what it
    says is written right after it.
@@ -51,7 +48,6 @@ export function PromptInput({
   placeholder,
   describedBy,
   textareaRef,
-  modelMenu,
 }: Props) {
   return (
     <form
@@ -109,7 +105,6 @@ export function PromptInput({
             </span>
           </div>
           <div className="ml-auto flex items-center gap-1">
-            {modelMenu}
             {/* With nothing typed, or while a script is being written, the button cannot send. It keeps its place in the tab
               order and is not disabled outright: the box around it dims when anything inside it is, and the box is still usable. */}
             <InputGroupButton

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { resetLibrary } from "@/lib/library/client"
 import { explain, RunError, writeScript, type RunEvent } from "@/lib/script/agent"
-import { checkKey, KeyNotAccepted, ModelNotConfigured, modelWithKey, scriptModel } from "@/lib/script/model"
+import { ModelNotConfigured, scriptModel } from "@/lib/script/model"
 import { english, hit, library, type Shelf } from "@/tests/fake-library"
 
 /* The agent, run against a model that says what the test tells it to and
@@ -331,9 +331,6 @@ describe("a run that fails", () => {
     expect(explain(error)).toMatch(/refused the studio's key/)
     expect(explain(failure(429))).toMatch(/busy/)
     expect(explain(failure(500))).toMatch(/did not answer/)
-    // On the creator's own key the refusal is theirs to fix.
-    expect(explain(error, { ownKey: true })).toMatch(/refused your key/)
-    expect(explain(failure(429), { ownKey: true })).toMatch(/your key has reached its limit/)
     expect(explain(new RunError("As written."))).toBe("As written.")
     expect(explain(new TypeError("undefined is not a function"))).toBe("Something went wrong while writing the script. Try again.")
   })
@@ -367,49 +364,5 @@ describe("choosing the model", () => {
       process.env.SCRIPT_MODEL = wrong
       expect(() => scriptModel()).toThrow(/should be a provider and a model/)
     }
-  })
-
-  it("writes on a creator's own key with the model they chose", () => {
-    expect(modelWithKey("google", "gemini-3.5-flash", "AIza-key")).toMatchObject({
-      name: "google:gemini-3.5-flash",
-      own: true,
-      model: { modelId: "gemini-3.5-flash" },
-    })
-    // The studio's own key is never the creator's.
-    process.env.ANTHROPIC_API_KEY = "key"
-    expect(scriptModel().own).toBe(false)
-  })
-})
-
-describe("checking a creator's key", () => {
-  const refusing = (statusCode: number) =>
-    new MockLanguageModelV4({
-      doGenerate: async () => {
-        throw new APICallError({ message: "upstream", url: "https://api.example", requestBodyValues: {}, statusCode, isRetryable: false })
-      },
-    })
-  const answering = new MockLanguageModelV4({
-    doGenerate: async () => ({
-      content: [{ type: "text" as const, text: "OK" }],
-      finishReason: { unified: "stop" as const, raw: undefined },
-      usage: {
-        inputTokens: { total: 8, noCache: 8, cacheRead: undefined, cacheWrite: undefined },
-        outputTokens: { total: 1, text: 1, reasoning: undefined },
-      },
-      warnings: [],
-    }),
-  })
-
-  it("passes a key the service answers on", async () => {
-    await expect(checkKey("anthropic", "sk-ant-key", answering)).resolves.toBeUndefined()
-  })
-
-  it("says, in the service's name, when the key is refused, when the model is not on the account, and when nothing answered", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {})
-    await expect(checkKey("anthropic", "sk-ant-key", refusing(401))).rejects.toThrow(KeyNotAccepted)
-    await expect(checkKey("anthropic", "sk-ant-key", refusing(401))).rejects.toThrow(/Anthropic did not accept this key/)
-    await expect(checkKey("openai", "sk-key", refusing(404))).rejects.toThrow(/cannot use the model gpt-6.2-astra/)
-    await expect(checkKey("google", "AIza-key", refusing(500))).rejects.toThrow(/Google could not be reached/)
-    vi.restoreAllMocks()
   })
 })

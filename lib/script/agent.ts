@@ -4,7 +4,7 @@ import { z } from "zod"
 
 import { isLibraryConfigured, MAX_QUERIES, searchLibrary, type Cost, type Passage, type SearchStage } from "@/lib/library/search"
 import { settleCitations } from "@/lib/script/citations"
-import { ModelNotConfigured, scriptModel } from "@/lib/script/model"
+import { ModelNotConfigured, scriptModel, type ScriptModel } from "@/lib/script/model"
 import { durationLabel, MAX_TITLE_LENGTH, wordsFor } from "@/lib/script/rules"
 import type { RunResult } from "@/lib/scripts"
 
@@ -138,7 +138,7 @@ export type RunInput = { prompt: string; durationSeconds: number }
 export async function writeScript(
   input: RunInput,
   emit: (event: RunEvent) => void = () => {},
-  using: { name: string; model: LanguageModel } = scriptModel(),
+  using: ScriptModel = scriptModel(),
 ): Promise<RunResult> {
   /* The passages the library has handed over in this run, under the keys
      the model knows them by. A passage found again by a later search keeps
@@ -284,20 +284,13 @@ const counted = (numbers: Record<string, number>) =>
   Object.fromEntries(Object.entries(numbers).filter(([, value]) => Number.isFinite(value)))
 
 /** Why a run failed, in words for the creator. What actually happened goes to the log. */
-export function explain(error: unknown, { ownKey = false } = {}): string {
+export function explain(error: unknown): string {
   if (error instanceof RunError || error instanceof ModelNotConfigured) return error.message
   console.error("script: the run failed", error)
   if (APICallError.isInstance(error)) {
-    if (error.statusCode === 429 || error.statusCode === 529) {
-      return ownKey
-        ? "The AI service is busy, or your key has reached its limit. Try again in a minute."
-        : "The AI service is busy just now. Try again in a minute."
-    }
-    if (error.statusCode === 401 || error.statusCode === 403) {
-      return ownKey
-        ? "The AI service refused your key. Check it under the model menu, or choose another model."
-        : "The AI service refused the studio's key. This needs fixing on our side."
-    }
+    if (error.statusCode === 429 || error.statusCode === 529) return "The AI service is busy just now. Try again in a minute."
+    if (error.statusCode === 401 || error.statusCode === 403)
+      return "The AI service refused the studio's key. This needs fixing on our side."
     return "The AI service did not answer. Try again in a minute."
   }
   if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
