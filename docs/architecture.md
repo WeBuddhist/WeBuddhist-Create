@@ -185,30 +185,46 @@ for advice only.
 
 ## The Script tool
 
-A creator says what a script is about and how long it should run; an AI
-model writes it, and may search the WeBuddhist library first so that what
-it quotes is real. Read this before changing anything under `lib/script/`,
+A creator says what story they want to tell and how long it should run.
+An AI agent plans the story, the creator reads and edits the plan, a
+second agent writes the script from it, and a third reads the script with
+fresh eyes and says what a listener would make of it. Any of them may
+search the WeBuddhist library so that what the story says of a text is
+real. Read this before changing anything under `lib/script/`,
 `lib/library/` or `lib/scripts.ts`. Why it is built this way, with what was
 measured on the library's API, is in [script-research.md](script-research.md).
 
 ```
-browser ── POST /api/scripts/generate ──▶ Route Handler
-   ▲   lines of JSON: started, searching,      │
-   │   found, text, done or failed             ▼
-   │                                 lib/script/agent.ts     one model, one tool, 8 steps at most
-   │                                      │ search_library({ queries })
-   │                                      ▼
-   │                                 lib/library/search.ts ──▶ lib/library/client.ts ──▶ library API (GET only)
-   │                                      │
-   └── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`
+browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
+   ▲   lines of JSON: started, searching, found,     │
+   │   brief | text, reviewing, review, done/failed  ▼
+   │                                   lib/script/agents/
+   │                                     story.ts    plans: idea + length ──▶ brief          ┐ search_library
+   │                                     script.ts   writes: brief + passages ──▶ script     ┘ (library-tool.ts)
+   │                                     review.ts   reads the script alone ──▶ review         no tools
+   │                                          │
+   │                                   lib/library/search.ts ──▶ lib/library/client.ts ──▶ library API (GET only)
+   │                                          │
+   └── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`  (brief, body, review, revised_from_id)
 ```
 
 The Write page (`/studio/script`) is a chat: `components/script/script-chat.tsx`
 draws the thread from shadcn's chat components, and
 `components/script/use-generate.ts` holds it as a list of turns, one per
-request. Each request is a new run and a new script; nothing revises an
-earlier one. The thread lives in the page only. What lasts is the `scripts`
-rows, so a finished turn reads its script from `/api/scripts/<id>`.
+stage asked for. A request plans a story and answers with a **plan card**
+(`components/script/brief-card.tsx`): the sentence the story means, its
+character, its setting, the six beats and the teaching, each a box the
+creator can edit. "Write the script" sends the plan back as edited and the
+script streams under the card; "Try another story" plans the same request
+again as a new script. When the script is written the reviewer reads it,
+and its notes arrive as a **review card** (`components/script/review-card.tsx`)
+under the script, with a box for the creator's own notes and "Revise the
+script", which writes a new script from the same plan with the review and
+the notes in front of the writer. The thread lives in the page only. What
+lasts is the `scripts` rows, so a finished turn reads its script from
+`/api/scripts/<id>`, and a story planned but not written can be taken up
+again from its page ("Go on with this story", which opens the Write page
+with `?resume=<id>` and the plan card open).
 
 The four tools are links in the studio's header
 (`components/studio/studio-nav.tsx`, from the list in
@@ -220,11 +236,20 @@ row of tabs under the header, which its layout draws with
 `--studio-header` (`components/studio/studio-shell.tsx`), and the Write
 page reads it to fill what is left of the screen.
 
-### A run
+### A run, in stages
 
-1. The route checks who is asking and that a model is set up, then `startScript` opens a row as `generating`. It refuses a second run while one is going, and more than 30 runs in 24 hours for one creator.
-2. `writeScript` (`lib/script/agent.ts`) runs the model. The page is told what happens as lines of JSON (`GenerateLine` in the route).
-3. The row becomes `ready` with the script, or `failed` with a reason the creator can read. Both are a compare-and-set on `generating`, so a run that ends twice, or after its script was deleted, changes nothing.
+One `scripts` row is one story, and goes `generating` (planning) →
+`briefed` → `generating` (writing) → `ready` or `failed`. The route takes
+a `stage` (`generateInput` in `lib/script/rules.ts`):
+
+1. **`brief`**: the route checks who is asking and that a model is set up, then `startScript` opens a row as `generating`. It refuses a second run while one is going, and more than 30 runs in 24 hours for one creator. `writeBrief` plans the story; `finishBrief` saves the brief and the passages it read, and the row is `briefed`, waiting.
+2. **`script`**: the creator sends the row's id and the brief as they edited it. `startFromBrief` saves the edited brief and turns the row `generating` again (a `failed` row that still has its brief is taken too, so a writing that failed can be tried again). It is the same run as the planning, not another of the day's 30. `writeScript` writes, `reviewScript` reads what was written, and `finishScript` saves the script with its review and turns the row `ready`. A review that fails is logged and saved as none; the script is kept.
+3. **`revise`**: `reviseScript` opens a new row, a new run, with the same request, length and brief, and `revised_from_id` pointing at the finished script. The writer is given the earlier script, its review and the creator's notes. Then as the `script` stage.
+
+A row turns `failed` with a reason the creator can read. Every ending is a
+compare-and-set on `generating`, so a run that ends twice, or after its
+script was deleted, changes nothing. A run is timed from `updated_at`,
+which every stage touches when it begins.
 
 The run belongs to the server, not to the page: the route hands it to
 `after()`, so closing the tab does not stop it. A page opened on a script
@@ -232,18 +257,29 @@ that is still `generating` asks `/api/scripts/<id>` every three seconds
 (`components/script/use-script.ts`). A run cut off by a deploy never
 reports back; a row still `generating` after ten minutes reads as failed.
 
-### The agent
+### The agents
 
-The model has one tool, `search_library`, and decides for itself whether
-to call it, with which words, and whether to call it again (five searches
-at most). The tool takes one to six queries of a word or two each, because
-the library's search matches every word of a query exactly
-([script-research.md](script-research.md)). For each call
-`lib/library/search.ts` runs the queries side by side, merges the hits,
-keeps English texts, at most three passages a text and twelve in all,
-fetches their full words, and answers with passages named `p1`, `p2`, …
-and the number of hits per query, so the model can see which words found
-nothing.
+Each agent is one file under `lib/script/agents/`, exporting one function
+that takes typed input and returns typed output, and is given only the
+artefacts of the stage before it, never the conversation. What they share
+is in `run.ts` (the events they report, their limits, `explain()` for a
+failure's words) and `library-tool.ts` (the search tool and the shelf the
+passages are kept on).
+
+- **The story agent** (`story.ts`, `writeBrief`) takes the idea and the length and answers with a brief, as a typed object (`briefSchema` in `lib/script/rules.ts`): what the story means in one sentence, the main character and what they want, the setting, the six beats the team's coach taught (hook, conflict, journey, turning point, transformation, lesson) and the teaching behind it. Its instructions carry the story standards: one meaning, a character with a want, every turn following from the last, emotion from events not from telling, a world a picture could hold.
+- **The script agent** (`script.ts`, `writeScript`) takes the brief, the passages the story agent read (under the same keys), and for a revision the earlier script, its review and the creator's notes. It writes the six beats into the scenes in order.
+- **The review agent** (`review.ts`, `reviewScript`) is given the script and nothing else, and has no tools: a reader who knows what the story was meant to say cannot tell whether the words say it. It answers with the story as it understood it, notes that each name a scene, a problem and a fix (and say when it is not sure), and pass or fail. It changes nothing; what to do with the notes is the creator's call.
+
+The story and script agents have one tool, `search_library`, and decide
+for themselves whether to call it, with which words, and whether to call
+it again (five searches at most in a run). The tool takes one to six
+queries of a word or two each, because the library's search matches every
+word of a query exactly ([script-research.md](script-research.md)). For
+each call `lib/library/search.ts` runs the queries side by side, merges
+the hits, keeps English texts, at most three passages a text and twelve
+in all, fetches their full words, and answers with passages named `p1`,
+`p2`, … and the number of hits per query, so the model can see which
+words found nothing.
 
 The script cites a passage by writing its name after the words that draw
 on it: `[[p3]]`. The length asked for becomes a number of words at 140 a
@@ -299,7 +335,7 @@ directory; copies stay.
 
 ### Boundaries the lint rules keep
 
-- Only `lib/script/agent.ts` and `lib/script/model.ts` import `ai` and `@ai-sdk/*`. The SDK changes often; its version is pinned exactly in `package.json`.
+- Only the files directly under `lib/script/agents/` and `lib/script/model.ts` import `ai` and `@ai-sdk/*`. The SDK changes often; its version is pinned exactly in `package.json`.
 - Only `lib/library/` calls the library, and only with GET.
 - Only `lib/scripts.ts` writes the `scripts` table, and every read and write there is scoped to the asking user.
 - `lib/script/rules.ts` is the part the browser may import.
@@ -312,8 +348,8 @@ Everything is written on the studio's keys. (For a day in December 2026
 creators could bring a key of their own; it was taken out because creators
 are not people who hold API keys, and migration 0007 drops its table.)
 Tests never call a model: they use the SDK's mock
-(`lib/script/agent.test.ts`), and a stand-in library
-(`tests/fake-library.ts`).
+(the tests beside each agent in `lib/script/agents/`), and a stand-in
+library (`tests/fake-library.ts`).
 
 ## Under Next.js 16 with Cache Components
 

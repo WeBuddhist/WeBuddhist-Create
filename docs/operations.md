@@ -99,7 +99,7 @@ To change the model or the provider, set `SCRIPT_MODEL` and that
 provider's key; Render redeploys. Scripts already written are untouched
 (each row records which model wrote it, in `scripts.model`).
 
-- **Cost.** One script is one run: up to eight calls to the model, plus a short one to name it. Each row keeps the tokens it used (`scripts.usage`). A creator can start 30 runs in 24 hours and one at a time; both limits are in `lib/script/rules.ts` and `lib/scripts.ts`. Set a spending limit in the provider's console as well.
+- **Cost.** One story is one run of the day's allowance but up to three agents: planning (up to eight calls), writing (up to eight, plus a short one to name the script) and the review (one). Each row keeps the tokens it used (`scripts.usage`, the writing's figures overwriting the planning's). A creator can start 30 runs in 24 hours and one at a time; a revision is a run; both limits are in `lib/script/rules.ts` and `lib/scripts.ts`. Set a spending limit in the provider's console as well.
 - **The library key.** The same header would be accepted by the library's write routes. The studio only ever sends GET (`lib/library/client.ts`); ask the library's team for a read-only key all the same.
 - **A deploy interrupts runs.** A script being written when the service restarts is lost; its page says the run was interrupted, ten minutes after it began, and offers the request again.
 - **Node.** The AI SDK needs Node 22 or later (`engines` in `package.json`). Check the service's Node version on Render before the first deploy with this tool.
@@ -107,7 +107,8 @@ provider's key; Render redeploys. Scripts already written are untouched
 
 Log lines begin with `script:`. `script: the run failed` is followed by
 the provider's error; `script: the library search failed` means a search
-did, and the script was written with what the other searches found.
+did, and the script was written with what the other searches found;
+`script: the review failed` means the script was kept without its review.
 
 ## Before a network's review passes
 

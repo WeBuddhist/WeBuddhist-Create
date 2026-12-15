@@ -79,18 +79,28 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
 - [ ] **`LIBRARY_API_KEY` in `.env.local`**, and ask the library's team
       whether they can issue a read-only key: the one in use is accepted
       by the API's write routes too.
-- [ ] **Run migration 0007** (`npm run db:migrate`). It drops the
-      `model_keys` table and `users.script_model`, which 0006 added on
-      15 December for the own-key feature that was taken out the same
-      day. Nothing on `main` reads either.
-- [ ] **Try it signed in**, on the branch: a script at 1 minute and at 5
-      (is the word count near the target?); open each source link and
-      read a passage against the script's sense of it (it should read as
-      a story told, not a text quoted); does every scene have a Visual
-      and an Audio line, and only some a Text line; does Scenes show a
-      start and an end for each; a request in Hindi or Tibetan; edit and save; share with tags, open
-      the directory from a second account, and use the script as a
-      starting point there; stop sharing; delete.
+- [ ] **Run migrations 0007 and 0008** (`npm run db:migrate`). 0007
+      drops the `model_keys` table and `users.script_model`, which 0006
+      added on 15 December for the own-key feature that was taken out
+      the same day. 0008 adds `briefed` to the script status, and the
+      columns `brief`, `review` and `revised_from_id` to `scripts`, for
+      the story's stages. Nothing on `main` reads any of it.
+- [ ] **Try it signed in**, on the branch: ask for a story at 2 minutes;
+      a plan with six beats should come first; edit a beat; Write the
+      script; does the script follow the beats in order, and is the word
+      count near the target; the review card arrives under it with pass
+      or fail and notes that name scenes; write a note and Revise the
+      script, then check both scripts are under My scripts and link to
+      each other; Try another story from the same request; leave a
+      planned story and come back to it from My scripts ("Planned, not
+      written", then "Go on with this story"). Then as before: open each
+      source link and read a passage against the script's sense of it
+      (it should read as a story told, not a text quoted); does every
+      scene have a Visual and an Audio line, and only some a Text line;
+      does Scenes show a start and an end for each; a request in Hindi
+      or Tibetan; edit and save; share with tags, open the directory
+      from a second account (the plan shows, the review does not), and
+      use the script as a starting point there; stop sharing; delete.
 - [ ] **Close the tab mid-run** and open My scripts a minute later: the
       script should be there, finished.
 - [ ] **Before merging**: Render's Node version is 22 or later; set the
