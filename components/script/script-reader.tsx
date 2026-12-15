@@ -6,7 +6,6 @@ import { useMutation } from "@tanstack/react-query"
 import {
   ArrowClockwiseIcon,
   ArrowRightIcon,
-  CaretDownIcon,
   CopyIcon,
   CopySimpleIcon,
   FilmStripIcon,
@@ -30,21 +29,16 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { LocalTime } from "@/components/local-time"
 import { unwrap } from "@/components/publish/unwrap"
+import { Board } from "@/components/script/board"
 import { BriefSummary } from "@/components/script/brief-card"
-import { ReviewCard } from "@/components/script/review-card"
-import { Scenes } from "@/components/script/scenes"
-import { ScriptText } from "@/components/script/script-text"
 import { ShareDialog } from "@/components/script/share-dialog"
-import { Sources } from "@/components/script/sources"
 import { useScript } from "@/components/script/use-script"
 import { copyScriptAction, deleteScriptAction, saveScriptAction } from "@/app/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
@@ -67,17 +61,16 @@ import {
    - planned and not written: the plan, and the way to the Write page to
      go on with it;
    - not written: why, what was asked for, and a way to ask again;
-   - written: the script set for reading, or as the scenes of a video
-     (components/script/scenes.tsx), the plan it was written from, the
-     passages it cites and the review beside it, and for its owner the
-     means to share, edit, copy and delete it. Anyone else reading a
-     shared script sees the text, its plan, its sources and whose it is,
+   - written: the board (components/script/board.tsx): the plan, the
+     script set for reading or as the scenes of a video with its review
+     and sources, and the look and the cast with their sheets; and for
+     its owner the means to share, edit, copy and delete it. Anyone else
+     reading a shared script sees the same board without the buttons,
      and can take a copy of their own to work on. */
-export function ScriptReader({ script: initial }: { script: ScriptView }) {
+export function ScriptReader({ script: initial, drawing = false }: { script: ScriptView; drawing?: boolean }) {
   const script = useScript(initial)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
-  const [view, setView] = useState<"script" | "scenes">("script")
 
   if (script.status === "generating") {
     const planning = !script.brief
@@ -222,67 +215,11 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
         </Alert>
       ) : null}
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        {editing ? (
-          <Editor script={script} onDone={() => setEditing(false)} onError={setError} />
-        ) : (
-          <Tabs value={view} onValueChange={(value) => setView(value === "scenes" ? "scenes" : "script")} className="gap-4">
-            <TabsList aria-label="How to read the script">
-              <TabsTrigger value="script">Script</TabsTrigger>
-              <TabsTrigger value="scenes">Scenes</TabsTrigger>
-            </TabsList>
-            <TabsContent value="script" className="text-base">
-              <article lang={script.language ?? undefined}>
-                <ScriptText body={script.body} className="max-w-prose" />
-              </article>
-            </TabsContent>
-            <TabsContent value="scenes" className="text-base">
-              <article lang={script.language ?? undefined}>
-                <Scenes body={script.body} />
-              </article>
-            </TabsContent>
-          </Tabs>
-        )}
-        {/* Beside the script the plan, the sources and the review keep their place on the screen and
-            scroll on their own, so a long list of them does not carry the
-            page past the end of the script, and a long script does not
-            leave them behind. Under it, on a narrow screen, they are part
-            of the page. The padding, taken back by the margin, is the gap
-            above them once they are held at the top of the screen, and
-            at the sides room for a focus ring, which a box that scrolls
-            would otherwise cut off. */}
-        <aside className="flex flex-col gap-6 lg:sticky lg:top-0 lg:-mx-1 lg:-my-6 lg:max-h-dvh lg:overflow-y-auto lg:px-1 lg:py-6">
-          {script.brief ? (
-            <Collapsible render={<section aria-labelledby="brief-heading" />} className="flex flex-col gap-2">
-              <CollapsibleTrigger
-                render={<Button variant="ghost" size="sm" className="group -ms-2 w-fit font-heading text-sm font-medium" />}
-                nativeButton={false}
-              >
-                <h2 id="brief-heading">The plan</h2>
-                <CaretDownIcon data-icon="inline-end" className="transition-transform group-data-[panel-open]:rotate-180" />
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <BriefSummary brief={script.brief} />
-              </CollapsibleContent>
-            </Collapsible>
-          ) : null}
-          {/* The first source brings its own space above it. */}
-          <section aria-labelledby="sources-heading" className="flex flex-col gap-1">
-            <h2 id="sources-heading" className="font-heading text-sm font-medium">
-              Sources
-            </h2>
-            <Sources body={script.body} sources={script.sources} />
-          </section>
-          {script.review ? (
-            <section aria-labelledby="review-heading" className="flex flex-col gap-2">
-              <h2 id="review-heading" className="font-heading text-sm font-medium">
-                Review
-              </h2>
-              <ReviewCard review={script.review} />
-            </section>
-          ) : null}
-        </aside>
-      </div>
+      {editing ? (
+        <Editor script={script} onDone={() => setEditing(false)} onError={setError} />
+      ) : (
+        <Board script={script} drawing={drawing} onError={setError} />
+      )}
     </div>
   )
 }

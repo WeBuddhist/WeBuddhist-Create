@@ -10,7 +10,7 @@ import { ScriptReader } from "@/components/script/script-reader"
 import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
 import type { Search, Turn } from "@/components/script/use-generate"
-import type { ScriptCard, ScriptView } from "@/lib/scripts"
+import type { CharacterView, LookView, ScriptCard, ScriptView } from "@/lib/scripts"
 import type { Brief, Review, ScriptSource } from "@/lib/script/rules"
 
 /* A smoke test: each of the Script tool's screens renders to HTML from
@@ -24,6 +24,12 @@ vi.mock("@/app/studio/script/actions", () => ({
   shareScriptAction: vi.fn(),
   unshareScriptAction: vi.fn(),
   copyScriptAction: vi.fn(),
+  saveLookAction: vi.fn(),
+  approveLookAction: vi.fn(),
+  reopenLookAction: vi.fn(),
+  addCharacterAction: vi.fn(),
+  saveCharacterAction: vi.fn(),
+  removeCharacterAction: vi.fn(),
 }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -75,6 +81,7 @@ const script = (over: Partial<ScriptView>): ScriptView => ({
   review: null,
   revisedFromId: null,
   revisedIntoIds: [],
+  look: { style: null, palette: null, format: "16:9", approvedAt: null, drawn: false, characters: [] },
   tags: ["patience", "anger"],
   shared: false,
   authorName: "Tenzin",
@@ -96,6 +103,28 @@ const card = (over: Partial<ScriptCard>): ScriptCard => ({
   shared: false,
   authorName: "Tenzin",
   at: "2026-12-14T10:00:00.000Z",
+  ...over,
+})
+
+const member = (over: Partial<CharacterView>): CharacterView => ({
+  id: "ch-1",
+  name: "The fox",
+  role: "character",
+  description: "A young fox, rust-red, with a white chest.",
+  features: "A notch in the left ear.",
+  sheet: null,
+  earlierSheets: [],
+  sheetStatus: "none",
+  errorMessage: null,
+  ...over,
+})
+const look = (over: Partial<LookView>): LookView => ({
+  style: "Gouache on rough paper, soft edges, warm evening light.",
+  palette: "Ochre, rust, deep indigo.",
+  format: "16:9",
+  approvedAt: null,
+  drawn: false,
+  characters: [member({}), member({ id: "ch-2", name: "The henhouse", role: "place", description: "A low wooden hut.", features: "" })],
   ...over,
 })
 
@@ -575,22 +604,148 @@ describe("the Script tool's screens render", () => {
     expect(html).not.toContain("Copy text")
   })
 
-  it("script: a finished one shows its plan folded, its review beside the sources, and the scripts it was revised from and into", () => {
+  it("board: a finished script is three columns, Story, Script and Characters, each saying where it stands", () => {
     const html = render(<ScriptReader script={script({ brief, review, revisedFromId: "earlier-id", revisedIntoIds: ["later-id"] })} />)
-    // The plan is folded until opened, so only its heading is on the page.
-    expect(html).toContain("The plan")
+    const at = (text: string) => html.indexOf(text)
+    expect(at("Story")).toBeGreaterThan(-1)
+    expect(at("Story")).toBeLessThan(at("Script</h2>"))
+    expect(at("Script</h2>")).toBeLessThan(at("Characters"))
+    expect(html).toContain("Planned")
+    expect(html).toContain("Passed review")
+    // The plan is in the open in its column.
+    expect(html).toContain("A fox learns that a kept promise is worth more than a quick meal.")
+    expect(html).toContain("Turning point")
     expect(html).toContain("Review")
     expect(html).toContain("A listener would follow this story.")
-    expect(html).toContain("A fox promises a hen")
     expect(html).toContain("Scene 2")
-    expect(html).toContain("Say it once, at the end.")
     expect(html).not.toContain("Revise the script")
     expect(html).toContain('href="/studio/script/earlier-id"')
     expect(html).toContain('href="/studio/script/later-id"')
-    // Someone else's shared script: the plan, but not the review.
+    // Someone else's shared script: the plan, but not the review, and no look to propose.
     const theirs = render(<ScriptReader script={script({ brief, review: null, mine: false, shared: true })} />)
-    expect(theirs).toContain("The plan")
-    expect(theirs).not.toContain("Review")
+    expect(theirs).toContain("A fox learns that a kept promise")
+    expect(theirs).toContain("Not reviewed")
+    expect(theirs).not.toContain("A listener would")
+    expect(theirs).not.toContain("Propose the look")
+    expect(theirs).toContain("No cast yet.")
+  })
+
+  it("board: a script without a plan says so, and the look cannot be proposed from one", () => {
+    const html = render(<ScriptReader script={script({})} />)
+    expect(html).toContain("No plan")
+    expect(html).toContain("written from the request alone")
+    expect(html).toContain("Not reviewed")
+    expect(html).toContain("no plan to propose from")
+    expect(html).toContain("Add to the cast")
+  })
+
+  it("board: a failed review says the script needs work", () => {
+    const html = render(<ScriptReader script={script({ review: { ...review, verdict: "fail" } })} />)
+    expect(html).toContain("Needs work")
+    expect(html).toContain("A listener would lose this story.")
+  })
+
+  it("characters: before the look is proposed, its owner is offered the proposal", () => {
+    const html = render(<ScriptReader script={script({ brief })} drawing />)
+    expect(html).toContain("Not yet")
+    expect(html).toContain("Propose the look")
+    expect(html).not.toContain("Approve the look")
+  })
+
+  it("characters: an open look shows its style, its cast, and the way to edit, approve or propose again", () => {
+    const html = render(<ScriptReader script={script({ brief, look: look({}) })} drawing />)
+    expect(html).toContain("Open")
+    expect(html).toContain("Gouache on rough paper")
+    expect(html).toContain("Ochre, rust, deep indigo")
+    expect(html).toContain("Wide (16:9)")
+    expect(html).toContain("Approve the look")
+    expect(html).toContain("Propose again")
+    expect(html).toContain("The fox")
+    expect(html).toContain("A notch in the left ear")
+    expect(html).toContain("Character")
+    expect(html).toContain("Place")
+    expect(html).toContain("Add to the cast")
+    // Nothing is drawn before approval.
+    expect(html).not.toContain("Draw the sheet")
+    expect(html).toContain("Remove The fox")
+  })
+
+  it("characters: an approved look lets each sheet be drawn, and shows them where they are", () => {
+    const sheet = {
+      id: "asset-1",
+      kind: "image" as const,
+      mime: "image/png",
+      bytes: 64,
+      width: 1920,
+      height: 1080,
+      durationMs: null,
+      filename: "fox.png",
+      url: "https://bucket.example/fox.png",
+      altText: null,
+    }
+    const approvedLook = look({
+      approvedAt: "2026-12-15T10:00:00.000Z",
+      drawn: true,
+      characters: [
+        member({ sheetStatus: "drawn", sheet, earlierSheets: [{ ...sheet, id: "asset-0", url: "https://bucket.example/fox-0.png" }] }),
+        member({ id: "ch-2", name: "The henhouse", role: "place", sheetStatus: "drawing" }),
+        member({
+          id: "ch-3",
+          name: "The bowl",
+          role: "prop",
+          sheetStatus: "failed",
+          errorMessage: "The picture model answered without a picture.",
+        }),
+      ],
+    })
+    const html = render(<ScriptReader script={script({ brief, look: approvedLook })} drawing />)
+    expect(html).toContain("Approved")
+    expect(html).not.toContain("Approve the look")
+    expect(html).not.toContain("Reopen")
+    expect(html).toContain('src="https://bucket.example/fox.png"')
+    expect(html).toContain("Design sheet of The fox")
+    expect(html).toContain("One earlier sheet")
+    expect(html).toContain("Draw again")
+    expect(html).toContain("Being drawn")
+    expect(html).toContain("Not drawn")
+    expect(html).toContain("The picture model answered without a picture.")
+    expect(html).toContain("Draw the sheet")
+    // Every sheet drawn: the column says so.
+    const all = render(
+      <ScriptReader
+        script={script({
+          brief,
+          look: look({ approvedAt: "2026-12-15T10:00:00.000Z", drawn: true, characters: [member({ sheetStatus: "drawn", sheet })] }),
+        })}
+        drawing
+      />,
+    )
+    expect(all).toContain("Drawn")
+    // Nothing drawn yet: the look can be opened again.
+    const fresh = render(<ScriptReader script={script({ brief, look: look({ approvedAt: "2026-12-15T10:00:00.000Z" }) })} drawing />)
+    expect(fresh).toContain("Reopen")
+  })
+
+  it("characters: where this deployment cannot draw, the sheets are not offered and the page says so", () => {
+    const html = render(<ScriptReader script={script({ brief, look: look({ approvedAt: "2026-12-15T10:00:00.000Z" }) })} />)
+    expect(html).toContain("Pictures cannot be drawn on this deployment")
+    expect(html).not.toContain("Draw the sheet")
+    expect(html).toContain("Edit")
+  })
+
+  it("characters: another creator sees the cast and the sheets, and none of the buttons", () => {
+    const html = render(
+      <ScriptReader
+        script={script({ brief, mine: false, shared: true, look: look({ approvedAt: "2026-12-15T10:00:00.000Z" }) })}
+        drawing
+      />,
+    )
+    expect(html).toContain("The fox")
+    expect(html).toContain("Gouache on rough paper")
+    expect(html).not.toContain("Draw the sheet")
+    expect(html).not.toContain("Remove The fox")
+    expect(html).not.toContain("Add to the cast")
+    expect(html).not.toContain("Reopen")
   })
 
   it("list: a creator's own scripts say where each stands", () => {

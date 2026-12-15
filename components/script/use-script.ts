@@ -13,10 +13,14 @@ async function fetchScript(id: string, signal: AbortSignal): Promise<ScriptRespo
   return response.json()
 }
 
+/** Whether something is going on that the page should keep asking after: the run, or a sheet being drawn. */
+const busy = (script: ScriptView) =>
+  script.status === "generating" || script.look.characters.some((member) => member.sheetStatus === "drawing")
+
 /* A script as the server rendered it, kept current while it is being
-   written: a run goes on without any page (app/api/scripts/generate), so
-   a page opened on a script that is not finished asks after it every few
-   seconds until it is, then stops.
+   written or drawn: a run goes on without any page (app/api/scripts/
+   generate, and each sheet's drawing), so a page opened on a script that
+   is not finished asks after it every few seconds until it is, then stops.
 
    The answer replaces the page's own copy only where it is news: it shows
    the run has ended, or it is newer. Otherwise the page wins, so an edit
@@ -26,16 +30,21 @@ export function useScript(initial: ScriptView): ScriptView {
   const query = useQuery({
     queryKey: ["script", initial.id],
     queryFn: ({ signal }) => fetchScript(initial.id, signal),
-    enabled: initial.status === "generating",
+    enabled: busy(initial),
     refetchInterval: (current) => {
       const script = current.state.data?.script
-      return !script || script.status === "generating" ? POLL_MS : false
+      return !script || busy(script) ? POLL_MS : false
     },
   })
   const live = query.data?.script
   if (!live) return initial
   const ended = initial.status === "generating" && live.status !== "generating"
-  return ended || live.updatedAt > initial.updatedAt ? live : initial
+  // A sheet is drawn, or failed, without the script's own row changing.
+  const drawn = initial.look.characters.some((member) => {
+    const now = live.look.characters.find((other) => other.id === member.id)
+    return member.sheetStatus === "drawing" && now && now.sheetStatus !== "drawing"
+  })
+  return ended || drawn || live.updatedAt > initial.updatedAt ? live : initial
 }
 
 /* A script the Write page has just asked for, read once its run has ended

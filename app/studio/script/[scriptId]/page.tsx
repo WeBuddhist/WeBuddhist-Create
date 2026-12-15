@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ScriptReader } from "@/components/script/script-reader"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { isImageConfigured } from "@/lib/script/model"
 import { getScript } from "@/lib/scripts"
 
 export const metadata: Metadata = { title: "Script" }
@@ -31,7 +32,7 @@ async function Script({ params }: Pick<PageProps<"/studio/script/[scriptId]">, "
 
   const script = await getScript(db(), user.id, scriptId)
   if (!script) notFound()
-  return <ScriptReader script={script} />
+  return <ScriptReader script={script} drawing={isImageConfigured()} />
 }
 
 function ScriptSkeleton() {
@@ -39,7 +40,8 @@ function ScriptSkeleton() {
     <div role="status" className="flex flex-col gap-6">
       <span className="sr-only">Loading the script</span>
       <Skeleton className="h-8 w-72 max-w-full" />
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)_22rem]">
+        <Skeleton className="h-48 w-full" />
         <Skeleton className="h-96 w-full" />
         <Skeleton className="h-48 w-full" />
       </div>
