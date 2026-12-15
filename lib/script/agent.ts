@@ -284,13 +284,20 @@ const counted = (numbers: Record<string, number>) =>
   Object.fromEntries(Object.entries(numbers).filter(([, value]) => Number.isFinite(value)))
 
 /** Why a run failed, in words for the creator. What actually happened goes to the log. */
-export function explain(error: unknown): string {
+export function explain(error: unknown, { ownKey = false } = {}): string {
   if (error instanceof RunError || error instanceof ModelNotConfigured) return error.message
   console.error("script: the run failed", error)
   if (APICallError.isInstance(error)) {
-    if (error.statusCode === 429 || error.statusCode === 529) return "The AI service is busy just now. Try again in a minute."
-    if (error.statusCode === 401 || error.statusCode === 403)
-      return "The AI service refused the studio's key. This needs fixing on our side."
+    if (error.statusCode === 429 || error.statusCode === 529) {
+      return ownKey
+        ? "The AI service is busy, or your key has reached its limit. Try again in a minute."
+        : "The AI service is busy just now. Try again in a minute."
+    }
+    if (error.statusCode === 401 || error.statusCode === 403) {
+      return ownKey
+        ? "The AI service refused your key. Check it under the model menu, or choose another model."
+        : "The AI service refused the studio's key. This needs fixing on our side."
+    }
     return "The AI service did not answer. Try again in a minute."
   }
   if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
