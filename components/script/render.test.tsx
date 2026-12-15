@@ -10,8 +10,9 @@ import { ScriptReader } from "@/components/script/script-reader"
 import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
 import type { Search, Turn } from "@/components/script/use-generate"
+import type { FrameView } from "@/lib/frames"
 import type { CharacterView, LookView, ScriptCard, ScriptView } from "@/lib/scripts"
-import type { Brief, Review, ScriptSource } from "@/lib/script/rules"
+import { scenes as scenesOf, type Brief, type Review, type ScriptSource } from "@/lib/script/rules"
 
 /* A smoke test: each of the Script tool's screens renders to HTML from
    plausible data without throwing, and says what it should. It does not
@@ -30,6 +31,7 @@ vi.mock("@/app/studio/script/actions", () => ({
   addCharacterAction: vi.fn(),
   saveCharacterAction: vi.fn(),
   removeCharacterAction: vi.fn(),
+  removeFrameAction: vi.fn(),
 }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -82,6 +84,7 @@ const script = (over: Partial<ScriptView>): ScriptView => ({
   revisedFromId: null,
   revisedIntoIds: [],
   look: { style: null, palette: null, format: "16:9", approvedAt: null, drawn: false, characters: [] },
+  frames: [],
   tags: ["patience", "anger"],
   shared: false,
   authorName: "Tenzin",
@@ -125,6 +128,30 @@ const look = (over: Partial<LookView>): LookView => ({
   approvedAt: null,
   drawn: false,
   characters: [member({}), member({ id: "ch-2", name: "The henhouse", role: "place", description: "A low wooden hut.", features: "" })],
+  ...over,
+})
+
+const frame = (over: Partial<FrameView>): FrameView => ({
+  id: "fr-1",
+  sceneIndex: 1,
+  cue: "a monk sweeping a stone courtyard at dawn",
+  prompt: "Wide shot: a monk, left of frame, sweeping a stone courtyard at dawn.",
+  status: "drawn",
+  errorMessage: null,
+  picture: {
+    id: "asset-f1",
+    kind: "image",
+    mime: "image/png",
+    bytes: 64,
+    width: 1920,
+    height: 1080,
+    durationMs: null,
+    filename: "scene-1.png",
+    url: "https://bucket.example/scene-1.png",
+    altText: null,
+  },
+  stale: false,
+  createdAt: "2026-12-15T10:00:00.000Z",
   ...over,
 })
 
@@ -649,7 +676,7 @@ describe("the Script tool's screens render", () => {
     const html = render(<ScriptReader script={script({ brief })} drawing />)
     expect(html).toContain("Not yet")
     expect(html).toContain("Propose the look")
-    expect(html).not.toContain("Approve the look")
+    expect(html).not.toContain("Approve the look</button>")
   })
 
   it("characters: an open look shows its style, its cast, and the way to edit, approve or propose again", () => {
@@ -668,6 +695,88 @@ describe("the Script tool's screens render", () => {
     // Nothing is drawn before approval.
     expect(html).not.toContain("Draw the sheet")
     expect(html).toContain("Remove The fox")
+  })
+
+  it("storyboard: nothing can be drawn before the look is approved, and the column says so", () => {
+    const html = render(<ScriptReader script={script({ brief, look: look({}) })} drawing />)
+    expect(html).toContain("Storyboard")
+    expect(html).toContain("Approve the look first")
+    expect(html).not.toContain("Draw all scenes")
+    expect(html).not.toContain("Copy the storyboard")
+  })
+
+  it("storyboard: an approved look lets every scene be drawn, one or all", () => {
+    const approvedLook = look({ approvedAt: "2026-12-15T10:00:00.000Z" })
+    const html = render(<ScriptReader script={script({ brief, look: approvedLook })} drawing />)
+    expect(html).toContain("Draw all scenes")
+    expect(html).toContain("Draw the frame")
+    expect(html).toContain("Scene 1")
+    expect(html).toContain("Visual direction")
+    expect(html).not.toContain("Copy the storyboard")
+    // A deployment without a picture model says so instead.
+    const without = render(<ScriptReader script={script({ brief, look: approvedLook })} />)
+    expect(without).not.toContain("Draw all scenes")
+    expect(without).toContain("Pictures cannot be drawn on this deployment")
+  })
+
+  it("storyboard: the frames are shown where they are, stale ones and gone ones marked, and the table can be copied", () => {
+    const frames = [
+      frame({}),
+      frame({
+        id: "fr-2",
+        sceneIndex: 2,
+        cue: "an earlier direction",
+        stale: true,
+        picture: { ...frame({}).picture!, id: "asset-f2", url: "https://bucket.example/scene-2.png" },
+      }),
+      frame({ id: "fr-3", sceneIndex: 3, status: "drawing", prompt: null, picture: null }),
+      frame({ id: "fr-4", sceneIndex: 4, status: "failed", errorMessage: "The picture model answered without a picture.", picture: null }),
+      frame({
+        id: "fr-9",
+        sceneIndex: 9,
+        stale: true,
+        picture: { ...frame({}).picture!, id: "asset-f9", url: "https://bucket.example/scene-9.png" },
+      }),
+      // An earlier frame of scene 1, under the current one.
+      frame({
+        id: "fr-0",
+        createdAt: "2026-12-15T09:00:00.000Z",
+        picture: { ...frame({}).picture!, id: "asset-f0", url: "https://bucket.example/scene-0.png" },
+      }),
+    ]
+    const approvedLook = look({ approvedAt: "2026-12-15T10:00:00.000Z", drawn: true })
+    const html = render(<ScriptReader script={script({ brief, look: approvedLook, frames })} drawing />)
+    expect(html).toContain("Drawing")
+    expect(html).toContain('src="https://bucket.example/scene-1.png"')
+    expect(html).toContain("Frame of scene 1")
+    expect(html).toContain("One earlier frame")
+    expect(html).toContain("The prompt it was drawn from")
+    expect(html).toContain("Drawn for an earlier visual direction")
+    expect(html).toContain("an earlier direction")
+    expect(html).toContain("Redraw")
+    expect(html).toContain("Being drawn")
+    expect(html).toContain("Not drawn")
+    expect(html).toContain("The picture model answered without a picture.")
+    expect(html).toContain("Frames of scenes no longer in the script")
+    expect(html).toContain("Remove the frame of scene 9")
+    expect(html).toContain("Copy the storyboard")
+    // Scenes 2 (stale) and 4 (failed) want a frame; 3 is being drawn.
+    expect(html).toContain("Draw the 2 missing scenes")
+
+    // Someone else's shared script: the pictures, and nothing to press.
+    const theirs = render(<ScriptReader script={script({ brief, look: approvedLook, frames, mine: false, shared: true })} />)
+    expect(theirs).toContain('src="https://bucket.example/scene-1.png"')
+    expect(theirs).not.toContain("Draw the frame")
+    expect(theirs).not.toContain("Remove the frame")
+    expect(theirs).not.toContain("Draw the 2 missing")
+  })
+
+  it("storyboard: with a frame for every scene, the column reads drawn", () => {
+    const n = scenesOf(script({}).body).length
+    const frames = Array.from({ length: n }, (_, index) => frame({ id: `fr-${index + 1}`, sceneIndex: index + 1 }))
+    const html = render(<ScriptReader script={script({ look: look({ approvedAt: "2026-12-15T10:00:00.000Z" }), frames })} drawing />)
+    expect(html).toContain(">Drawn<")
+    expect(html).not.toContain("missing scene")
   })
 
   it("characters: an approved look lets each sheet be drawn, and shows them where they are", () => {

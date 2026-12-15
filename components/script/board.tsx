@@ -10,15 +10,17 @@ import { ReviewCard } from "@/components/script/review-card"
 import { Scenes } from "@/components/script/scenes"
 import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
+import { storyboardState, StoryboardColumn } from "@/components/script/storyboard-column"
 import type { ScriptView } from "@/lib/scripts"
 
 /* A finished story as a board: its stages side by side, left to right,
    the way they were made. Story (the plan), Script (the words, as a
-   script or as scenes, with the review and the sources under them) and
-   Characters (the look and the cast, with their sheets). Each column
+   script or as scenes, with the review and the sources under them),
+   Characters (the look and the cast, with their sheets) and Storyboard
+   (a frame per scene, drawn in the look with the sheets). Each column
    says where it stands. On a narrow screen the columns stack in the
-   same order. It is a grid, not a canvas: the stages are fixed, and
-   what varies is what is in them. */
+   same order; on a middling one they are two by two. It is a grid, not
+   a canvas: the stages are fixed, and what varies is what is in them. */
 
 type Props = {
   script: ScriptView
@@ -46,7 +48,7 @@ export function Board({ script, drawing, onError }: Props) {
         : { label: "Needs work", variant: "destructive" as const }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)_22rem] xl:grid-cols-[20rem_minmax(0,1fr)_26rem]">
+    <div className="grid items-start gap-8 lg:grid-cols-2 2xl:grid-cols-[18rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
       <Column title="Story" state={script.brief ? { label: "Planned", variant: "secondary" } : { label: "No plan", variant: "outline" }}>
         {script.brief ? (
           <BriefSummary brief={script.brief} />
@@ -90,6 +92,10 @@ export function Board({ script, drawing, onError }: Props) {
 
       <Column title="Characters" state={castState}>
         <LookColumn script={script} drawing={drawing} onError={onError} />
+      </Column>
+
+      <Column title="Storyboard" state={storyboardState(script)}>
+        <StoryboardColumn script={script} drawing={drawing} onError={onError} />
       </Column>
     </div>
   )

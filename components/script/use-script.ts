@@ -13,9 +13,11 @@ async function fetchScript(id: string, signal: AbortSignal): Promise<ScriptRespo
   return response.json()
 }
 
-/** Whether something is going on that the page should keep asking after: the run, or a sheet being drawn. */
+/** Whether something is going on that the page should keep asking after: the run, or a sheet or a frame being drawn. */
 const busy = (script: ScriptView) =>
-  script.status === "generating" || script.look.characters.some((member) => member.sheetStatus === "drawing")
+  script.status === "generating" ||
+  script.look.characters.some((member) => member.sheetStatus === "drawing") ||
+  script.frames.some((frame) => frame.status === "drawing")
 
 /* A script as the server rendered it, kept current while it is being
    written or drawn: a run goes on without any page (app/api/scripts/
@@ -39,11 +41,16 @@ export function useScript(initial: ScriptView): ScriptView {
   const live = query.data?.script
   if (!live) return initial
   const ended = initial.status === "generating" && live.status !== "generating"
-  // A sheet is drawn, or failed, without the script's own row changing.
-  const drawn = initial.look.characters.some((member) => {
-    const now = live.look.characters.find((other) => other.id === member.id)
-    return member.sheetStatus === "drawing" && now && now.sheetStatus !== "drawing"
-  })
+  // A sheet or a frame is drawn, or failed, without the script's own row changing.
+  const drawn =
+    initial.look.characters.some((member) => {
+      const now = live.look.characters.find((other) => other.id === member.id)
+      return member.sheetStatus === "drawing" && now && now.sheetStatus !== "drawing"
+    }) ||
+    initial.frames.some((frame) => {
+      const now = live.frames.find((other) => other.id === frame.id)
+      return frame.status === "drawing" && now && now.status !== "drawing"
+    })
   return ended || drawn || live.updatedAt > initial.updatedAt ? live : initial
 }
 
