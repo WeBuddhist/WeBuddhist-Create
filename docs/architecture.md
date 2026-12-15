@@ -190,9 +190,12 @@ An AI agent plans the story, the creator reads and edits the plan, a
 second agent writes the script from it, and a third reads the script with
 fresh eyes and says what a listener would make of it. Any of them may
 search the WeBuddhist library so that what the story says of a text is
-real. Read this before changing anything under `lib/script/`,
-`lib/library/` or `lib/scripts.ts`. Why it is built this way, with what was
-measured on the library's API, is in [script-research.md](script-research.md).
+real. After the script, a fourth agent proposes how the story is to be
+drawn and who is in it, and a picture model draws a design sheet for
+each character once the creator has approved the look. Read this before
+changing anything under `lib/script/`, `lib/library/`, `lib/scripts.ts`
+or `lib/cast.ts`. Why it is built this way, with what was measured on the
+library's API, is in [script-research.md](script-research.md).
 
 ```
 browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
@@ -202,10 +205,15 @@ browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
    │                                     story.ts    plans: idea + length ──▶ brief          ┐ search_library
    │                                     script.ts   writes: brief + passages ──▶ script     ┘ (library-tool.ts)
    │                                     review.ts   reads the script alone ──▶ review         no tools
+   │                                     cast.ts     brief + script ──▶ style, palette, cast    no tools
+   │                                     draw.ts     look + one member ──▶ a design sheet       Google picture model
    │                                          │
    │                                   lib/library/search.ts ──▶ lib/library/client.ts ──▶ library API (GET only)
    │                                          │
-   └── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`  (brief, body, review, revised_from_id)
+   ├── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`  (brief, body, review, revised_from_id, style, palette, format, look_approved_at)
+   │        │                lib/cast.ts    ──▶ Postgres `script_characters` ──▶ `media_assets` (source 'generated') ──▶ the bucket
+   │        ├── POST /api/scripts/[id]/cast                         proposes the look
+   │        └── POST /api/scripts/[id]/characters/[id]/draw         draws one sheet, after the answer
 ```
 
 The Write page (`/studio/script`) is a chat: `components/script/script-chat.tsx`
@@ -311,6 +319,67 @@ Only the model's last step is the script, and its first line, `# Title`,
 is its title. A second, short call labels it: tags and language. If that
 call fails the script is kept, without tags.
 
+### The look and the cast
+
+A finished script's page is a **board** (`components/script/board.tsx`):
+three columns, left to right as the story was made. **Story** holds the
+plan; **Script** holds the words, as a script or as scenes, with the
+review and the sources under them; **Characters** holds the look and the
+cast. Each column's header says where it stands (planned, passed review
+or needs work, not yet, open, approved, drawn). On a narrow screen the
+columns stack in the same order. It is a grid, not a canvas: the stages
+are fixed, and what varies is what is in them.
+
+The look is how every picture of the story is made: a **style** (the
+medium and its texture, the line, the light, in words a picture model
+follows), a **palette**, and the **format** (`16:9`, `9:16` or `1:1`, the
+video's shape). The cast is every character, and every prop and place
+that recurs, each with a description a picture could be drawn from and
+the **features** that must stay the same in every picture, each placed
+("a mala on the left wrist"). Both are proposed at once by the cast agent
+(`lib/script/agents/cast.ts`, `castStory`): it reads the brief and the
+script, has no tools, and answers a typed object (`castSchema` in
+`lib/script/rules.ts`), writing in English whatever the script's language
+because picture models read English best. `POST /api/scripts/[id]/cast`
+runs it and replaces what the look held (`proposeCast` in `lib/cast.ts`).
+
+The creator edits the look and every member (server actions in
+`app/studio/script/actions.ts`), adds and removes members (twelve at
+most), then **approves the look**: `approveLook` in `lib/scripts.ts`
+stamps `look_approved_at`, which fixes the style and is what lets sheets
+be drawn, because a face fixed in words costs a sentence and the same
+face fixed after the pictures costs every picture again. Until a sheet
+is drawn the look can be reopened; once one is, it stays, and a new look
+is a new story.
+
+A **design sheet** is one picture of one member: a character three times
+(front, side, smiling), a place or an object from three sides, on a plain
+ground, drawn by the Google picture model (`IMAGE_MODEL`,
+`imageModel()` in `lib/script/model.ts`) from the prompt `sheetPrompt`
+builds in `lib/script/agents/draw.ts`: style and palette first, then the
+member's words as the creator left them, following the rules pictures are
+drawn by (what is there, not what is not; counts and placements; texture,
+not genre; one meaning a sentence). Every later picture of the story will
+be drawn with the sheets beside it, so the character stays the same.
+`POST /api/scripts/[id]/characters/[id]/draw` marks the member `drawing`
+(`startSheet`: the look must be approved, the member not already drawing,
+the creator under 60 pictures in 24 hours), answers, and draws after the
+answer with `after()`. `finishSheet` writes the bytes to the bucket and a
+`media_assets` row with `source = 'generated'` (`createGenerated` in
+`lib/media.ts`), and the member turns `drawn`; the sheet it had before
+joins `earlier_sheet_ids`, so nothing drawn is lost. `failSheet` records
+why there is no sheet. Each move is a compare-and-set on `drawing`, as a
+script's are, and a drawing that never reports back reads as failed after
+five minutes. The page polls `/api/scripts/<id>` while any member is
+drawing, as it does while the script is written: the script's view
+carries the look and the cast, with a signed link to each sheet
+(`LookView` in `lib/scripts.ts`).
+
+A member's sheets go with it when it is removed, and a story's with the
+story; the media clean-up spares any asset a member still names.
+Deleting a user takes all their `media_assets` rows from the bucket,
+sheets included.
+
 ### What is checked afterwards
 
 The model is not trusted to cite correctly. `lib/script/citations.ts`
@@ -337,19 +406,21 @@ directory; copies stay.
 
 - Only the files directly under `lib/script/agents/` and `lib/script/model.ts` import `ai` and `@ai-sdk/*`. The SDK changes often; its version is pinned exactly in `package.json`.
 - Only `lib/library/` calls the library, and only with GET.
-- Only `lib/scripts.ts` writes the `scripts` table, and every read and write there is scoped to the asking user.
+- Only `lib/scripts.ts` writes the `scripts` table, and only `lib/cast.ts` writes `script_characters`; every read and write in both is scoped to the asking user.
 - `lib/script/rules.ts` is the part the browser may import.
 
 ### Changing the model
 
 The model is `SCRIPT_MODEL`, `provider:model` (`anthropic`, `openai` or
 `google`), read by `lib/script/model.ts`; the default is in that file.
-Everything is written on the studio's keys. (For a day in December 2026
-creators could bring a key of their own; it was taken out because creators
-are not people who hold API keys, and migration 0007 drops its table.)
-Tests never call a model: they use the SDK's mock
-(the tests beside each agent in `lib/script/agents/`), and a stand-in
-library (`tests/fake-library.ts`).
+The picture model is `IMAGE_MODEL`, on Google only, with the same Google
+key. Everything is written and drawn on the studio's keys. (For a day in
+December 2026 creators could bring a key of their own; it was taken out
+because creators are not people who hold API keys, and migration 0007
+drops its table.) Tests never call a model: they use the SDK's mocks (the
+tests beside each agent in `lib/script/agents/`, a mock picture model for
+`draw.ts`), a stand-in library (`tests/fake-library.ts`) and a stand-in
+bucket (`tests/fake-s3.ts`).
 
 ## Under Next.js 16 with Cache Components
 
