@@ -7,6 +7,7 @@ import { z } from "zod"
 import { assertUser } from "@/lib/auth"
 import { addCharacter, CastError, removeCharacter, saveCharacter } from "@/lib/cast"
 import { db } from "@/lib/db"
+import { FrameError, removeFrame } from "@/lib/frames"
 import { FORMATS, MAX_CHARACTER_TEXT_LENGTH, MAX_PALETTE_LENGTH, MAX_STYLE_LENGTH } from "@/lib/script/rules"
 import {
   approveLook,
@@ -60,7 +61,8 @@ async function attempt(work: () => Promise<void>): Promise<ActionResult> {
     await work()
     return { ok: true }
   } catch (error) {
-    if (error instanceof ScriptError || error instanceof CastError) return { ok: false, message: error.message }
+    if (error instanceof ScriptError || error instanceof CastError || error instanceof FrameError)
+      return { ok: false, message: error.message }
     if (error instanceof z.ZodError) return { ok: false, message: "That request was not understood. Reload the page and try again." }
     throw error
   }
@@ -150,6 +152,16 @@ export async function saveCharacterAction(scriptId: string, characterId: string,
 export async function removeCharacterAction(scriptId: string, characterId: string): Promise<ActionResult> {
   const user = await assertUser()
   const result = await attempt(() => removeCharacter(db(), user.id, id.parse(scriptId), id.parse(characterId)))
+  if (result.ok) refresh()
+  return result
+}
+
+/* ---------- the storyboard ---------- */
+
+/** Takes a frame out of the storyboard, picture and all. */
+export async function removeFrameAction(scriptId: string, frameId: string): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => removeFrame(db(), user.id, id.parse(scriptId), id.parse(frameId)))
   if (result.ok) refresh()
   return result
 }
