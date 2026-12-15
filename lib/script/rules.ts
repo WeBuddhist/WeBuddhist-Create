@@ -1,6 +1,9 @@
+import { z } from "zod"
+
 /* What a script is, in the parts the browser and the server both need:
-   the lengths a creator can ask for, how a citation is written into the
-   text, and what a tag may be. Safe to import in the browser. */
+   the lengths a creator can ask for, the shape of a story's brief and of
+   its review, how a citation is written into the text, and what a tag may
+   be. Safe to import in the browser. */
 
 /** The lengths on the slider, in seconds of speaking. */
 export const DURATIONS = [30, 60, 120, 180, 300, 480, 600, 900] as const
@@ -28,6 +31,76 @@ export const MAX_BODY_LENGTH = 40_000
 export const MAX_RUNS_PER_DAY = 30
 /** A run that has not finished after this long was cut off (a deploy, a crash) and counts as failed. */
 export const RUN_TIMEOUT_MS = 10 * 60_000
+
+/* A story is planned before it is written. The brief is the plan: what the
+   story means in one sentence, who it is about and what they want, where
+   it happens, the six beats every story of ours has (the structure the
+   team's coach teaches), and the teaching behind it. The story agent
+   writes it, the creator edits it, and the script is written from it. */
+export const BEATS = [
+  { key: "hook", label: "Hook", hint: "The first thing seen or heard, which makes the listener stay." },
+  { key: "conflict", label: "Conflict", hint: "What goes wrong for the character, or what they want and cannot have." },
+  { key: "journey", label: "Journey", hint: "What they try, and what it costs them." },
+  { key: "turningPoint", label: "Turning point", hint: "The moment something is seen differently." },
+  { key: "transformation", label: "Transformation", hint: "How the character has changed, shown in what they do." },
+  { key: "lesson", label: "Lesson", hint: "What the listener carries away, said once and lightly." },
+] as const
+export type BeatKey = (typeof BEATS)[number]["key"]
+
+const line = (most: number) => z.string().trim().min(1).max(most)
+export const briefSchema = z.object({
+  /** What the story means, in one sentence. */
+  meaning: line(300),
+  /** The main character, and what they want. */
+  character: line(600),
+  /** Where and when it happens. */
+  setting: line(600),
+  /** The six beats, each a short paragraph. */
+  beats: z.object({
+    hook: line(1_000),
+    conflict: line(1_000),
+    journey: line(1_000),
+    turningPoint: line(1_000),
+    transformation: line(1_000),
+    lesson: line(1_000),
+  }),
+  /** The teaching behind the story, and where it comes from. */
+  teaching: line(1_000),
+})
+export type Brief = z.infer<typeof briefSchema>
+
+/* What the Write page sends to start a stage (app/api/scripts/generate):
+   `brief` plans a story from a request; `script` writes the script of a
+   planned story, from the brief as the creator edited it; `revise` writes
+   a finished script again, with the creator's notes beside its review. */
+export const generateInput = z.discriminatedUnion("stage", [
+  z.object({ stage: z.literal("brief"), prompt: z.string(), durationSeconds: z.number() }),
+  z.object({ stage: z.literal("script"), id: z.uuid(), brief: briefSchema }),
+  z.object({ stage: z.literal("revise"), id: z.uuid(), notes: z.string() }),
+])
+export type GenerateInput = z.infer<typeof generateInput>
+export type Stage = GenerateInput["stage"]
+
+/* A finished script is read once by a reviewer that has seen nothing but
+   the script: not the request, not the brief, not the conversation. What
+   it says it understood is the first test (a story that is not understood
+   from its words alone is not working), and each note names a scene, a
+   problem and a fix; a note it is unsure of says so. */
+export type ReviewNote = {
+  /** The scene the note is about, counted from 1, or null for the whole script. */
+  scene: number | null
+  problem: string
+  fix: string
+  /** False where the reviewer is not sure it is a problem. */
+  sure: boolean
+}
+export type Review = {
+  /** The story as the reviewer understood it from the script alone. */
+  understood: string
+  /** "pass": a listener would follow it and nothing in it contradicts itself. */
+  verdict: "pass" | "fail"
+  notes: ReviewNote[]
+}
 
 /* A passage of the library that a script draws on, as it was when the
    script was written. The script keeps its own copy, so it reads the same
