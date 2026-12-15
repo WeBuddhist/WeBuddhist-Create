@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
+import type { ModelChoice } from "@/lib/script/providers"
 
 /* The Write page's thread, as the page sees it: each turn is one request
    to /api/scripts/generate and the lines that come back (GenerateLine),
@@ -42,6 +43,9 @@ export type Turn = {
   key: string
   prompt: string
   durationSeconds: number
+  /** Which model was asked to write it, and what that model is called. */
+  model: ModelChoice
+  modelName: string
   phase: "starting" | "searching" | "writing" | "done" | "lost" | "failed"
   /** The script's id, once the server has said it. */
   id: string | null
@@ -115,9 +119,10 @@ export function useGenerate() {
   // Leaving the page stops the listening, not the writing.
   useEffect(() => () => leaving.current?.abort(), [])
 
-  const start = useCallback(async (input: { prompt: string; durationSeconds: number }) => {
+  const start = useCallback(async (input: { prompt: string; durationSeconds: number; model: ModelChoice; modelName: string }) => {
     const abort = new AbortController()
     leaving.current = abort
+    const request = { prompt: input.prompt, durationSeconds: input.durationSeconds, model: input.model }
     let turn: Turn = { key: `turn-${++asked.current}`, ...input, phase: "starting", id: null, text: "", searches: [], message: null }
     setTurns((before) => [...before, turn])
     const show = (next: Turn) => {
@@ -131,7 +136,8 @@ export function useGenerate() {
       const response = await fetch("/api/scripts/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
+        // The model's name is for this page; the route knows it from the choice.
+        body: JSON.stringify(request),
         signal: abort.signal,
       })
       if (!response.ok || !response.body) {

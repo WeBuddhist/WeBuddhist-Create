@@ -7,15 +7,18 @@ import { ScriptChat } from "@/components/script/script-chat"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { isLibraryConfigured } from "@/lib/library/search"
-import { isModelConfigured } from "@/lib/script/model"
+import { chosenModel, listModelKeys } from "@/lib/model-keys"
+import { isModelConfigured, studioModelName } from "@/lib/script/model"
+import { modelName, PROVIDER_IDS, type ModelOption } from "@/lib/script/providers"
 import { getScript } from "@/lib/scripts"
 
 export const metadata: Metadata = { title: "New script" }
 
 /* The Script tool's front page: a conversation in which each message asks
    for a script, written while you watch (components/script/script-chat.tsx).
-   Who is asking, and whether this deployment can write, come with the
-   request, so the conversation streams in behind the frame.
+   Who is asking, whether this deployment can write, and what the creator
+   writes with (the studio's model, or a service they brought a key for)
+   come with the request, so the conversation streams in behind the frame.
 
    The page is as wide as the studio's header (components/studio/studio-shell.tsx),
    so the thread starts under the logo and ends under the last button.
@@ -45,16 +48,36 @@ export default function NewScriptPage({ searchParams }: PageProps<"/studio/scrip
 async function NewScript({ searchParams }: Pick<PageProps<"/studio/script">, "searchParams">) {
   const { again } = await searchParams
   const user = await requireUser("/studio/script")
-  const before = z.uuid().safeParse(again).success ? await getScript(db(), user.id, again as string) : null
+  const [before, keys, choice] = await Promise.all([
+    z.uuid().safeParse(again).success ? getScript(db(), user.id, again as string) : null,
+    listModelKeys(db(), user.id),
+    chosenModel(db(), user.id),
+  ])
+  const options: ModelOption[] = PROVIDER_IDS.map((provider) => ({
+    provider,
+    keyHint: keys.find((key) => key.provider === provider)?.hint ?? null,
+  }))
   return (
     <ScriptChat
       key={crypto.randomUUID()}
       modelReady={isModelConfigured()}
+      studioModel={studioName()}
+      options={options}
+      initialChoice={choice}
       libraryReady={isLibraryConfigured()}
       initialPrompt={before?.prompt ?? ""}
       initialDuration={before?.mine ? before.durationSeconds : undefined}
     />
   )
+}
+
+/** What the studio's model is called on the page. A setting that cannot be read leaves the page saying no model is set up, so a name is still given. */
+function studioName() {
+  try {
+    return modelName(studioModelName())
+  } catch {
+    return "The studio's model"
+  }
 }
 
 function ChatSkeleton() {

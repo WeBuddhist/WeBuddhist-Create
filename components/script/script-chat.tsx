@@ -40,12 +40,16 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace"
+import { KeysDialog } from "@/components/script/keys-dialog"
+import { chosenName, ModelMenu } from "@/components/script/model-menu"
 import { PromptInput } from "@/components/script/prompt-input"
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
 import { isOver, isRunning, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
+import { chooseModelAction } from "@/app/studio/script/actions"
 import type { Cost } from "@/lib/library/search"
 import type { ScriptView } from "@/lib/scripts"
+import { defaultModel, ownChoice, providerOf, type ModelChoice, type ModelOption } from "@/lib/script/providers"
 import {
   citedKeys,
   countWords,
@@ -60,8 +64,14 @@ import {
 import { cn } from "@/lib/utils"
 
 type Props = {
-  /** False where the deployment has no model to write with. */
+  /** False where the deployment has no model of its own to write with. A creator's own key still writes. */
   modelReady: boolean
+  /** What the studio's own model is called. */
+  studioModel: string
+  /** Every service a creator can bring a key for, with the end of their key where they have one. */
+  options: ModelOption[]
+  /** The model the creator last wrote with. */
+  initialChoice: ModelChoice
   /** False where the deployment cannot search the WeBuddhist library: scripts are then written without passages. */
   libraryReady: boolean
   /** A request to begin with: "try again" on a script that failed brings its own. */
@@ -71,10 +81,10 @@ type Props = {
 
 /* Requests to start from: the short one is the button, the long one is what it puts in the box. */
 const suggestions = [
-  { label: "Patience when someone is rude", prompt: "A reflection on patience, for the moment someone is rude to you" },
+  { label: "Patience for children", prompt: "A story about patience, for a child whose friend was unkind to them" },
   { label: "What the Buddha said about anger", prompt: "What the Buddha taught about anger, and one thing to try the next time it rises" },
   { label: "Loving-kindness for beginners", prompt: "An introduction to loving-kindness meditation for someone who has never tried it" },
-  { label: "Impermanence and the seasons", prompt: "Impermanence, told through the changing of the seasons" },
+  { label: "Impermanence and the seasons", prompt: "Impermanence, told as a story through the changing of the seasons" },
 ]
 
 const HELP = "script-prompt-help"
@@ -101,15 +111,39 @@ const count = (number: number, one: string) => `${number.toLocaleString("en")} $
    "make it shorter".
 
    The thread is the page's memory only: the scripts themselves are saved
-   as they are written and are in My scripts whatever happens to this tab. */
-export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initialDuration }: Props) {
+   as they are written and are in My scripts whatever happens to this tab.
+   For the same reason the page keeps for itself what the model menu and
+   the keys change, rather than asking the server for the page again. */
+export function ScriptChat({
+  modelReady,
+  studioModel,
+  options: initialOptions,
+  initialChoice,
+  libraryReady,
+  initialPrompt = "",
+  initialDuration,
+}: Props) {
   const [prompt, setPrompt] = useState(initialPrompt)
   const [duration, setDuration] = useState(initialDuration && isDuration(initialDuration) ? initialDuration : DEFAULT_DURATION)
+  const [choice, setChoice] = useState<ModelChoice>(initialChoice)
+  const [options, setOptions] = useState(initialOptions)
+  const [keysOpen, setKeysOpen] = useState(false)
   const { turns, start } = useGenerate()
   const box = useRef<HTMLTextAreaElement>(null)
 
   const empty = turns.length === 0
   const busy = turns.some(isRunning)
+  const ownKeys = options.some((option) => option.keyHint !== null)
+  // The studio's model is missing here and no key of the creator's stands in for it.
+  const unavailable = !modelReady && providerOf(choice) === null
+
+  /** Makes `next` the model, here and for the next visit. The server's memory of it is a convenience, so a miss is only mentioned. */
+  const choose = (next: ModelChoice) => {
+    setChoice(next)
+    void chooseModelAction(next).then((result) => {
+      if (!result.ok) toast.add({ type: "error", title: "The choice was not remembered", description: result.message })
+    })
+  }
 
   /** Puts a request in the box, for the creator to change or send. */
   const offer = (request: string, seconds?: number) => {
@@ -122,10 +156,11 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
     <div className={cn("flex min-h-0 flex-1 flex-col gap-4", empty && "justify-center")}>
       {empty ? (
         <div className="flex flex-col gap-2 text-center">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">What should the script be about?</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">What story would you like to tell?</h1>
           <p className="mx-auto max-w-prose text-sm text-pretty text-muted-foreground">
-            Say the topic, and anything else that matters: who it is for, the tradition, the tone. The script is written for speaking, at
-            the length you choose, and where it draws on a text in the WeBuddhist library the passage is kept beside it.
+            Say what it is about, and anything else that matters: who it is for, the tradition, the tone, the characters. The story is
+            written as a script, scene by scene, at the length you choose, and where it draws on a text in the WeBuddhist library the
+            passage is kept beside it.
           </p>
         </div>
       ) : (
@@ -136,11 +171,14 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
       )}
 
       <div className="flex shrink-0 flex-col gap-2">
-        {!modelReady ? (
+        {!modelReady && !ownKeys ? (
           <Alert>
             <WarningCircleIcon />
             <AlertTitle>Scripts cannot be written here yet</AlertTitle>
-            <AlertDescription>This deployment has no AI model set up. Nothing is wrong with your account.</AlertDescription>
+            <AlertDescription>
+              This deployment has no AI model set up. Nothing is wrong with your account. A key of your own, from the model menu under the
+              box, still writes.
+            </AlertDescription>
           </Alert>
         ) : !libraryReady ? (
           <Alert>
@@ -155,27 +193,56 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
           duration={duration}
           onDuration={setDuration}
           onSend={() => {
-            void start({ prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration })
+            void start({
+              prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH),
+              durationSeconds: duration,
+              model: choice,
+              modelName: chosenName(choice, studioModel),
+            })
             setPrompt("")
           }}
           busy={busy}
-          unavailable={!modelReady}
-          placeholder={empty ? "A reflection on patience, for the moment someone is rude to you" : "Ask for another script"}
+          unavailable={unavailable}
+          placeholder={empty ? "A story about patience, for a child whose friend was unkind to them" : "Ask for another story"}
           describedBy={HELP}
           textareaRef={box}
+          modelMenu={
+            <ModelMenu
+              choice={choice}
+              onChoice={choose}
+              studioModel={studioModel}
+              studioReady={modelReady}
+              options={options}
+              onKeys={() => setKeysOpen(true)}
+            />
+          }
+        />
+        <KeysDialog
+          open={keysOpen}
+          onOpenChange={setKeysOpen}
+          options={options}
+          onSaved={(provider, hint) => {
+            // A key just checked writes from here on, with its service's first model, as the server also remembers it (saveModelKey).
+            setOptions((before) => before.map((option) => (option.provider === provider ? { ...option, keyHint: hint } : option)))
+            setChoice(ownChoice(provider, defaultModel(provider).id))
+          }}
+          onRemoved={(provider) => {
+            setOptions((before) => before.map((option) => (option.provider === provider ? { ...option, keyHint: null } : option)))
+            if (providerOf(choice) === provider) setChoice("studio")
+          }}
         />
         <p id={HELP} className="text-xs text-pretty text-muted-foreground">
           {empty
-            ? "Enter sends, Shift+Enter starts a new line. Write in the language you want the script in."
-            : "Each message asks for a new script. To change one that is written, open it and edit it there."}
+            ? "Enter sends, Shift+Enter starts a new line. Write in the language you want the story in."
+            : "Each message asks for a new story. To change one that is written, open it and edit it there."}
         </p>
       </div>
 
       {empty ? (
-        <ul aria-label="Requests to start from" className="flex flex-wrap justify-center gap-2">
+        <ul aria-label="Stories to start from" className="flex flex-wrap justify-center gap-2">
           {suggestions.map((suggestion) => (
             <li key={suggestion.label}>
-              <Button variant="outline" size="sm" disabled={!modelReady} onClick={() => offer(suggestion.prompt)}>
+              <Button variant="outline" size="sm" disabled={unavailable} onClick={() => offer(suggestion.prompt)}>
                 {suggestion.label}
               </Button>
             </li>
@@ -212,7 +279,7 @@ export function ScriptThread({ turns, onAgain }: { turns: Turn[]; onAgain: (turn
   )
 }
 
-/** The creator's side of a turn: what was asked for, and at what length. */
+/** The creator's side of a turn: what was asked for, at what length, and of which model. */
 function Asked({ turn }: { turn: Turn }) {
   return (
     <Message align="end">
@@ -221,7 +288,7 @@ function Asked({ turn }: { turn: Turn }) {
           <BubbleContent className="whitespace-pre-line">{turn.prompt}</BubbleContent>
         </Bubble>
         <MessageFooter className="tabular-nums">
-          {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words
+          {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words · {turn.modelName}
         </MessageFooter>
       </MessageContent>
     </Message>
@@ -327,20 +394,24 @@ function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
 
 /* One search of the WeBuddhist library, a line for each of its stages as
    it is reached: the library is asked for each phrase, passages are chosen
-   from the places it matched, and those passages are read whole. Behind
-   each line is what the stage came to, how many requests it sent to the
+   from what it matched, and those passages are read whole. Behind each
+   line is what the stage came to, how many requests it sent to the
    library and how long it took. Where those requests went is not shown,
-   and is not sent to the page. A stage that never ended, because the run
-   stopped or the library did not answer, says so. */
+   and is not sent to the page. How many matches a phrase had is not shown
+   either: a match is a spot in a text, not a passage, and the number read
+   as more than it was. A phrase that matched nothing is said so. A stage
+   that never ended, because the run stopped or the library did not
+   answer, says so. */
 function SearchSteps({ search, running }: { search: Search; running: boolean }) {
   const { matched, chosen, found } = search
   const going = !isOver(search) && running
   // Left where it was: the run ended under it, or the library stopped answering.
   const halted = search.unanswered || (!isOver(search) && !running)
   const waiting = going ? "running" : halted ? "error" : undefined
-  const places = matched?.queries.reduce((sum, query) => sum + query.hits, 0) ?? 0
   // Every phrase went unanswered: there is nothing to choose from.
   const silent = matched !== null && matched.queries.every((query) => query.failed)
+  // No phrase matched anything, so there is nothing to choose from either.
+  const nothing = matched !== null && matched.queries.every((query) => query.hits === 0)
 
   return (
     <>
@@ -358,13 +429,7 @@ function SearchSteps({ search, running }: { search: Search; running: boolean }) 
                   ? "Could not reach the WeBuddhist library"
                   : "Stopped searching the WeBuddhist library"
         }
-        description={
-          matched
-            ? `${count(matched.queries.length, "phrase")} · ${count(places, "place")}`
-            : search.queries.length > 0
-              ? count(search.queries.length, "phrase")
-              : null
-        }
+        description={matched || search.queries.length > 0 ? count((matched?.queries ?? search.queries).length, "phrase") : null}
       >
         {matched ? (
           <>
@@ -372,8 +437,8 @@ function SearchSteps({ search, running }: { search: Search; running: boolean }) 
             <ul>
               {matched.queries.map((query) => (
                 <li key={query.query}>
-                  <span className="text-foreground">{query.query}</span>:{" "}
-                  {query.failed ? "the library did not answer" : query.hits === 0 ? "no place has these words" : count(query.hits, "place")}
+                  <span className="text-foreground">{query.query}</span>
+                  {query.failed ? ": the library did not answer" : query.hits === 0 ? ": no text has these words" : null}
                 </li>
               ))}
             </ul>
@@ -400,7 +465,7 @@ function SearchSteps({ search, running }: { search: Search; running: boolean }) 
                   ? "Stopped choosing passages"
                   : "Chose passages"
           }
-          description={places > 0 ? `of ${count(places, "place")}` : "no phrase matched"}
+          description={nothing ? "no phrase matched" : null}
         >
           {chosen ? <Requests cost={chosen} /> : null}
         </Step>

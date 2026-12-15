@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { renderToString } from "react-dom/server"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
@@ -11,6 +11,7 @@ import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
 import type { Search, Turn } from "@/components/script/use-generate"
 import type { ScriptCard, ScriptView } from "@/lib/scripts"
+import type { ModelOption, Provider } from "@/lib/script/providers"
 import type { ScriptSource } from "@/lib/script/rules"
 
 /* A smoke test: each of the Script tool's screens renders to HTML from
@@ -24,6 +25,9 @@ vi.mock("@/app/studio/script/actions", () => ({
   shareScriptAction: vi.fn(),
   unshareScriptAction: vi.fn(),
   copyScriptAction: vi.fn(),
+  saveModelKeyAction: vi.fn(),
+  removeModelKeyAction: vi.fn(),
+  chooseModelAction: vi.fn(),
 }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -99,6 +103,8 @@ const turn = (over: Partial<Turn>): Turn => ({
   key: "turn-1",
   prompt: "A reflection on patience, for the moment someone is rude to you",
   durationSeconds: 120,
+  model: "studio",
+  modelName: "Claude Opus 5.5",
   phase: "writing",
   id: script({}).id,
   text: "",
@@ -107,7 +113,7 @@ const turn = (over: Partial<Turn>): Turn => ({
   ...over,
 })
 
-/** A search that is over: each phrase matched some places, five passages of two texts were read, and `fresh` of them were new. */
+/** A search that is over: each phrase matched, five passages of two texts were read, and `fresh` of them were new. */
 const search = (queries: string[], fresh: number): Search => {
   const cost = { requests: queries.length, ms: 480 }
   return {
@@ -139,39 +145,63 @@ function render(node: ReactNode, saved?: ScriptView) {
 
 const thread = (over: Partial<Turn>, saved?: ScriptView) => render(<ScriptThread turns={[turn(over)]} onAgain={() => {}} />, saved)
 
+/** The services a key can be brought for, none brought unless `keys` says so. */
+const options = (keys: Partial<Record<Provider, string>> = {}): ModelOption[] => [
+  { provider: "anthropic", keyHint: keys.anthropic ?? null },
+  { provider: "google", keyHint: keys.google ?? null },
+  { provider: "openai", keyHint: keys.openai ?? null },
+]
+
+/** The Write page with the studio's model, Claude Sonnet 5.5, chosen and no key of the creator's. */
+const chat = (over: Partial<ComponentProps<typeof ScriptChat>> = {}) => (
+  <ScriptChat modelReady libraryReady studioModel="Claude Sonnet 5.5" options={options()} initialChoice="studio" {...over} />
+)
+
 describe("the Script tool's screens render", () => {
   it("chat: before anything is asked, the question, the box with its length, and requests to start from", () => {
-    const html = render(<ScriptChat modelReady libraryReady />)
-    expect(html).toContain("What should the script be about?")
-    expect(html).toContain('aria-label="What the script is about"')
+    const html = render(chat())
+    expect(html).toContain("What story would you like to tell?")
+    expect(html).toContain('aria-label="What the story is about"')
     expect(html).toContain("2 min")
     expect(html).toContain("about 280 words")
     // Nothing is typed yet, so there is nothing to send.
-    expect(html).toMatch(/<button(?=[^>]*aria-label="Write the script")[^>]*aria-disabled="true"/)
+    expect(html).toMatch(/<button(?=[^>]*aria-label="Write the story")[^>]*aria-disabled="true"/)
     // One thumb, on the third of the eight stops, read out as a length.
     expect(html.match(/<input[^>]*type="range"/g)).toHaveLength(1)
     expect(html).toContain('aria-valuetext="2 min, about 280 words"')
-    expect(html).toContain("Patience when someone is rude")
+    // The slider has no word beside it: what it says is written after it.
+    expect(html).not.toContain(">Length<")
+    expect(html).toContain('aria-label="Length"')
+    // The model menu, closed, names the model.
+    expect(html).toContain('aria-label="Model: Claude Sonnet 5.5"')
+    expect(html).toContain("Patience for children")
     expect(html).not.toContain("cannot be written here")
     // No thread until something is asked.
     expect(html).not.toContain('role="log"')
   })
 
   it("chat: begins with the request of a script being tried again", () => {
-    const html = render(<ScriptChat modelReady libraryReady initialPrompt="On impermanence" initialDuration={300} />)
+    const html = render(chat({ initialPrompt: "On impermanence", initialDuration: 300 }))
     expect(html).toContain("On impermanence")
     expect(html).toContain("about 700 words")
     // There is something to send.
-    expect(html).toContain('aria-label="Write the script"')
-    expect(html).not.toMatch(/<button(?=[^>]*aria-label="Write the script")[^>]*aria-disabled="true"/)
+    expect(html).toContain('aria-label="Write the story"')
+    expect(html).not.toMatch(/<button(?=[^>]*aria-label="Write the story")[^>]*aria-disabled="true"/)
   })
 
   it("chat: says so where no script can be written, or none can draw on the library", () => {
-    const off = render(<ScriptChat modelReady={false} libraryReady />)
+    const off = render(chat({ modelReady: false }))
     expect(off).toContain("Scripts cannot be written here yet")
     expect(off).toMatch(/<textarea[^>]*disabled=""/)
-    expect(off).toMatch(/<button(?=[^>]*aria-label="Write the script")[^>]*disabled=""/)
-    expect(render(<ScriptChat modelReady libraryReady={false} />)).toContain("The WeBuddhist library is not connected here")
+    expect(off).toMatch(/<button(?=[^>]*aria-label="Write the story")[^>]*disabled=""/)
+    expect(render(chat({ libraryReady: false }))).toContain("The WeBuddhist library is not connected here")
+  })
+
+  it("chat: a key of the creator's writes where the studio's model is not set up", () => {
+    const html = render(chat({ modelReady: false, options: options({ google: "x7Qp" }), initialChoice: "own:google:gemini-3.5-flash" }))
+    expect(html).not.toContain("Scripts cannot be written here yet")
+    expect(html).not.toMatch(/<textarea[^>]*disabled=""/)
+    expect(html).toContain('aria-label="Model: Gemini 3.5 Flash"')
   })
 
   it("thread: the request with its length, and each search stage by stage as it goes", () => {
@@ -182,13 +212,15 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain('role="log"')
     expect(html).toContain('aria-busy="true"')
     expect(html).toContain("for the moment someone is rude to you")
-    expect(html).toContain("2 min · about 280 words")
+    expect(html).toContain("2 min · about 280 words · Claude Opus 5.5")
     expect(html).toContain("Read your request")
     // The first search is over: what it asked, what it chose, what it read.
     expect(html).toContain("Searched the WeBuddhist library")
-    expect(html).toContain("2 phrases · 41 places")
+    expect(html).toContain("2 phrases")
+    // How many spots a phrase matched is not a number a creator can use, so it is not shown.
+    expect(html).not.toContain("places")
+    expect(html).not.toContain("41")
     expect(html).toContain("Chose 5 passages from 2 texts")
-    expect(html).toContain("of 41 places")
     expect(html).toContain("Read 5 passages")
     expect(html).toContain("3 new")
     // The second has only been asked for.
@@ -241,7 +273,7 @@ describe("the Script tool's screens render", () => {
         },
       ],
     })
-    expect(html).toContain("1 phrase · 0 places")
+    expect(html).toContain("1 phrase")
     expect(html).toContain("Found no passage to read")
     expect(html).toContain("no phrase matched")
     expect(html).not.toContain("Read 0 passages")

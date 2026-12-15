@@ -1,6 +1,6 @@
 "use client"
 
-import type { RefObject } from "react"
+import type { ReactNode, RefObject } from "react"
 import { ArrowUpIcon } from "@phosphor-icons/react"
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
@@ -23,15 +23,19 @@ type Props = {
   /** The id of the line under the box that says how it works. */
   describedBy: string
   textareaRef: RefObject<HTMLTextAreaElement | null>
+  /** Which model writes, beside the send button (ModelMenu). */
+  modelMenu?: ReactNode
 }
 
 /** The length as the slider says it: the time, and the words it comes to. */
 const lengthText = (seconds: number) => `${durationLabel(seconds)}, about ${wordsFor(seconds).toLocaleString("en")} words`
 
 /* Where a script is asked for: one box to say what it is about, and along
-   its foot how long it should take to say and the button that sends it.
-   The length is a slider over a few fixed stops, each shown with the number
-   of words it comes to, since that is what the model is held to.
+   its foot how long it should take to say, which model writes it, and the
+   button that sends it. The length is a slider over a few fixed stops,
+   each shown with the number of words it comes to, since that is what the
+   model is held to; the slider needs no name beside it, since what it
+   says is written right after it.
 
    Enter sends and Shift+Enter starts a new line. Enter while a word is
    still being composed (Tibetan, Hindi and Chinese are typed that way)
@@ -47,6 +51,7 @@ export function PromptInput({
   placeholder,
   describedBy,
   textareaRef,
+  modelMenu,
 }: Props) {
   return (
     <form
@@ -63,7 +68,7 @@ export function PromptInput({
           ref={textareaRef}
           id="script-prompt"
           name="prompt"
-          aria-label="What the script is about"
+          aria-label="What the story is about"
           aria-describedby={describedBy}
           value={prompt}
           onChange={(event) => onPrompt(event.target.value)}
@@ -87,11 +92,10 @@ export function PromptInput({
           }}
         >
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            <span id="script-length-label">Length</span>
             {/* Wide enough that the knob covers one stop's dot and no part of the next. */}
             <div className="w-36 sm:w-44">
               <StepSlider
-                aria-labelledby="script-length-label"
+                aria-label="Length"
                 stops={DURATIONS.length}
                 value={Math.max(0, DURATIONS.indexOf(duration as (typeof DURATIONS)[number]))}
                 onValueChange={(stop) => onDuration(DURATIONS[stop] ?? DEFAULT_DURATION)}
@@ -104,19 +108,22 @@ export function PromptInput({
               <span className="font-normal text-muted-foreground"> · about {wordsFor(duration).toLocaleString("en")} words</span>
             </span>
           </div>
-          {/* With nothing typed, or while a script is being written, the button cannot send. It keeps its place in the tab
+          <div className="ml-auto flex items-center gap-1">
+            {modelMenu}
+            {/* With nothing typed, or while a script is being written, the button cannot send. It keeps its place in the tab
               order and is not disabled outright: the box around it dims when anything inside it is, and the box is still usable. */}
-          <InputGroupButton
-            type="submit"
-            variant="default"
-            size="icon-sm"
-            aria-label={busy ? "A script is being written" : "Write the script"}
-            disabled={busy || unavailable || !prompt.trim()}
-            focusableWhenDisabled={!unavailable}
-            className="ml-auto data-disabled:opacity-50"
-          >
-            {busy ? <Spinner aria-hidden role={undefined} aria-label={undefined} /> : <ArrowUpIcon />}
-          </InputGroupButton>
+            <InputGroupButton
+              type="submit"
+              variant="default"
+              size="icon-sm"
+              aria-label={busy ? "A story is being written" : "Write the story"}
+              disabled={busy || unavailable || !prompt.trim()}
+              focusableWhenDisabled={!unavailable}
+              className="data-disabled:opacity-50"
+            >
+              {busy ? <Spinner aria-hidden role={undefined} aria-label={undefined} /> : <ArrowUpIcon />}
+            </InputGroupButton>
+          </div>
         </InputGroupAddon>
       </InputGroup>
     </form>

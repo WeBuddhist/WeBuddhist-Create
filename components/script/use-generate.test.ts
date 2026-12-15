@@ -57,6 +57,8 @@ describe("a turn, line by line", () => {
     key: "turn-1",
     prompt: "On anger",
     durationSeconds: 60,
+    model: "studio",
+    modelName: "Claude Opus 5.5",
     phase: "starting",
     id: null,
     text: "",
