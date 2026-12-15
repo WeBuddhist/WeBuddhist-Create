@@ -63,8 +63,8 @@ export class RunError extends Error {
 export const counted = (numbers: Record<string, number | undefined>) =>
   Object.fromEntries(Object.entries(numbers).filter((entry): entry is [string, number] => Number.isFinite(entry[1])))
 
-/** Why a run failed, in words for the creator. What actually happened goes to the log. */
-export function explain(error: unknown): string {
+/** Why a run failed, in words for the creator: a run that writes a script, or one that reviews it. What actually happened goes to the log. */
+export function explain(error: unknown, doing: "writing" | "reviewing" = "writing"): string {
   if (error instanceof RunError || error instanceof ModelNotConfigured) return error.message
   console.error("script: the run failed", error)
   if (APICallError.isInstance(error)) {
@@ -74,7 +74,11 @@ export function explain(error: unknown): string {
     return "The AI service did not answer. Try again in a minute."
   }
   if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
-    return "Writing took too long and was stopped. Try again, or ask for a shorter script."
+    return doing === "writing"
+      ? "Writing took too long and was stopped. Try again, or ask for a shorter script."
+      : "The review took too long and was stopped. Try again."
   }
-  return "Something went wrong while writing the script. Try again."
+  return doing === "writing"
+    ? "Something went wrong while writing the script. Try again."
+    : "Something went wrong while reviewing the script. Try again."
 }

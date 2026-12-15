@@ -15,16 +15,18 @@ import { voiceState, VoiceColumn } from "@/components/script/voice-column"
 import type { ScriptView } from "@/lib/scripts"
 import { measuredDurations, scenes as scenesOf } from "@/lib/script/rules"
 
-/* A finished story as a board: its stages side by side, left to right,
-   the way they were made. Story (the plan), Script (the words, as a
-   script or as scenes, with the review and the sources under them),
-   Characters (the look and the cast, with their sheets), Storyboard (a
-   frame per scene, drawn in the look with the sheets) and Voice (a clip
-   per scene, read aloud). Each column says where it stands. On a narrow
-   screen the columns stack in the same order; on a middling one they are
-   two by two. It is a grid, not a canvas: the stages are fixed, and what
-   varies is what is in them. Once every scene has its clip, the times
-   shown anywhere on the board are measured from the recordings. */
+/* A finished story as a board: its stages as tabs, left to right, the
+   way they were made. Story (the plan), Script (the words, as a script or
+   as scenes, with the review and the sources under them), Characters (the
+   look and the cast, with their sheets), Storyboard (a frame per scene,
+   drawn in the look with the sheets) and Voice (a clip per scene, read
+   aloud). Each tab says where its stage stands, and one stage is shown at
+   a time, the Script first. The other stages stay in the page while they
+   are hidden, so a sheet being drawn or a scene being recorded goes on
+   when the creator looks elsewhere, and so that a reader without eyes has
+   the whole story. The stages are fixed; what varies is what is in them.
+   Once every scene has its clip, the times shown anywhere on the board
+   are measured from the recordings. */
 
 type Props = {
   script: ScriptView
@@ -36,6 +38,7 @@ type Props = {
 }
 
 export function Board({ script, drawing, speaking, onError }: Props) {
+  const [stage, setStage] = useState<Stage>("script")
   const [view, setView] = useState<"script" | "scenes">("script")
   const { look } = script
   const durations = measuredDurations(script.audio, scenesOf(script.body).length)
@@ -54,17 +57,44 @@ export function Board({ script, drawing, speaking, onError }: Props) {
         ? { label: "Passed review", variant: "secondary" as const }
         : { label: "Needs work", variant: "destructive" as const }
 
+  const stages: { value: Stage; title: string; state: State }[] = [
+    {
+      value: "story",
+      title: "Story",
+      state: script.brief ? { label: "Planned", variant: "secondary" } : { label: "No plan", variant: "outline" },
+    },
+    { value: "script", title: "Script", state: reviewState },
+    { value: "characters", title: "Characters", state: castState },
+    { value: "storyboard", title: "Storyboard", state: storyboardState(script) },
+    { value: "voice", title: "Voice", state: voiceState(script) },
+  ]
+
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-2 2xl:grid-cols-[16rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.9fr)]">
-      <Column title="Story" state={script.brief ? { label: "Planned", variant: "secondary" } : { label: "No plan", variant: "outline" }}>
+    <Tabs value={stage} onValueChange={(value) => setStage(isStage(value) ? value : "script")} className="gap-6">
+      <TabsList variant="line" aria-label="The stages of the story" className="h-auto w-full flex-wrap justify-start gap-x-4 border-b p-0">
+        {stages.map(({ value, title, state }) => (
+          <TabsTrigger
+            key={value}
+            value={value}
+            className="h-auto flex-none gap-2 px-0 py-2 font-heading text-sm font-medium tracking-wide uppercase"
+          >
+            {title}
+            <Badge variant={state.variant} className="font-normal normal-case tracking-normal">
+              {state.label}
+            </Badge>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+
+      <Panel value="story">
         {script.brief ? (
           <BriefSummary brief={script.brief} />
         ) : (
           <p className="text-sm text-muted-foreground">This script was written from the request alone, without a plan.</p>
         )}
-      </Column>
+      </Panel>
 
-      <Column title="Script" state={reviewState}>
+      <Panel value="script">
         <Tabs value={view} onValueChange={(value) => setView(value === "scenes" ? "scenes" : "script")} className="gap-4">
           <TabsList aria-label="How to read the script">
             <TabsTrigger value="script">Script</TabsTrigger>
@@ -95,44 +125,34 @@ export function Board({ script, drawing, speaking, onError }: Props) {
           </h3>
           <Sources body={script.body} sources={script.sources} />
         </section>
-      </Column>
+      </Panel>
 
-      <Column title="Characters" state={castState}>
+      <Panel value="characters">
         <LookColumn script={script} drawing={drawing} onError={onError} />
-      </Column>
+      </Panel>
 
-      <Column title="Storyboard" state={storyboardState(script)}>
+      <Panel value="storyboard">
         <StoryboardColumn script={script} drawing={drawing} durations={durations} onError={onError} />
-      </Column>
+      </Panel>
 
-      <Column title="Voice" state={voiceState(script)}>
+      <Panel value="voice">
         <VoiceColumn script={script} speaking={speaking} durations={durations} onError={onError} />
-      </Column>
-    </div>
+      </Panel>
+    </Tabs>
   )
 }
 
-function Column({
-  title,
-  state,
-  children,
-}: {
-  title: string
-  state: { label: string; variant: "outline" | "secondary" | "destructive" }
-  children: React.ReactNode
-}) {
-  const id = `column-${title.toLowerCase()}`
+const STAGES = ["story", "script", "characters", "storyboard", "voice"] as const
+type Stage = (typeof STAGES)[number]
+const isStage = (value: unknown): value is Stage => STAGES.includes(value as Stage)
+
+type State = { label: string; variant: "outline" | "secondary" | "destructive" }
+
+/** One stage of the story: in the page whether or not it is the one shown. */
+function Panel({ value, children }: { value: Stage; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
-      <header className="flex items-center justify-between gap-2 border-b pb-2">
-        <h2 id={id} className="font-heading text-sm font-medium tracking-wide uppercase">
-          {title}
-        </h2>
-        <Badge variant={state.variant} className="font-normal">
-          {state.label}
-        </Badge>
-      </header>
+    <TabsContent value={value} keepMounted className="flex min-w-0 flex-col gap-4 text-sm">
       {children}
-    </section>
+    </TabsContent>
   )
 }

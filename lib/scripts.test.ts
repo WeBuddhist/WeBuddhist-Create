@@ -9,6 +9,7 @@ import {
   deleteScript,
   failScript,
   finishBrief,
+  finishReview,
   finishScript,
   getScript,
   listDirectory,
@@ -19,6 +20,7 @@ import {
   ScriptError,
   shareScript,
   startFromBrief,
+  startReview,
   startScript,
   unshareScript,
   type RunResult,
@@ -211,6 +213,7 @@ describe("a story in stages", () => {
   })
 
   it("writes from the plan as the creator edited it, with the passages, and keeps the review", async () => {
+    // (The review is kept where the writer hands one over; the route hands none, since a script is reviewed only on request.)
     const id = await planned(tenzin)
     const edited = { ...brief, meaning: "A fox learns that patience feeds." }
     const writing = await startFromBrief(db(), tenzin, id, edited, later(1))
@@ -232,6 +235,35 @@ describe("a story in stages", () => {
     const otherId = await startScript(db(), pema, { prompt: "a story", durationSeconds: 120 }, now)
     await failScript(db(), otherId, "The model stopped answering.", later(1))
     expect(await getScript(db(), pema, otherId, later(1))).toMatchObject({ status: "failed", brief: null })
+  })
+
+  it("reviews a finished script of the creator's own, on request, and keeps the latest review", async () => {
+    const id = await planned(tenzin)
+    // Not finished: nothing to review yet.
+    await expect(startReview(db(), tenzin, id)).rejects.toThrow(/Only a finished script of yours/)
+    await startFromBrief(db(), tenzin, id, brief, later(1))
+    await finishScript(db(), id, written(), later(2))
+    expect((await getScript(db(), tenzin, id, later(2)))?.review).toBeNull()
+
+    // The reviewer is given the words as they are now, and the review is kept.
+    await saveScript(db(), tenzin, id, { title: "The fox who waited", body: "The fox waited, and the hen kept her word." }, later(3))
+    expect(await startReview(db(), tenzin, id)).toEqual({
+      id,
+      title: "The fox who waited",
+      body: "The fox waited, and the hen kept her word.",
+    })
+    expect(await finishReview(db(), id, review, later(4))).toBe(true)
+    expect((await getScript(db(), tenzin, id, later(4)))?.review).toEqual(review)
+    // The next review takes its place.
+    const again = { ...review, verdict: "fail" as const }
+    await finishReview(db(), id, again, later(5))
+    expect((await getScript(db(), tenzin, id, later(5)))?.review).toEqual(again)
+    // Someone else's script, shared or not, is not theirs to review.
+    await shareScript(db(), tenzin, id, ["generosity"], later(6))
+    await expect(startReview(db(), pema, id)).rejects.toThrow(/Only a finished script of yours/)
+    // A review of a script that is gone is not kept anywhere.
+    await deleteScript(db(), tenzin, id)
+    expect(await finishReview(db(), id, review, later(7))).toBe(false)
   })
 
   it("writes again from a plan whose writing failed, and from nothing else", async () => {

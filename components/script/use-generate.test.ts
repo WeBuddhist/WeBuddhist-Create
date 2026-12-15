@@ -157,17 +157,24 @@ describe("a turn, line by line", () => {
     ])
     expect(planned).toMatchObject({ phase: "done", brief, review: null })
 
-    const reading = after([{ type: "text", delta: "Words." }, { type: "reviewing" }], { ...asked, stage: "script", id: "s1" })
+    const reading = after([{ type: "started", id: "s1" }, { type: "reviewing" }], { ...asked, stage: "review", prompt: "", id: "s1" })
     expect(reading.phase).toBe("reviewing")
     expect(isRunning(reading)).toBe(true)
     const read = takeLine(reading, { type: "review", review })
     expect(read).toMatchObject({ phase: "reviewing", review })
-    expect(takeLine(read, { type: "done", id: "s1" })).toMatchObject({ phase: "done", text: "Words.", review })
+    expect(takeLine(read, { type: "done", id: "s1" })).toMatchObject({ phase: "done", review })
   })
 
   it("opens a turn for each stage with what the page knows of it", () => {
     expect(openTurn("turn-1", { stage: "brief", prompt: "On anger", durationSeconds: 60 }, 60)).toEqual(asked)
     expect(openTurn("turn-2", { stage: "script", id: "s1", brief }, 60)).toMatchObject({ stage: "script", id: "s1", brief, prompt: "" })
+    expect(openTurn("turn-4", { stage: "review", id: "s1" }, 60)).toMatchObject({
+      stage: "review",
+      id: "s1",
+      brief: null,
+      prompt: "",
+      review: null,
+    })
     expect(openTurn("turn-3", { stage: "revise", id: "s1", notes: "Shorter." }, 60)).toMatchObject({
       stage: "revise",
       id: "s1",

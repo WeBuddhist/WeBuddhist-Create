@@ -69,8 +69,8 @@ const labels = answers({ title: "The fox who waited", tags: ["generosity"], lang
 /** A model that plans the story: it answers with the brief. */
 const plans = (planned: unknown = brief) => new MockLanguageModelV4({ doGenerate: answers(planned) })
 
-/** A model that writes `pieces`, pausing `delay` ms before each, then labels the script and reviews it with `read`. */
-const writes = (pieces: string[], delay = 0, read: unknown = review) =>
+/** A model that writes `pieces`, pausing `delay` ms before each, then labels the script. */
+const writes = (pieces: string[], delay = 0) =>
   new MockLanguageModelV4({
     doStream: {
       stream: simulateReadableStream({
@@ -83,8 +83,11 @@ const writes = (pieces: string[], delay = 0, read: unknown = review) =>
         ],
       }),
     },
-    doGenerate: [labels, answers(read)],
+    doGenerate: [labels],
   })
+
+/** A model that reads the script with fresh eyes: it answers with `read`. */
+const reads = (read: unknown = review) => new MockLanguageModelV4({ doGenerate: answers(read) })
 
 const ask = (body: unknown) =>
   POST(
@@ -114,6 +117,14 @@ const written = async () => {
   const id = await planned()
   model = writes(["# The fox who waited\n\n", "[Visual: a henhouse at night]\n", "The fox waited."])
   expect((await linesOf(await ask({ stage: "script", id, brief }))).at(-1)?.type).toBe("done")
+  return id
+}
+
+/** Plans, writes and reviews a story through the route and returns its id, the row `ready` with its review. */
+const reviewed = async () => {
+  const id = await written()
+  model = reads()
+  expect((await linesOf(await ask({ stage: "review", id }))).at(-1)?.type).toBe("done")
   return id
 }
 
@@ -154,7 +165,7 @@ describe("POST /api/scripts/generate", () => {
     })
   })
 
-  it("writes the script from the brief as the creator edited it, then reads it with fresh eyes", async () => {
+  it("writes the script from the brief as the creator edited it, and does not review it unasked", async () => {
     const id = await planned()
     model = writes(["# The fox who waited\n\n", "[Visual: a henhouse at night]\n", "The fox waited."])
     const edited = { ...brief, meaning: "A fox learns that patience feeds." }
@@ -165,8 +176,6 @@ describe("POST /api/scripts/generate", () => {
       { type: "text", delta: "# The fox who waited\n\n" },
       { type: "text", delta: "[Visual: a henhouse at night]\n" },
       { type: "text", delta: "The fox waited." },
-      { type: "reviewing" },
-      { type: "review", review },
       { type: "done", id },
     ])
     expect(await getScript(db(), caller!.id, id)).toMatchObject({
@@ -174,7 +183,7 @@ describe("POST /api/scripts/generate", () => {
       title: "The fox who waited",
       body: "[Visual: a henhouse at night]\nThe fox waited.",
       brief: edited,
-      review,
+      review: null,
       tags: ["generosity"],
       language: "en",
     })
@@ -182,13 +191,44 @@ describe("POST /api/scripts/generate", () => {
     expect(await listScripts(db(), caller!.id)).toHaveLength(1)
   })
 
-  it("keeps the script when the reviewer cannot read it", async () => {
-    const id = await planned()
-    model = writes(["# The fox who waited\n\n", "The fox waited."], 0, "I would rather not.")
-    const lines = await linesOf(await ask({ stage: "script", id, brief }))
+  it("reads a finished script with fresh eyes when asked, and keeps the review with it", async () => {
+    const id = await written()
+    model = reads()
+    const lines = await linesOf(await ask({ stage: "review", id }))
 
-    expect(lines.map((line) => line.type)).toEqual(["started", "text", "text", "reviewing", "done"])
-    expect(await getScript(db(), caller!.id, id)).toMatchObject({ status: "ready", body: "The fox waited.", review: null })
+    expect(lines).toEqual([{ type: "started", id }, { type: "reviewing" }, { type: "review", review }, { type: "done", id }])
+    expect(await getScript(db(), caller!.id, id)).toMatchObject({
+      status: "ready",
+      body: "[Visual: a henhouse at night]\nThe fox waited.",
+      review,
+    })
+    // The reviewer was shown the script and nothing else.
+    const shown = JSON.stringify((model as MockLanguageModelV4).doGenerateCalls[0].prompt)
+    expect(shown).toContain("The fox waited.")
+    expect(shown).not.toContain("a story about a fox and a promise")
+    expect(shown).not.toContain(brief.meaning)
+    // A review is not a run of the day's allowance.
+    expect(await listScripts(db(), caller!.id)).toHaveLength(1)
+
+    // Asked again, the new review takes the place of the old.
+    const again = { ...review, verdict: "fail" as const, notes: [] }
+    model = reads(again)
+    expect((await linesOf(await ask({ stage: "review", id }))).at(-1)?.type).toBe("done")
+    expect((await getScript(db(), caller!.id, id))?.review).toEqual(again)
+  })
+
+  it("keeps the script, and its earlier review, when the reviewer cannot read it", async () => {
+    const id = await reviewed()
+    model = reads("I would rather not.")
+    const lines = await linesOf(await ask({ stage: "review", id }))
+
+    expect(lines.map((line) => line.type)).toEqual(["started", "reviewing", "failed"])
+    expect(lines.at(-1)).toMatchObject({ type: "failed", id, message: expect.stringMatching(/without a review/) })
+    expect(await getScript(db(), caller!.id, id)).toMatchObject({
+      status: "ready",
+      body: "[Visual: a henhouse at night]\nThe fox waited.",
+      review,
+    })
   })
 
   it("finishes the script when the page stops listening", async () => {
@@ -201,7 +241,7 @@ describe("POST /api/scripts/generate", () => {
 
     await Promise.all(afterwards)
     expect(first).toEqual({ type: "started", id })
-    expect(await getScript(db(), caller!.id, id)).toMatchObject({ status: "ready", body: "The fox waited.", review })
+    expect(await getScript(db(), caller!.id, id)).toMatchObject({ status: "ready", body: "The fox waited.", review: null })
   })
 
   it("ends with the reason when the writing fails, keeps the plan, and lets it be written again", async () => {
@@ -235,7 +275,7 @@ describe("POST /api/scripts/generate", () => {
   })
 
   it("revises a finished script as a new script that names the one it revised", async () => {
-    const id = await written()
+    const id = await reviewed()
     model = writes(["# The fox who waited\n\n", "The fox waited, and the hen kept her word."])
     const lines = await linesOf(await ask({ stage: "revise", id, notes: "Let the hen keep her word on screen." }))
 
@@ -255,6 +295,8 @@ describe("POST /api/scripts/generate", () => {
     expect(asked).toContain("Let the hen keep her word on screen.")
     expect(asked).toContain("The fox waited.")
     expect(asked).toContain("The other foxes appear with no introduction.")
+    // The revision is not reviewed until asked.
+    expect((await getScript(db(), caller!.id, revised))?.review).toBeNull()
     // Two runs of the day's allowance.
     expect(await listScripts(db(), caller!.id)).toHaveLength(2)
   })
@@ -275,11 +317,15 @@ describe("POST /api/scripts/generate", () => {
     const again = await ask({ stage: "script", id, brief })
     expect(again.status).toBe(422)
     expect((await again.json()).message).toMatch(/not waiting to be written/)
-    // A revision asked of a story that is not finished.
+    // A revision, or a review, asked of a story that is not finished.
     const unfinished = await planned()
     const revise = await ask({ stage: "revise", id: unfinished, notes: "" })
     expect(revise.status).toBe(422)
     expect((await revise.json()).message).toMatch(/Only a finished script/)
+    const review = await ask({ stage: "review", id: unfinished })
+    expect(review.status).toBe(422)
+    expect((await review.json()).message).toMatch(/Only a finished script of yours can be reviewed/)
+    expect((await getScript(db(), caller!.id, unfinished))?.status).toBe("briefed")
   })
 
   it("refuses a second run while the first is going", async () => {

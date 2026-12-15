@@ -2,17 +2,19 @@ import "server-only"
 import { generateText, Output } from "ai"
 import { z } from "zod"
 
+import { RunError } from "@/lib/script/agents/run"
 import { scriptModel, type ScriptModel } from "@/lib/script/model"
 import { withoutMarkers, type Review } from "@/lib/script/rules"
 
-/* The review agent: fresh eyes on a finished script. It is given the
-   script and nothing else, not the request, not the brief, not what the
-   writer was thinking, and it has no tools. A reader who knows what the
-   story was meant to say cannot tell whether the words say it; this one
-   can. It answers with the story as it understood it, which is the first
-   test, then with notes, each naming a scene, a problem and a fix, and a
-   verdict. It changes nothing: what to do with the notes is the creator's
-   call, and a revision is a new script (app/api/scripts/generate). */
+/* The review agent: fresh eyes on a finished script, when the creator
+   asks for them (the `review` stage of app/api/scripts/generate). It is
+   given the script and nothing else, not the request, not the brief, not
+   what the writer was thinking, and it has no tools. A reader who knows
+   what the story was meant to say cannot tell whether the words say it;
+   this one can. It answers with the story as it understood it, which is
+   the first test, then with notes, each naming a scene, a problem and a
+   fix, and a verdict. It changes nothing: what to do with the notes is
+   the creator's call, and a revision is a new script. */
 
 const INSTRUCTIONS = `You review scripts for short Buddhist videos, most of them stories for children, before they are recorded and drawn. You are given the script and nothing else, on purpose: you know nothing of what the writer meant, so what you understand from the words alone is what a listener will understand.
 
@@ -49,7 +51,7 @@ const review = z.object({
 
 export type ReviewInput = { title: string; body: string }
 
-/** Reads the script with fresh eyes. Throws when the model gives no review; the caller decides what that costs. */
+/** Reads the script with fresh eyes. Throws RunError when the model gives no review. */
 export async function reviewScript(input: ReviewInput, using: ScriptModel = scriptModel()): Promise<Review> {
   const { output } = await generateText({
     model: using.model,
@@ -58,6 +60,11 @@ export async function reviewScript(input: ReviewInput, using: ScriptModel = scri
     prompt: `# ${input.title}\n\n${withoutMarkers(input.body).slice(0, 30_000)}`,
     output: Output.object({ schema: review }),
     timeout: { totalMs: 3 * 60_000 },
+  }).catch((error: unknown) => {
+    if (error instanceof Error && (error.name === "AI_NoObjectGeneratedError" || error.name === "AI_NoOutputGeneratedError")) {
+      throw new RunError("The reviewer finished without a review. Try again.")
+    }
+    throw error
   })
   return { understood: output.understood.trim(), verdict: output.verdict, notes: output.notes }
 }

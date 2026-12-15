@@ -40,10 +40,9 @@ function ScriptSkeleton() {
     <div role="status" className="flex flex-col gap-6">
       <span className="sr-only">Loading the script</span>
       <Skeleton className="h-8 w-72 max-w-full" />
-      <div className="grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)_22rem]">
-        <Skeleton className="h-48 w-full" />
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-9 w-full max-w-2xl" />
         <Skeleton className="h-96 w-full" />
-        <Skeleton className="h-48 w-full" />
       </div>
     </div>
   )

@@ -209,7 +209,7 @@ browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
    │                                   lib/script/agents/
    │                                     story.ts    plans: idea + length ──▶ brief          ┐ search_library
    │                                     script.ts   writes: brief + passages ──▶ script     ┘ (library-tool.ts)
-   │                                     review.ts   reads the script alone ──▶ review         no tools
+   │                                     review.ts   reads the script alone, on request ──▶ review   no tools
    │                                     cast.ts     brief + script ──▶ style, palette, cast    no tools
    │                                     draw.ts     look + one member ──▶ a design sheet       Google picture model
    │                                                 look + a scene's prompt + sheets ──▶ a frame
@@ -236,11 +236,13 @@ stage asked for. A request plans a story and answers with a **plan card**
 character, its setting, the six beats and the teaching, each a box the
 creator can edit. "Write the script" sends the plan back as edited and the
 script streams under the card; "Try another story" plans the same request
-again as a new script. When the script is written the reviewer reads it,
-and its notes arrive as a **review card** (`components/script/review-card.tsx`)
-under the script, with a box for the creator's own notes and "Revise the
-script", which writes a new script from the same plan with the review and
-the notes in front of the writer. The thread lives in the page only. What
+again as a new script. Nothing reviews the script unasked: `/review` in
+the box asks for fresh eyes on the thread's latest finished script, and
+the reviewer's notes arrive as a **review card**
+(`components/script/review-card.tsx`) under that turn alone, with a box
+for the creator's own notes and "Revise the script", which writes a new
+script from the same plan with the review and the notes in front of the
+writer. The thread lives in the page only. What
 lasts is the `scripts` rows, so a finished turn reads its script from
 `/api/scripts/<id>`, and a story planned but not written can be taken up
 again from its page ("Go on with this story", which opens the Write page
@@ -263,8 +265,9 @@ One `scripts` row is one story, and goes `generating` (planning) →
 a `stage` (`generateInput` in `lib/script/rules.ts`):
 
 1. **`brief`**: the route checks who is asking and that a model is set up, then `startScript` opens a row as `generating`. It refuses a second run while one is going, and more than 30 runs in 24 hours for one creator. `writeBrief` plans the story; `finishBrief` saves the brief and the passages it read, and the row is `briefed`, waiting.
-2. **`script`**: the creator sends the row's id and the brief as they edited it. `startFromBrief` saves the edited brief and turns the row `generating` again (a `failed` row that still has its brief is taken too, so a writing that failed can be tried again). It is the same run as the planning, not another of the day's 30. `writeScript` writes, `reviewScript` reads what was written, and `finishScript` saves the script with its review and turns the row `ready`. A review that fails is logged and saved as none; the script is kept.
-3. **`revise`**: `reviseScript` opens a new row, a new run, with the same request, length and brief, and `revised_from_id` pointing at the finished script. The writer is given the earlier script, its review and the creator's notes. Then as the `script` stage.
+2. **`script`**: the creator sends the row's id and the brief as they edited it. `startFromBrief` saves the edited brief and turns the row `generating` again (a `failed` row that still has its brief is taken too, so a writing that failed can be tried again). It is the same run as the planning, not another of the day's 30. `writeScript` writes and `finishScript` saves the script, unreviewed, and turns the row `ready`.
+3. **`review`**: only when the creator sends `/review`. `startReview` reads the creator's own `ready` script as its words are now, `reviewScript` reads it with fresh eyes, and `finishReview` keeps the review on the row in place of any earlier one. The row stays `ready` throughout and the review is not one of the day's runs. A review that fails is said on the stream and changes nothing on the row.
+4. **`revise`**: `reviseScript` opens a new row, a new run, with the same request, length and brief, and `revised_from_id` pointing at the finished script. The writer is given the earlier script, its review if it has one, and the creator's notes. Then as the `script` stage.
 
 A row turns `failed` with a reason the creator can read. Every ending is a
 compare-and-set on `generating`, so a run that ends twice, or after its
@@ -288,7 +291,7 @@ passages are kept on).
 
 - **The story agent** (`story.ts`, `writeBrief`) takes the idea and the length and answers with a brief, as a typed object (`briefSchema` in `lib/script/rules.ts`): what the story means in one sentence, the main character and what they want, the setting, the six beats the team's coach taught (hook, conflict, journey, turning point, transformation, lesson) and the teaching behind it. Its instructions carry the story standards: one meaning, a character with a want, every turn following from the last, emotion from events not from telling, a world a picture could hold.
 - **The script agent** (`script.ts`, `writeScript`) takes the brief, the passages the story agent read (under the same keys), and for a revision the earlier script, its review and the creator's notes. It writes the six beats into the scenes in order.
-- **The review agent** (`review.ts`, `reviewScript`) is given the script and nothing else, and has no tools: a reader who knows what the story was meant to say cannot tell whether the words say it. It answers with the story as it understood it, notes that each name a scene, a problem and a fix (and say when it is not sure), and pass or fail. It changes nothing; what to do with the notes is the creator's call.
+- **The review agent** (`review.ts`, `reviewScript`) runs only when the creator asks, and is given the script and nothing else, and has no tools: a reader who knows what the story was meant to say cannot tell whether the words say it. It answers with the story as it understood it, notes that each name a scene, a problem and a fix (and say when it is not sure), and pass or fail. It changes nothing; what to do with the notes is the creator's call.
 
 The story and script agents have one tool, `search_library`, and decide
 for themselves whether to call it, with which words, and whether to call
@@ -334,14 +337,16 @@ call fails the script is kept, without tags.
 ### The look and the cast
 
 A finished script's page is a **board** (`components/script/board.tsx`):
-four columns, left to right as the story was made. **Story** holds the
-plan; **Script** holds the words, as a script or as scenes, with the
-review and the sources under them; **Characters** holds the look and the
-cast; **Storyboard** holds a frame per scene. Each column's header says
-where it stands (planned, passed review or needs work, not yet, open,
-approved, drawn, partly drawn). On a narrow screen the columns stack in
-the same order, and on a middling one they are two by two. It is a grid,
-not a canvas: the stages are fixed, and what varies is what is in them.
+five tabs, left to right as the story was made. **Story** holds the plan;
+**Script** holds the words, as a script or as scenes, with the review and
+the sources under them; **Characters** holds the look and the cast;
+**Storyboard** holds a frame per scene; **Voice** holds a clip per scene.
+Each tab says where its stage stands (planned, passed review or needs
+work, not yet, open, approved, drawn, partly drawn, recorded). One stage
+is shown at a time, the Script first; the others stay in the page while
+hidden, so a sheet being drawn or a scene being recorded goes on when
+the creator looks elsewhere. The stages are fixed, and what varies is
+what is in them.
 
 The look is how every picture of the story is made: a **style** (the
 medium and its texture, the line, the light, in words a picture model

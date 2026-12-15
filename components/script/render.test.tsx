@@ -336,6 +336,18 @@ describe("the Script tool's screens render", () => {
     expect(html).not.toContain("Open the script")
   })
 
+  it("thread: the run is one line, the step it is at while it goes and what it came to once over, with the steps behind it", () => {
+    // While it goes, the line is the step it is at.
+    const choosing = thread({ phase: "searching", searches: [{ ...search(["patience"], 0), chosen: null, found: null }] })
+    expect(choosing.split("Choosing passages").length - 1).toBe(2)
+    // Once over, the line is what the searches came to, and the steps are there but folded.
+    const over = thread({ stage: "brief", phase: "done", brief, searches: [search(["patience", "anger"], 3), search(["forbearance"], 1)] })
+    expect(over.split("Searched the WeBuddhist library").length - 1).toBe(3)
+    expect(over).toContain("10 passages")
+    expect(over).toContain("Planned the story")
+    expect(over).toMatch(/<div[^>]*hidden=""[^>]*data-slot="trace-collapsible-content"/)
+  })
+
   it("thread: shows the stage a search has reached, and no further", () => {
     const choosing = thread({ phase: "searching", searches: [{ ...search(["patience"], 0), chosen: null, found: null }] })
     expect(choosing).toContain("Choosing passages")
@@ -458,22 +470,43 @@ describe("the Script tool's screens render", () => {
     expect(closed).toContain("A fox learns that a kept promise")
   })
 
-  it("thread: a writing turn says what was pressed, shows the review under the saved script, and offers a revision", () => {
+  it("thread: a writing turn says what was pressed and shows the saved script, with no review under it, even one the script has", () => {
     const saved = script({ review })
     const html = thread({ stage: "script", phase: "done", brief }, saved)
     expect(html).toContain("Write the script from this plan.")
     expect(html).not.toContain("about 280 words")
-    expect(html).toContain("Read it with fresh eyes")
     expect(html).toContain("When someone is rude to you")
-    expect(html).toContain("A listener would follow this story.")
-    expect(html).toContain("A fox promises a hen")
-    expect(html).toContain("Revise the script")
     expect(html).toContain("Open the script")
-    // While the reviewer reads, the line says so.
-    expect(thread({ stage: "script", phase: "reviewing", text: "The words." })).toContain("Reading it with fresh eyes")
+    expect(html).not.toContain("fresh eyes")
+    expect(html).not.toContain("A listener would follow this story.")
+    expect(html).not.toContain("Revise the script")
+    // Nor under the plan's turn, which reads the same saved script.
+    const plan = thread({ stage: "brief", phase: "done", brief }, saved)
+    expect(plan).toContain("Planned the story")
+    expect(plan).not.toContain("A listener would follow this story.")
     // A revision turn carries the creator's notes.
     expect(thread({ stage: "revise", phase: "writing", prompt: "Make the hen kinder." })).toContain("Make the hen kinder.")
     expect(thread({ stage: "revise", phase: "writing", prompt: "" })).toContain("Revise the script with the reviewer")
+  })
+
+  it("thread: a review turn is the command, the reviewer's line, and then its card with the way to revise", () => {
+    const reading = thread({ stage: "review", phase: "reviewing", prompt: "" })
+    expect(reading).toContain("/review")
+    expect(reading).toContain("Reading it with fresh eyes")
+    expect(reading).not.toContain("Read your request")
+
+    const read = thread({ stage: "review", phase: "done", prompt: "", review }, script({ review }))
+    expect(read).toContain("Read it with fresh eyes")
+    expect(read).toContain("A listener would follow this story.")
+    expect(read).toContain("A fox promises a hen")
+    expect(read).toContain("Revise the script")
+    // The script itself is not repeated under the review, and the review is not the script's page.
+    expect(read).not.toContain("When someone is rude to you")
+    expect(read).not.toContain("Open the script")
+
+    const failed = thread({ stage: "review", phase: "failed", prompt: "", message: "The reviewer finished without a review. Try again." })
+    expect(failed).toContain("The script was not reviewed")
+    expect(failed).toContain("The reviewer finished without a review.")
   })
 
   it("thread: a run out of hearing says the script is still being written, then shows it", () => {
@@ -661,15 +694,22 @@ describe("the Script tool's screens render", () => {
     expect(html).not.toContain("Copy text")
   })
 
-  it("board: a finished script is three columns, Story, Script and Characters, each saying where it stands", () => {
+  it("board: a finished script is five tabs, Story, Script, Characters, Storyboard and Voice, each saying where it stands", () => {
     const html = render(<ScriptReader script={script({ brief, review, revisedFromId: "earlier-id", revisedIntoIds: ["later-id"] })} />)
-    const at = (text: string) => html.indexOf(text)
-    expect(at("Story")).toBeGreaterThan(-1)
-    expect(at("Story")).toBeLessThan(at("Script</h2>"))
-    expect(at("Script</h2>")).toBeLessThan(at("Characters"))
-    expect(html).toContain("Planned")
-    expect(html).toContain("Passed review")
-    // The plan is in the open in its column.
+    // The first five tabs are the stages; the Script tab has Script and Scenes tabs of its own.
+    const tabs = (html.match(/<button[^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g) ?? []).slice(0, 5)
+    expect(
+      tabs.map((tab) =>
+        tab
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim(),
+      ),
+    ).toEqual(["Story Planned", "Script Passed review", "Characters Not yet", "Storyboard Not yet", "Voice Not yet"])
+    // The Script is the tab shown; the other stages are in the page, hidden.
+    expect(tabs[1]).toContain('aria-selected="true"')
+    expect(html.match(/<div[^>]*hidden=""[^>]*role="tabpanel"/g)?.length).toBe(4)
+    // The plan is in the open in its tab.
     expect(html).toContain("A fox learns that a kept promise is worth more than a quick meal.")
     expect(html).toContain("Turning point")
     expect(html).toContain("Review")

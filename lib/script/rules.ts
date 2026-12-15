@@ -71,21 +71,30 @@ export type Brief = z.infer<typeof briefSchema>
 
 /* What the Write page sends to start a stage (app/api/scripts/generate):
    `brief` plans a story from a request; `script` writes the script of a
-   planned story, from the brief as the creator edited it; `revise` writes
-   a finished script again, with the creator's notes beside its review. */
+   planned story, from the brief as the creator edited it; `review` reads
+   a finished script with fresh eyes, only when the creator asks for it;
+   `revise` writes a finished script again, with the creator's notes
+   beside its review. */
 export const generateInput = z.discriminatedUnion("stage", [
   z.object({ stage: z.literal("brief"), prompt: z.string(), durationSeconds: z.number() }),
   z.object({ stage: z.literal("script"), id: z.uuid(), brief: briefSchema }),
+  z.object({ stage: z.literal("review"), id: z.uuid() }),
   z.object({ stage: z.literal("revise"), id: z.uuid(), notes: z.string() }),
 ])
 export type GenerateInput = z.infer<typeof generateInput>
 export type Stage = GenerateInput["stage"]
 
-/* A finished script is read once by a reviewer that has seen nothing but
-   the script: not the request, not the brief, not the conversation. What
-   it says it understood is the first test (a story that is not understood
-   from its words alone is not working), and each note names a scene, a
-   problem and a fix; a note it is unsure of says so. */
+/* The word in the box that asks for a review of the latest script in the
+   thread, instead of a new story. */
+export const REVIEW_COMMAND = "/review"
+/** Whether what was typed is the review command, however it is spaced or cased. */
+export const isReviewCommand = (text: string) => text.trim().toLowerCase() === REVIEW_COMMAND
+
+/* A finished script is read, when the creator asks, by a reviewer that
+   has seen nothing but the script: not the request, not the brief, not
+   the conversation. What it says it understood is the first test (a story
+   that is not understood from its words alone is not working), and each
+   note names a scene, a problem and a fix; a note it is unsure of says so. */
 export type ReviewNote = {
   /** The scene the note is about, counted from 1, or null for the whole script. */
   scene: number | null

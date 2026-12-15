@@ -315,7 +315,7 @@ export type RunResult = {
   language: string | null
   sources: ScriptSource[]
   tags: string[]
-  /** What the fresh-eyes reviewer said, or null where it could not read the script. */
+  /** What the fresh-eyes reviewer said. Null as written: a script is reviewed only when the creator asks (startReview). */
   review: Review | null
   model: string
   usage: Record<string, number>
@@ -339,6 +339,29 @@ export async function finishScript(db: Db, id: string, result: RunResult, now = 
       updatedAt: now,
     })
     .where(and(eq(scripts.id, id), eq(scripts.status, "generating")))
+    .returning({ id: scripts.id })
+  return updated.length > 0
+}
+
+/* ---------- the review ---------- */
+
+/** What the reviewer is given: the creator's own finished script, as its words are now. */
+export async function startReview(db: Db, userId: string, id: string): Promise<{ id: string; title: string; body: string }> {
+  const [row] = await db
+    .select({ title: scripts.title, body: scripts.body })
+    .from(scripts)
+    .where(and(eq(scripts.id, id), eq(scripts.userId, userId), eq(scripts.status, "ready")))
+    .limit(1)
+  if (!row) throw new ScriptError("Only a finished script of yours can be reviewed.")
+  return { id, ...row }
+}
+
+/** Keeps what the reviewer said, in place of any earlier review. False when the script is gone or not finished. */
+export async function finishReview(db: Db, id: string, review: Review, now = new Date()): Promise<boolean> {
+  const updated = await db
+    .update(scripts)
+    .set({ review, updatedAt: now })
+    .where(and(eq(scripts.id, id), eq(scripts.status, "ready")))
     .returning({ id: scripts.id })
   return updated.length > 0
 }
