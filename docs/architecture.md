@@ -194,10 +194,13 @@ real. After the script, a fourth agent proposes how the story is to be
 drawn and who is in it, and a picture model draws a design sheet for
 each character once the creator has approved the look; then a fifth
 writes the prompt of each scene and the picture model draws a frame per
-scene, with the sheets beside it, into a storyboard. Read this before
-changing anything under `lib/script/`, `lib/library/`, `lib/scripts.ts`,
-`lib/cast.ts` or `lib/frames.ts`. Why it is built this way, with what was measured on the
-library's API, is in [script-research.md](script-research.md).
+scene, with the sheets beside it, into a storyboard; and a speech model
+reads each scene aloud, in a voice the creator chooses, into a voice-over
+whose clips time the scenes. Read this before changing anything under
+`lib/script/`, `lib/library/`, `lib/scripts.ts`, `lib/cast.ts`,
+`lib/frames.ts` or `lib/voice.ts`. Why it is built this way, with what
+was measured on the library's API, is in
+[script-research.md](script-research.md).
 
 ```
 browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
@@ -211,15 +214,18 @@ browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
    │                                     draw.ts     look + one member ──▶ a design sheet       Google picture model
    │                                                 look + a scene's prompt + sheets ──▶ a frame
    │                                     frames.ts   scene + look + cast in it ──▶ the frame's prompt  no tools
+   │                                     voice.ts    a scene's words + language + voice ──▶ a clip     Google speech model
    │                                          │
    │                                   lib/library/search.ts ──▶ lib/library/client.ts ──▶ library API (GET only)
    │                                          │
-   ├── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`  (brief, body, review, revised_from_id, style, palette, format, look_approved_at)
+   ├── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`  (brief, body, review, revised_from_id, style, palette, format, look_approved_at, voice)
    │        │                lib/cast.ts    ──▶ Postgres `script_characters` ──▶ `media_assets` (source 'generated') ──▶ the bucket
    │        │                lib/frames.ts  ──▶ Postgres `script_frames`     ──▶ `media_assets` (source 'generated') ──▶ the bucket
+   │        │                lib/voice.ts   ──▶ Postgres `script_audio`      ──▶ `media_assets` (source 'generated', kind 'audio') ──▶ the bucket
    │        ├── POST /api/scripts/[id]/cast                         proposes the look
    │        ├── POST /api/scripts/[id]/characters/[id]/draw         draws one sheet, after the answer
-   │        └── POST /api/scripts/[id]/frames { scenes? }           draws a frame per scene, one at a time, after the answer
+   │        ├── POST /api/scripts/[id]/frames { scenes? }           draws a frame per scene, one at a time, after the answer
+   │        └── POST /api/scripts/[id]/voice { scenes? }            records a clip per scene, one at a time, after the answer
 ```
 
 The Write page (`/studio/script`) is a chat: `components/script/script-chat.tsx`
@@ -439,6 +445,62 @@ look is approved, because the sheets are drawn in it too.
 A story's frames go with the story, and the media clean-up spares any
 asset a frame names.
 
+### The voice-over
+
+A **clip** is one scene read aloud: the scene's words as plain text
+(`narrationOf` in `lib/voice.ts`: no cues, no marks, no Markdown, one
+line), in the voice chosen for the story. Every write of the
+`script_audio` table is in `lib/voice.ts`: a row per recording, with the
+scene's index, the words it read (`narration`, a snapshot), the voice, the
+asset, how long it plays (`duration_ms`) and a status `recording` →
+`recorded` or `failed`, moved by compare-and-set as a frame's is. Clips
+are never overwritten: recording a scene again adds a row, the page plays
+the newest recorded and lists the earlier ones, and a clip is gone only
+when the creator removes it or the story goes.
+
+The voice is a column of `scripts` (`voice`, one of `VOICES` in
+`lib/script/rules.ts`: Gemini's prebuilt voices by name, Kore by default),
+written by `chooseVoice` in `lib/scripts.ts` and read into every clip
+opened from then on; clips already recorded keep the voice they were read
+in, which is on their row. `POST /api/scripts/[id]/voice` takes
+`{ scenes: [index, ...] }`, or nothing for every scene. `startClips`
+refuses a scene longer than 5,000 characters of plain words, skips a scene
+already being recorded, and counts the scenes asked for, with the clips
+being recorded now, against the creator's 60 clips a day
+(`MAX_CLIPS_PER_DAY`, counted as pictures are, from the `generated`
+`media_assets` rows of kind `audio`). The route answers 202 and reads
+after the answer with `after()`, one scene at a time: the voice agent
+(`lib/script/agents/voice.ts`, `speakScene`) asks the speech model for a
+WAV of the words in the script's language, told to read as a storyteller
+to children; the clip's length is read from the WAV's header
+(`audioDurationMs` in `lib/media-sniff.ts`); `finishClip` keeps the sound
+as a `generated` asset of kind `audio`, the first such kind: uploads still
+refuse sound, and a sound is never on a post (`postable` in
+`lib/media-rules.ts` keeps it out of the composer, the drafts and the
+worker). A reading that fails is recorded on its clip, and one that never
+reports back reads as failed after five minutes, as a frame does. The
+page polls while any clip is recording.
+
+The script's view carries every clip (`audio` in `ScriptView`, `ClipView`
+in `lib/voice.ts`), each with `stale`: true when the scene's words are no
+longer the ones it read, or the scene is gone. **The times become real:**
+`scenes(body, measuredMs)` in `lib/script/rules.ts` takes how long each
+scene's newest clip of its present words plays (`measuredDurations`), and
+when every scene has one the start and end of each scene are the
+recordings' instead of the word count's, with `measured` set on each
+scene. The board computes the durations once and hands them to the Scenes
+view, the storyboard's cards and the Voice column, so the same times are
+everywhere; "Copy scenes" and "Copy the storyboard" use them too, and the
+storyboard's table gains a column of signed links to the clips. The Voice
+column (`components/script/voice-column.tsx`) is the voice to read in,
+"Record all scenes" and then "Record the missing", and a card per scene:
+a player, the clip's length and voice, a link to save the sound, and for
+the owner Record, Record again or Record the new words, Remove, and the
+earlier clips; clips of scenes the script no longer has are listed apart.
+
+A story's clips go with the story, and the media clean-up spares any
+asset a clip names.
+
 ### What is checked afterwards
 
 The model is not trusted to cite correctly. `lib/script/citations.ts`
@@ -465,21 +527,23 @@ directory; copies stay.
 
 - Only the files directly under `lib/script/agents/` and `lib/script/model.ts` import `ai` and `@ai-sdk/*`. The SDK changes often; its version is pinned exactly in `package.json`.
 - Only `lib/library/` calls the library, and only with GET.
-- Only `lib/scripts.ts` writes the `scripts` table, only `lib/cast.ts` writes `script_characters`, and only `lib/frames.ts` writes `script_frames`; every read and write in the three is scoped to the asking user. `lib/frames.ts` does not import `lib/scripts.ts`, which reads the frames into the script's view.
+- Only `lib/scripts.ts` writes the `scripts` table, only `lib/cast.ts` writes `script_characters`, only `lib/frames.ts` writes `script_frames`, and only `lib/voice.ts` writes `script_audio`; every read and write in the four is scoped to the asking user. `lib/frames.ts` and `lib/voice.ts` do not import `lib/scripts.ts`, which reads the frames and the clips into the script's view.
 - `lib/script/rules.ts` is the part the browser may import.
 
 ### Changing the model
 
 The model is `SCRIPT_MODEL`, `provider:model` (`anthropic`, `openai` or
 `google`), read by `lib/script/model.ts`; the default is in that file.
-The picture model is `IMAGE_MODEL`, on Google only, with the same Google
-key. Everything is written and drawn on the studio's keys. (For a day in
+The picture model is `IMAGE_MODEL` and the speech model `SPEECH_MODEL`,
+both on Google only, with the same Google key. Everything is written,
+drawn and read on the studio's keys. (For a day in
 December 2026 creators could bring a key of their own; it was taken out
 because creators are not people who hold API keys, and migration 0007
 drops its table.) Tests never call a model: they use the SDK's mocks (the
 tests beside each agent in `lib/script/agents/`, a mock picture model for
-`draw.ts`), a stand-in library (`tests/fake-library.ts`) and a stand-in
-bucket (`tests/fake-s3.ts`).
+`draw.ts`, a mock speech model for `voice.ts` answering a WAV made by
+`tests/wav.ts`), a stand-in library (`tests/fake-library.ts`) and a
+stand-in bucket (`tests/fake-s3.ts`).
 
 ## Under Next.js 16 with Cache Components
 

@@ -88,25 +88,29 @@ see.
 
 Scripts are written by an AI model, which the studio pays for by the
 word, and may draw on the WeBuddhist library; a story's pictures (the
-characters' design sheets) are drawn by a Google picture model, paid for
-by the picture. Four settings:
+characters' design sheets and the storyboard's frames) are drawn by a
+Google picture model, paid for by the picture, and its voice-over is read
+by a Google speech model, paid for by the character. Five settings:
 
 | Setting | What it is | Without it |
 | --- | --- | --- |
 | `SCRIPT_MODEL` | Which model writes, as `provider:model`. Providers: `anthropic`, `openai`, `google`. | The default in `lib/script/model.ts` |
 | The provider's key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` | Only the chosen provider's is needed | The Script page says scripts cannot be written here, and the box is off |
 | `IMAGE_MODEL` and `GOOGLE_GENERATIVE_AI_API_KEY` | Which model draws the sheets and the frames, as `google:model`; only Google draws for the studio | The default in `lib/script/model.ts`; without the Google key the script's page says pictures cannot be drawn here, and keeps the cast in words |
+| `SPEECH_MODEL` and the same Google key | Which model reads the scenes aloud, as `google:model` | The default in `lib/script/model.ts`; without the Google key the script's page says the voice-over cannot be recorded here |
 | `LIBRARY_API_KEY` | The key for the library's API | Scripts are still written, without passages, and the page says so |
 
 To change the model or the provider, set `SCRIPT_MODEL` and that
 provider's key; Render redeploys. Scripts already written are untouched
 (each row records which model wrote it, in `scripts.model`). Pictures
-also need storage (`AWS_*`, as uploads do): a sheet or a frame is a file
-in the bucket under `media/<user>/<asset>/generated.<ext>`, and a
-`media_assets` row with `source = 'generated'`.
+and clips also need storage (`AWS_*`, as uploads do): a sheet, a frame or
+a clip is a file in the bucket under `media/<user>/<asset>/generated.<ext>`,
+and a `media_assets` row with `source = 'generated'` (kind `audio` for a
+clip; nothing else in the studio makes or takes sound).
 
 - **Cost.** One story is one run of the day's allowance but up to three agents: planning (up to eight calls), writing (up to eight, plus a short one to name the script) and the review (one). Each row keeps the tokens it used (`scripts.usage`, the writing's figures overwriting the planning's). A creator can start 30 runs in 24 hours and one at a time; a revision is a run; both limits are in `lib/script/rules.ts` and `lib/scripts.ts`. Set a spending limit in the provider's console as well.
 - **Pictures.** Proposing the look is one more call of the writing model (`lib/script/agents/cast.ts`). Each design sheet is one call of the picture model; each frame of the storyboard is one short call of the writing model (`lib/script/agents/frames.ts`, the prompt) and one of the picture model, with the sheets of the cast in the scene sent along as images. "Draw all scenes" is one request that draws every scene in turn, so a twenty-scene story is twenty pictures. A creator can have 60 pictures drawn in 24 hours (`MAX_IMAGES_PER_DAY` in `lib/script/rules.ts`, counted from the `generated` rows of `media_assets` plus the frames being drawn). A sheet or a frame drawn again keeps the earlier one, and all of them count against the creator's storage quota until the member, the frame or the story is deleted. Set a spending limit on the Google key as well.
+- **The voice-over.** Each clip is one call of the speech model with one scene's words (5,000 characters at most), answered as a WAV of about 48 KB a second, which is kept in the bucket. "Record all scenes" is one request that reads every scene in turn. A creator can have 60 clips recorded in 24 hours (`MAX_CLIPS_PER_DAY`, counted from the `generated` rows of `media_assets` of kind `audio` plus the clips being recorded). A clip recorded again keeps the earlier one, and all of them count against the creator's storage quota until the clip or the story is deleted. The Google key's spending limit covers these too.
 - **The library key.** The same header would be accepted by the library's write routes. The studio only ever sends GET (`lib/library/client.ts`); ask the library's team for a read-only key all the same.
 - **A deploy interrupts runs.** A script being written when the service restarts is lost; its page says the run was interrupted, ten minutes after it began, and offers the request again.
 - **Node.** The AI SDK needs Node 22 or later (`engines` in `package.json`). Check the service's Node version on Render before the first deploy with this tool.
@@ -122,7 +126,9 @@ could not record a failed drawing` means even that failed, and the member
 or frame reads as failed five minutes after the drawing began
 (`DRAW_TIMEOUT_MS`). `frames: could not read the sheet of` means a sheet
 was not in the bucket when a frame was drawn; the frame was drawn without
-it.
+it. A reading that fails is recorded on the clip in the same way; `voice:
+could not record a failed reading` means even that failed, and the clip
+reads as failed after the same five minutes.
 
 ## Before a network's review passes
 

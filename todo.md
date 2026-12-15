@@ -79,7 +79,7 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
 - [ ] **`LIBRARY_API_KEY` in `.env.local`**, and ask the library's team
       whether they can issue a read-only key: the one in use is accepted
       by the API's write routes too.
-- [ ] **Run migrations 0007, 0008, 0009 and 0010** (`npm run db:migrate`). 0007
+- [ ] **Run migrations 0007 to 0011** (`npm run db:migrate`). 0007
       drops the `model_keys` table and `users.script_model`, which 0006
       added on 15 December for the own-key feature that was taken out
       the same day. 0008 adds `briefed` to the script status, and the
@@ -87,11 +87,14 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       the story's stages. 0009 adds the look to `scripts` (`style`,
       `palette`, `format`, `look_approved_at`) and the `script_characters`
       table for the cast and its sheets. 0010 adds the `script_frames`
-      table for the storyboard. Nothing on `main` reads any of it.
+      table for the storyboard. 0011 adds `audio` to the media kinds,
+      `voice` to `scripts` and the `script_audio` table for the
+      voice-over. Nothing on `main` reads any of it.
 - [ ] **`GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local`** for the pictures
-      (the sheets are drawn on Google only; `IMAGE_MODEL` picks the model),
-      with a spending limit in Google's console. Storage (`AWS_*`) must be
-      set too: a sheet is a file in the bucket.
+      and the voice-over (both on Google only; `IMAGE_MODEL` and
+      `SPEECH_MODEL` pick the models), with a spending limit in Google's
+      console. Storage (`AWS_*`) must be set too: a sheet, a frame or a
+      clip is a file in the bucket.
 - [ ] **Try it signed in**, on the branch: ask for a story at 2 minutes;
       a plan with six beats should come first; edit a beat; Write the
       script; does the script follow the beats in order, and is the word
@@ -108,8 +111,8 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       or Tibetan; edit and save; share with tags, open the directory
       from a second account (the plan shows, the review does not), and
       use the script as a starting point there; stop sharing; delete.
-- [ ] **Try the look**, on a finished script: the page is four columns
-      (Story, Script, Characters, Storyboard); Propose the look; are the style and
+- [ ] **Try the look**, on a finished script: the page is five columns
+      (Story, Script, Characters, Storyboard, Voice); Propose the look; are the style and
       palette words a painter would use, and is every character of the
       script in the cast with placed features; edit a member and the
       shape; Approve the look; Draw the sheet for one character and
@@ -128,6 +131,20 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       a picture link; Remove a frame; delete the story and check the
       bucket is rid of its frames. Watch the Google console for the cost
       of a full storyboard.
+- [ ] **Try the voice-over**, on a finished script: choose a voice;
+      Record the scene for one scene and play it: does it read as a
+      storyteller, in the script's language, without the directions or
+      the marks; is the length shown the clip's; Record all scenes and
+      watch the column go from Recording to Recorded; do the times in
+      Scenes and on the storyboard's cards change to the recordings'
+      (the Scenes footer says "as recorded"); edit a scene's words and
+      see its clip marked as recorded for earlier words, and the times
+      go back to the word count, then Record the new words; Save the
+      sound and play the file; change the voice and Record again, and
+      see both clips kept with their voices; Copy the storyboard and
+      open a clip link; a Tibetan script gets times once recorded;
+      Remove a clip; delete the story and check the bucket is rid of its
+      clips. Watch the Google console for the cost of a full voice-over.
 - [ ] **Close the tab mid-run** and open My scripts a minute later: the
       script should be there, finished.
 - [ ] **Before merging**: Render's Node version is 22 or later; set the
