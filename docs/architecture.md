@@ -298,10 +298,21 @@ directory; copies stay.
 
 ### Changing the model
 
-`SCRIPT_MODEL` is `provider:model` (`anthropic`, `openai` or `google`),
-read by `lib/script/model.ts`; the default is in that file. Nothing else
-names a provider. Tests never call a model: they use the SDK's mock
-(`lib/script/agent.test.ts`), and a stand-in library (`tests/fake-library.ts`).
+The studio's own model is `SCRIPT_MODEL`, `provider:model` (`anthropic`,
+`openai` or `google`), read by `lib/script/model.ts`; the default is in
+that file. A creator may instead bring a key of their own for any of the
+three services (`lib/script/providers.ts` names them, their default model,
+and how their keys begin; it is browser-safe). The key is checked with a
+one-word request before it is kept, sealed under its own purpose with the
+creator and service as context (`lib/model-keys.ts`, the one place that
+reads `model_keys` and `users.script_model`), and opened only to build the
+model for a run. The choice of model travels with each generate request
+(`model`: `studio` or `own:<provider>:<model id>`) and is remembered on the
+user; a remembered model that `providers.ts` no longer lists falls back to
+the studio's. The models offered per service are that short list, so a
+newer model is a line there. Tests never call a model: they use the
+SDK's mock (`lib/script/agent.test.ts`), and a stand-in library
+(`tests/fake-library.ts`).
 
 ## Under Next.js 16 with Cache Components
 
