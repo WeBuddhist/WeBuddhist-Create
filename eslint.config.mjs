@@ -103,9 +103,9 @@ const eslintConfig = defineConfig([
           {
             from: "^@/lib/crypto$",
             names: ["open", "seal"],
-            onlyIn: ["^lib/social-accounts\\.ts$", "^lib/publish/oauth\\.ts$", ...TEST_FILES],
+            onlyIn: ["^lib/social-accounts\\.ts$", "^lib/publish/oauth\\.ts$", "^lib/model-keys\\.ts$", ...TEST_FILES],
             message:
-              "Sealed values are opened in one place each: an account's tokens in lib/social-accounts.ts (getFreshAccessToken), a sign-in round trip's state in lib/publish/oauth.ts.",
+              "Sealed values are opened in one place each: an account's tokens in lib/social-accounts.ts (getFreshAccessToken), a sign-in round trip's state in lib/publish/oauth.ts, a creator's AI key in lib/model-keys.ts.",
           },
           {
             from: "^firebase-admin",

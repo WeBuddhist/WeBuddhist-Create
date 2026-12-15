@@ -15,6 +15,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core"
 
+import type { Provider } from "../script/providers"
 import type { ScriptSource } from "../script/rules"
 
 /* The studio's own database. It follows the main site's conventions (uuid
@@ -48,6 +49,9 @@ export const users = pgTable(
     /** IANA zone, e.g. "Asia/Kolkata". Null until the browser has told us;
         schedules are shown and entered in it. */
     timezone: text("timezone"),
+    /** Which model writes their scripts (a ModelChoice, lib/script/providers.ts):
+        null for the studio's own, "own:google" for their Google key. */
+    scriptModel: text("script_model"),
     ...timestamps,
   },
   (table) => [
@@ -345,6 +349,27 @@ export const scripts = pgTable(
   ],
 )
 
+/* A key a creator brought for an AI service, so that their scripts are
+   written on their own account (lib/model-keys.ts). One per service. The
+   key is sealed by lib/crypto.ts and opened only to write a script; what
+   is shown back is its last few characters, `hint`. Replacing a key is
+   an update of the row; removing it deletes the row. */
+export const modelKeys = pgTable(
+  "model_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** A Provider from lib/script/providers.ts. Text, so a new service is no migration. */
+    provider: text("provider").$type<Provider>().notNull(),
+    keyEnc: text("key_enc").notNull(),
+    hint: text("hint").notNull(),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("model_keys_user_id_provider_idx").on(table.userId, table.provider)],
+)
+
 export const postsRelations = relations(posts, ({ many }) => ({
   targets: many(postTargets),
 }))
@@ -360,6 +385,7 @@ export type PostRow = typeof posts.$inferSelect
 export type PostTargetRow = typeof postTargets.$inferSelect
 export type MediaAssetRow = typeof mediaAssets.$inferSelect
 export type ScriptRow = typeof scripts.$inferSelect
+export type ModelKeyRow = typeof modelKeys.$inferSelect
 export type ScriptStatus = ScriptRow["status"]
 export type PostStatus = PostRow["status"]
 export type PostTargetStatus = PostTargetRow["status"]

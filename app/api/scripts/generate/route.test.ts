@@ -25,7 +25,7 @@ vi.mock("@/lib/script/model", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/script/model")>()),
   scriptModel: () => {
     if (model instanceof Error) throw model
-    return { name: "test:model", model }
+    return { name: "test:model", model, own: false }
   },
 }))
 
@@ -145,6 +145,17 @@ describe("POST /api/scripts/generate", () => {
 
     expect((await ask({ prompt: "anger", durationSeconds: "long" })).status).toBe(400)
     expect((await ask("not an object")).status).toBe(400)
+    expect(await listScripts(db(), caller!.id)).toEqual([])
+  })
+
+  it("refuses a model the creator has no key for, and one it does not know", async () => {
+    const unkeyed = await ask({ prompt: "a script on anger", durationSeconds: 60, model: "own:google:gemini-3.5-flash" })
+    expect(unkeyed.status).toBe(422)
+    expect((await unkeyed.json()).message).toMatch(/no key from Google/)
+
+    const unknown = await ask({ prompt: "a script on anger", durationSeconds: 60, model: "own:google:gemini-1.0-pro" })
+    expect(unknown.status).toBe(422)
+    expect((await unknown.json()).message).toMatch(/Choose a model from the menu/)
     expect(await listScripts(db(), caller!.id)).toEqual([])
   })
 
