@@ -4,6 +4,7 @@ import { and, arrayContains, asc, count, desc, eq, gt, inArray, isNotNull, isNul
 import type { Db, Executor, Tx } from "@/lib/db"
 import { scriptCharacters, scripts, users, type ScriptCharacterRow, type ScriptRow, type ScriptStatus } from "@/lib/db/schema"
 import { frameAssetIds, framesOf, type FrameView } from "@/lib/frames"
+import { clipAssetIds, clipsOf, type ClipView } from "@/lib/voice"
 import * as media from "@/lib/media"
 import type { MediaView } from "@/lib/media-rules"
 import {
@@ -26,6 +27,9 @@ import {
   type Review,
   type ScriptSource,
   type SheetStatus,
+  DEFAULT_VOICE,
+  isVoice,
+  type Voice,
 } from "@/lib/script/rules"
 
 /* A creator's scripts, and the directory of the ones they have shared.
@@ -80,6 +84,10 @@ export type ScriptView = {
   look: LookView
   /** The storyboard: every frame drawn, newest first (lib/frames.ts). */
   frames: FrameView[]
+  /** The voice-over: every clip recorded, newest first (lib/voice.ts). */
+  audio: ClipView[]
+  /** The voice the story is read in. */
+  voice: Voice
   tags: string[]
   shared: boolean
   authorName: string
@@ -368,6 +376,7 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
     : []
   const look = await lookOf(db, row, now)
   const frames = await framesOf(db, row, now)
+  const audio = await clipsOf(db, row, now)
   return {
     id: row.id,
     title: row.title,
@@ -383,6 +392,8 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
     revisedIntoIds: revisions.map((revision) => revision.id),
     look,
     frames,
+    audio,
+    voice: row.voice && isVoice(row.voice) ? row.voice : DEFAULT_VOICE,
     tags: row.tags,
     shared: row.visibility === "public",
     authorName: found.authorName?.trim() || ANONYMOUS,
@@ -559,11 +570,25 @@ export async function deleteScript(db: Db, userId: string, id: string) {
     .from(scriptCharacters)
     .where(eq(scriptCharacters.scriptId, id))
   const frames = await frameAssetIds(db, id)
+  const clips = await clipAssetIds(db, id)
   await db.delete(scripts).where(and(eq(scripts.id, id), eq(scripts.userId, userId)))
   await media.discardUnused(db, userId, [
     ...sheets.flatMap((row) => [...row.earlierSheetIds, ...(row.sheetAssetId ? [row.sheetAssetId] : [])]),
     ...frames,
+    ...clips,
   ])
+}
+
+/* ---------- the voice ---------- */
+
+/** Chooses the voice the story's scenes are read in from now on. Clips already recorded keep theirs. */
+export async function chooseVoice(db: Db, userId: string, id: string, voice: string, now = new Date()) {
+  await own(db, userId, id)
+  if (!isVoice(voice)) throw new ScriptError("That is not one of the voices.")
+  await db
+    .update(scripts)
+    .set({ voice, updatedAt: now })
+    .where(and(eq(scripts.id, id), eq(scripts.userId, userId)))
 }
 
 /* ---------- the look ---------- */
