@@ -77,6 +77,11 @@ export function presignPut(key: string, mime: string, bytes: number, expiresIn =
   })
 }
 
+/** Writes a file the server holds, such as a picture the studio drew, straight to the bucket. */
+export async function put(key: string, bytes: Uint8Array, mime: string) {
+  await config().client.send(new PutObjectCommand({ ...target(key), Body: bytes, ContentType: mime, ContentLength: bytes.byteLength }))
+}
+
 export async function createMultipart(key: string, mime: string) {
   const { UploadId } = await config().client.send(new CreateMultipartUploadCommand({ ...target(key), ContentType: mime }))
   if (!UploadId) throw new Error("S3 did not start the multipart upload")

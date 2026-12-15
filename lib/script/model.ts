@@ -2,22 +2,25 @@ import "server-only"
 import { createAnthropic } from "@ai-sdk/anthropic"
 import { createGoogle } from "@ai-sdk/google"
 import { createOpenAI } from "@ai-sdk/openai"
-import type { LanguageModel } from "ai"
+import type { ImageModel, LanguageModel } from "ai"
 
-/* Which model writes scripts.
+/* Which model writes scripts, and which draws.
 
-   One setting chooses it, SCRIPT_MODEL, as "provider:model":
-   "anthropic:claude-sonnet-5-5", "openai:…", "google:…". Each provider's
-   key is read here and handed over by name, so the settings the studio
-   reads are all in .env.example and none is picked up from the
-   environment behind its back. Everything is written on the studio's
-   keys: creators bring none of their own.
+   One setting chooses the writer, SCRIPT_MODEL, as "provider:model":
+   "anthropic:claude-sonnet-5-5", "openai:…", "google:…". Another chooses
+   the picture model, IMAGE_MODEL, on Google alone (the only provider the
+   studio draws with: see docs/operations.md). Each provider's key is read
+   here and handed over by name, so the settings the studio reads are all
+   in .env.example and none is picked up from the environment behind its
+   back. Everything is written and drawn on the studio's keys: creators
+   bring none of their own.
 
    This file and the agents under lib/script/agents/ are the only ones that know the AI
    SDK. Changing provider is a change of setting; changing SDK is a change
-   of these two files. */
+   of these files. */
 
 export const DEFAULT_SCRIPT_MODEL = "anthropic:claude-sonnet-5-5"
+export const DEFAULT_IMAGE_MODEL = "google:gemini-3.1-flash-image-preview"
 
 export const PROVIDERS = ["anthropic", "openai", "google"] as const
 export type Provider = (typeof PROVIDERS)[number]
@@ -81,4 +84,39 @@ export function scriptModel(): ScriptModel {
     throw new ModelNotConfigured(`Scripts are written by ${name}, and ${STUDIO_KEYS[provider].setting} is not set on this deployment.`)
   }
   return { name, model: build(provider, id, apiKey) }
+}
+
+export type PictureModel = {
+  /** As set: "google:gemini-3.1-flash-image-preview". */
+  name: string
+  model: ImageModel
+}
+
+function chosenImage(): { name: string; id: string; key: string | undefined } {
+  const name = process.env.IMAGE_MODEL?.trim() || DEFAULT_IMAGE_MODEL
+  const colon = name.indexOf(":")
+  const provider = name.slice(0, colon)
+  const id = name.slice(colon + 1)
+  if (colon < 1 || !id || provider !== "google") {
+    throw new ModelNotConfigured(`IMAGE_MODEL is "${name}". It should be a Google picture model, like "${DEFAULT_IMAGE_MODEL}".`)
+  }
+  return { name, id, key: STUDIO_KEYS.google.key() }
+}
+
+/** Whether pictures can be drawn on this deployment. */
+export function isImageConfigured(): boolean {
+  try {
+    return !!chosenImage().key
+  } catch {
+    return false
+  }
+}
+
+/** The studio's picture model. Throws ModelNotConfigured when the setting is wrong or Google's key is missing. */
+export function imageModel(): PictureModel {
+  const { name, id, key: apiKey } = chosenImage()
+  if (!apiKey) {
+    throw new ModelNotConfigured(`Pictures are drawn by ${name}, and ${STUDIO_KEYS.google.setting} is not set on this deployment.`)
+  }
+  return { name, model: createGoogle({ apiKey }).image(id) }
 }

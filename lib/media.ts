@@ -1,10 +1,11 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
-import { and, eq, inArray, lt, notExists, sql } from "drizzle-orm"
+import { and, eq, gt, inArray, lt, notExists, or, sql } from "drizzle-orm"
 
 import type { Db } from "@/lib/db"
-import { mediaAssets, postMedia, type MediaAssetRow } from "@/lib/db/schema"
+import { mediaAssets, postMedia, scriptCharacters, type MediaAssetRow } from "@/lib/db/schema"
 import {
+  IMAGE_MIMES,
   MAX_IMAGE_BYTES,
   MAX_VIDEO_BYTES,
   PART_BYTES,
@@ -187,6 +188,66 @@ export async function completeUpload(
   return toView(ready, null)
 }
 
+export type GeneratedImage = { bytes: Uint8Array; mime: string; filename: string }
+
+/* A picture the studio drew for a creator (a character's design sheet, a
+   frame of a storyboard). It never passed through a browser: the bytes
+   are here, so they go to the bucket and the row is ready at once. The
+   size is read from the picture itself. */
+export async function createGenerated(db: Db, userId: string, image: GeneratedImage): Promise<MediaAssetRow> {
+  if (!(IMAGE_MIMES as readonly string[]).includes(image.mime))
+    throw new MediaError("The picture model answered with a kind of file the studio does not keep.")
+  if (image.bytes.byteLength === 0) throw new MediaError("The picture model answered with an empty file.")
+  if ((await storageUsed(db, userId)) + image.bytes.byteLength > STORAGE_QUOTA_BYTES) {
+    throw new MediaError(
+      `This would take you past the ${megabytes(STORAGE_QUOTA_BYTES)} each creator can keep in the studio. Delete what you no longer need and try again.`,
+    )
+  }
+  const id = randomUUID()
+  const storageKey = `media/${userId}/${id}/generated.${EXTENSIONS[image.mime]}`
+  await storage.put(storageKey, image.bytes, image.mime)
+  const measured = imageSize(image.bytes, image.mime)
+  const [row] = await db
+    .insert(mediaAssets)
+    .values({
+      id,
+      userId,
+      kind: "image",
+      source: "generated",
+      status: "ready",
+      storageKey,
+      mime: image.mime,
+      bytes: image.bytes.byteLength,
+      originalFilename: image.filename.slice(0, 255) || `picture.${EXTENSIONS[image.mime]}`,
+      width: measured?.width ?? null,
+      height: measured?.height ?? null,
+      readyAt: new Date(),
+    })
+    .returning()
+  return row
+}
+
+/** How many pictures the studio has drawn for the creator since `since`. */
+export async function countGeneratedSince(db: Pick<Db, "select">, userId: string, since: Date): Promise<number> {
+  const [row] = await db
+    .select({ drawn: sql<number>`count(*)::int` })
+    .from(mediaAssets)
+    .where(
+      and(
+        eq(mediaAssets.userId, userId),
+        eq(mediaAssets.source, "generated"),
+        eq(mediaAssets.kind, "image"),
+        gt(mediaAssets.createdAt, since),
+      ),
+    )
+  return row.drawn
+}
+
+/** The creator's ready images among `ids`, in the order given, with a link to show each. */
+export async function viewAssets(db: Pick<Db, "select">, userId: string, ids: string[]): Promise<MediaView[]> {
+  return Promise.all((await readyAssets(db, userId, ids)).map((row) => toView(row, null)))
+}
+
 /** Stops an upload, or removes a file no post uses. */
 export async function deleteAsset(db: Db, userId: string, assetId: string) {
   const [asset] = await db
@@ -263,8 +324,9 @@ export async function readyAssets(db: Pick<Db, "select">, userId: string, ids: s
 const DAY_MS = 24 * 60 * 60_000
 
 /* Housekeeping, run now and then by the worker: uploads that were started
-   and abandoned, and files that have been on no post for a day (the
-   creator took them off a draft, or closed the tab before saving). */
+   and abandoned, and files that have been on no post and no character for
+   a day (the creator took them off a draft, or closed the tab before
+   saving; a story and its sheets were deleted). */
 export async function cleanUpMedia(db: Db, now = new Date()) {
   if (!storage.isStorageConfigured()) return 0
   const cutoff = new Date(now.getTime() - DAY_MS)
@@ -279,6 +341,14 @@ export async function cleanUpMedia(db: Db, now = new Date()) {
             .select({ one: sql`1` })
             .from(postMedia)
             .where(eq(postMedia.mediaAssetId, mediaAssets.id)),
+        ),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(scriptCharacters)
+            .where(
+              or(eq(scriptCharacters.sheetAssetId, mediaAssets.id), sql`${mediaAssets.id} = any(${scriptCharacters.earlierSheetIds})`),
+            ),
         ),
       ),
     )
