@@ -5,10 +5,13 @@ import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
 import {
   ArrowClockwiseIcon,
+  ArrowRightIcon,
+  CaretDownIcon,
   CopyIcon,
   CopySimpleIcon,
   FilmStripIcon,
   PencilSimpleIcon,
+  PenNibIcon,
   TrashIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
@@ -27,6 +30,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -35,6 +39,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { LocalTime } from "@/components/local-time"
 import { unwrap } from "@/components/publish/unwrap"
+import { BriefSummary } from "@/components/script/brief-card"
+import { ReviewCard } from "@/components/script/review-card"
 import { Scenes } from "@/components/script/scenes"
 import { ScriptText } from "@/components/script/script-text"
 import { ShareDialog } from "@/components/script/share-dialog"
@@ -56,14 +62,17 @@ import {
 /* One script, as its page shows it. What that is depends on where the
    script stands:
 
-   - still being written: a note that says so, and the page keeps asking
-     until it is done (useScript);
+   - still being planned or written: a note that says so, and the page
+     keeps asking until it is done (useScript);
+   - planned and not written: the plan, and the way to the Write page to
+     go on with it;
    - not written: why, what was asked for, and a way to ask again;
    - written: the script set for reading, or as the scenes of a video
-     (components/script/scenes.tsx), the passages it cites beside it, and
-     for its owner the means to share, edit, copy and delete it.
-     Anyone else reading a shared script sees the text, its sources and
-     whose it is, and can take a copy of their own to work on. */
+     (components/script/scenes.tsx), the plan it was written from, the
+     passages it cites and the review beside it, and for its owner the
+     means to share, edit, copy and delete it. Anyone else reading a
+     shared script sees the text, its plan, its sources and whose it is,
+     and can take a copy of their own to work on. */
 export function ScriptReader({ script: initial }: { script: ScriptView }) {
   const script = useScript(initial)
   const [error, setError] = useState<string | null>(null)
@@ -71,13 +80,14 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
   const [view, setView] = useState<"script" | "scenes">("script")
 
   if (script.status === "generating") {
+    const planning = !script.brief
     return (
-      <Frame title="Your script is being written">
+      <Frame title={planning ? "Your story is being planned" : "Your script is being written"}>
         <div role="status" className="flex items-start gap-3 border p-4 text-sm">
           <Spinner className="mt-0.5" />
           <p className="text-pretty">
-            This can take a few minutes. The page shows the script as soon as it is ready, and you do not have to wait here: it will be in
-            My scripts.
+            This can take a few minutes. The page shows the {planning ? "plan" : "script"} as soon as it is ready, and you do not have to
+            wait here: it will be in My scripts.
           </p>
         </div>
         <Asked script={script} />
@@ -85,9 +95,32 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
     )
   }
 
+  if (script.status === "briefed") {
+    return (
+      <Frame title="Your story is planned, and not yet written">
+        <Asked script={script} />
+        {script.brief ? (
+          <section aria-labelledby="brief-heading" className="flex flex-col gap-3 border p-4">
+            <h2 id="brief-heading" className="font-heading text-sm font-medium">
+              The plan
+            </h2>
+            <BriefSummary brief={script.brief} />
+          </section>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button render={<Link href={`/studio/script?resume=${script.id}`} />} nativeButton={false}>
+            <PenNibIcon data-icon="inline-start" />
+            Go on with this story
+          </Button>
+          <DeleteButton scriptId={script.id} onError={setError} />
+        </div>
+      </Frame>
+    )
+  }
+
   if (script.status === "failed") {
     return (
-      <Frame title="This script was not written">
+      <Frame title={script.brief ? "This script was not written" : "This story was not planned"}>
         <Alert variant="destructive" role="alert">
           <WarningCircleIcon />
           <AlertTitle>The run did not finish</AlertTitle>
@@ -95,7 +128,10 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
         </Alert>
         <Asked script={script} />
         <div className="flex flex-wrap gap-2">
-          <Button render={<Link href={`/studio/script?again=${script.id}`} />} nativeButton={false}>
+          <Button
+            render={<Link href={script.brief ? `/studio/script?resume=${script.id}` : `/studio/script?again=${script.id}`} />}
+            nativeButton={false}
+          >
             <ArrowClockwiseIcon data-icon="inline-start" />
             Try again
           </Button>
@@ -132,6 +168,7 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
           </p>
         </div>
         <Asked script={script} />
+        <Revisions script={script} />
         {script.shared && script.tags.length > 0 ? (
           <ul aria-label="Tags" className="flex flex-wrap gap-1.5">
             {script.tags.map((tag) => (
@@ -206,7 +243,7 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
             </TabsContent>
           </Tabs>
         )}
-        {/* Beside the script the sources keep their place on the screen and
+        {/* Beside the script the plan, the sources and the review keep their place on the screen and
             scroll on their own, so a long list of them does not carry the
             page past the end of the script, and a long script does not
             leave them behind. Under it, on a narrow screen, they are part
@@ -215,6 +252,20 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
             at the sides room for a focus ring, which a box that scrolls
             would otherwise cut off. */}
         <aside className="flex flex-col gap-6 lg:sticky lg:top-0 lg:-mx-1 lg:-my-6 lg:max-h-dvh lg:overflow-y-auto lg:px-1 lg:py-6">
+          {script.brief ? (
+            <Collapsible render={<section aria-labelledby="brief-heading" />} className="flex flex-col gap-2">
+              <CollapsibleTrigger
+                render={<Button variant="ghost" size="sm" className="group -ms-2 w-fit font-heading text-sm font-medium" />}
+                nativeButton={false}
+              >
+                <h2 id="brief-heading">The plan</h2>
+                <CaretDownIcon data-icon="inline-end" className="transition-transform group-data-[panel-open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <BriefSummary brief={script.brief} />
+              </CollapsibleContent>
+            </Collapsible>
+          ) : null}
           {/* The first source brings its own space above it. */}
           <section aria-labelledby="sources-heading" className="flex flex-col gap-1">
             <h2 id="sources-heading" className="font-heading text-sm font-medium">
@@ -222,6 +273,14 @@ export function ScriptReader({ script: initial }: { script: ScriptView }) {
             </h2>
             <Sources body={script.body} sources={script.sources} />
           </section>
+          {script.review ? (
+            <section aria-labelledby="review-heading" className="flex flex-col gap-2">
+              <h2 id="review-heading" className="font-heading text-sm font-medium">
+                Review
+              </h2>
+              <ReviewCard review={script.review} />
+            </section>
+          ) : null}
         </aside>
       </div>
     </div>
@@ -234,6 +293,27 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
       <h1 className="text-2xl font-heading font-semibold tracking-tight">{title}</h1>
       {children}
     </div>
+  )
+}
+
+/** The scripts this one was revised from and into: its owner's own, so nobody else is shown them. */
+function Revisions({ script }: { script: ScriptView }) {
+  if (!script.revisedFromId && script.revisedIntoIds.length === 0) return null
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      {script.revisedFromId ? (
+        <Link href={`/studio/script/${script.revisedFromId}`} className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
+          Revised from an earlier script
+          <ArrowRightIcon />
+        </Link>
+      ) : null}
+      {script.revisedIntoIds.map((id, index) => (
+        <Link key={id} href={`/studio/script/${id}`} className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
+          {script.revisedIntoIds.length === 1 ? "Revised into a later script" : `Revision ${index + 1}`}
+          <ArrowRightIcon />
+        </Link>
+      ))}
+    </p>
   )
 }
 
@@ -267,7 +347,8 @@ async function copyScenes(script: ScriptView) {
     toast.add({
       type: "success",
       title: "Copied",
-      description: "The scenes are on your clipboard as a table: scene, start, visual, words. Paste it into a spreadsheet or a video tool.",
+      description:
+        "The scenes are on your clipboard as a table: scene, start, end, visual, audio, text, words. Paste it into a spreadsheet or a video tool.",
     })
   } catch {
     toast.add({ type: "error", title: "Could not copy", description: "The browser did not allow it. Open Scenes and copy them by hand." })

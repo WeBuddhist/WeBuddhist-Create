@@ -9,8 +9,10 @@ import {
   BooksIcon,
   ChatTextIcon,
   CopyIcon,
+  EyeIcon,
   FunnelIcon,
   MagnifyingGlassIcon,
+  MapTrifoldIcon,
   PenNibIcon,
   WarningCircleIcon,
   WifiSlashIcon,
@@ -40,9 +42,11 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace"
+import { BriefCard } from "@/components/script/brief-card"
 import { PromptInput } from "@/components/script/prompt-input"
+import { ReviewCard } from "@/components/script/review-card"
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
-import { isOver, isRunning, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
+import { isOver, isRunning, openTurn, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
 import type { Cost } from "@/lib/library/search"
 import type { ScriptView } from "@/lib/scripts"
@@ -56,6 +60,8 @@ import {
   plainText,
   spokenSeconds,
   wordsFor,
+  type Brief,
+  type GenerateInput,
 } from "@/lib/script/rules"
 import { cn } from "@/lib/utils"
 
@@ -67,6 +73,8 @@ type Props = {
   /** A request to begin with: "try again" on a script that failed brings its own. */
   initialPrompt?: string
   initialDuration?: number
+  /** A story planned earlier and not yet written, to go on with: its brief opens the thread. */
+  resume?: ScriptView | null
 }
 
 /* Requests to start from: the short one is the button, the long one is what it puts in the box. */
@@ -86,31 +94,44 @@ const MEASURE = "max-w-3xl"
 
 const count = (number: number, one: string) => `${number.toLocaleString("en")} ${one}${number === 1 ? "" : "s"}`
 
-/* The Write page: a conversation in which each message asks for a script.
+/* The Write page: a conversation in which each message asks for a story.
 
    Before anything is asked it is a question, the box to answer it in and a
-   few requests to start from. After that it is a thread, the box at its
-   foot: the request on the creator's side, and against it what the agent
-   does (each search of the WeBuddhist library, stage by stage as it
-   happens) and then the script, arriving as it is written. A finished script stays in the thread, with
-   the way to its own page, where it is edited, shared and checked against
-   its sources.
+   few ideas to start from. After that it is a thread, the box at its
+   foot. A story goes in stages, each a turn of the thread:
 
-   Every message is a script of its own. The route does not revise an
-   earlier one, and the line under the box says so, since a thread invites
-   "make it shorter".
+   1. The idea, on the creator's side; against it what the story agent
+      does (each search of the WeBuddhist library, stage by stage as it
+      happens) and then the plan of the story, as a card the creator can
+      edit: the meaning, the character, the six beats. "Try another story"
+      asks for a different plan of the same idea, as a sibling card.
+   2. "Write the script" sends the plan as edited; against it the script,
+      arriving as it is written, and under it what a reviewer who saw
+      only the script made of it. A finished script stays in the thread,
+      with the way to its own page, where it is edited, shared and checked
+      against its sources.
+   3. "Revise the script" sends the review and the creator's notes; the
+      script is written again as a new script, and the earlier one stays.
 
-   The thread is the page's memory only: the scripts themselves are saved
-   as they are written and are in My scripts whatever happens to this tab. */
-export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initialDuration }: Props) {
+   A message in the box is always a new story. To change a finished script
+   by hand, its own page has the editor.
+
+   The thread is the page's memory only: the stories themselves are saved
+   as they go and are in My scripts whatever happens to this tab. A story
+   planned earlier and left there is taken up again through `resume`. */
+export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initialDuration, resume = null }: Props) {
   const [prompt, setPrompt] = useState(initialPrompt)
   const [duration, setDuration] = useState(initialDuration && isDuration(initialDuration) ? initialDuration : DEFAULT_DURATION)
-  const { turns, start } = useGenerate()
+  const { turns, start } = useGenerate(
+    resume?.brief && (resume.status === "briefed" || resume.status === "failed") ? [resumed(resume)] : [],
+  )
   const box = useRef<HTMLTextAreaElement>(null)
 
   const empty = turns.length === 0
   const busy = turns.some(isRunning)
   const unavailable = !modelReady
+  // A plan the script has been asked from is what it was: the card closes. It opens again if the writing failed, to be asked again.
+  const written = new Set(turns.filter((turn) => turn.stage === "script" && turn.phase !== "failed").map((turn) => turn.id))
 
   /** Puts a request in the box, for the creator to change or send. */
   const offer = (request: string, seconds?: number) => {
@@ -118,6 +139,7 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
     if (seconds && isDuration(seconds)) setDuration(seconds)
     box.current?.focus()
   }
+  const ask = (input: GenerateInput, seconds: number) => void start(input, seconds)
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col gap-4", empty && "justify-center")}>
@@ -133,7 +155,15 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
       ) : (
         <>
           <h1 className="sr-only">New script</h1>
-          <ScriptThread turns={turns} onAgain={(turn) => offer(turn.prompt, turn.durationSeconds)} />
+          <ScriptThread
+            turns={turns}
+            busy={busy}
+            closed={written}
+            onAgain={(turn) => offer(turn.prompt, turn.durationSeconds)}
+            onAnother={(turn) => ask({ stage: "brief", prompt: turn.prompt, durationSeconds: turn.durationSeconds }, turn.durationSeconds)}
+            onWrite={(turn, brief) => turn.id && ask({ stage: "script", id: turn.id, brief }, turn.durationSeconds)}
+            onRevise={(turn, notes) => turn.id && ask({ stage: "revise", id: turn.id, notes }, turn.durationSeconds)}
+          />
         </>
       )}
 
@@ -157,7 +187,7 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
           duration={duration}
           onDuration={setDuration}
           onSend={() => {
-            void start({ prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration })
+            ask({ stage: "brief", prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration }, duration)
             setPrompt("")
           }}
           busy={busy}
@@ -169,7 +199,7 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
         <p id={HELP} className="text-xs text-pretty text-muted-foreground">
           {empty
             ? "Enter sends, Shift+Enter starts a new line. Write in the language you want the story in."
-            : "Each message asks for a new story. To change one that is written, open it and edit it there."}
+            : "Each message plans a new story. To change a script that is written, revise it under its review, or open it and edit it there."}
         </p>
       </div>
 
@@ -188,10 +218,31 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
   )
 }
 
+/** A story planned earlier, as the turn that planned it. */
+function resumed(script: ScriptView): Turn {
+  return {
+    ...openTurn("turn-0", { stage: "brief", prompt: script.prompt ?? "", durationSeconds: script.durationSeconds }, script.durationSeconds),
+    phase: "done",
+    id: script.id,
+    brief: script.brief,
+  }
+}
+
+type ThreadProps = {
+  turns: Turn[]
+  busy: boolean
+  /** The ids of the plans a script has been asked from. */
+  closed: Set<string | null>
+  onAgain: (turn: Turn) => void
+  onAnother: (turn: Turn) => void
+  onWrite: (turn: Turn, brief: Brief) => void
+  onRevise: (turn: Turn, notes: string) => void
+}
+
 /* The thread: for each turn the request, then what came of it. The request
    is what the view holds to when a turn begins, and the answer is followed
    as it grows, until the reader scrolls away from it. */
-export function ScriptThread({ turns, onAgain }: { turns: Turn[]; onAgain: (turn: Turn) => void }) {
+export function ScriptThread({ turns, busy, closed, onAgain, onAnother, onWrite, onRevise }: ThreadProps) {
   return (
     <MessageScrollerProvider autoScroll>
       <MessageScroller className="flex-1">
@@ -203,7 +254,15 @@ export function ScriptThread({ turns, onAgain }: { turns: Turn[]; onAgain: (turn
                 <Asked turn={turn} />
               </MessageScrollerItem>,
               <MessageScrollerItem key={`${turn.key}-answer`} messageId={`${turn.key}-answer`}>
-                <Answer turn={turn} onAgain={() => onAgain(turn)} />
+                <Answer
+                  turn={turn}
+                  busy={busy}
+                  closed={closed.has(turn.id)}
+                  onAgain={() => onAgain(turn)}
+                  onAnother={() => onAnother(turn)}
+                  onWrite={(brief) => onWrite(turn, brief)}
+                  onRevise={(notes) => onRevise(turn, notes)}
+                />
               </MessageScrollerItem>,
             ])}
           </MessageScrollerContent>
@@ -214,35 +273,57 @@ export function ScriptThread({ turns, onAgain }: { turns: Turn[]; onAgain: (turn
   )
 }
 
-/** The creator's side of a turn: what was asked for, and at what length. */
+/** The creator's side of a turn: the idea, or what they pressed, and at what length. */
 function Asked({ turn }: { turn: Turn }) {
+  const said =
+    turn.stage === "brief"
+      ? turn.prompt
+      : turn.stage === "script"
+        ? "Write the script from this plan."
+        : turn.prompt || "Revise the script with the reviewer's notes."
   return (
     <Message align="end">
       <MessageContent>
         <Bubble align="end" variant="muted">
-          <BubbleContent className="whitespace-pre-line">{turn.prompt}</BubbleContent>
+          <BubbleContent className="whitespace-pre-line">{said}</BubbleContent>
         </Bubble>
-        <MessageFooter className="tabular-nums">
-          {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words
-        </MessageFooter>
+        {turn.stage === "brief" ? (
+          <MessageFooter className="tabular-nums">
+            {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words
+          </MessageFooter>
+        ) : null}
       </MessageContent>
     </Message>
   )
 }
 
-/* The agent's side of a turn. While the run is heard it is what the lines
-   say: the searches, then the words. Once the run has ended, or gone out
-   of hearing, it is the script as it was saved, which is the one to trust:
-   its title is written after its text, and a mark that names no passage
-   the library gave has been taken out. */
-function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
+type AnswerProps = {
+  turn: Turn
+  busy: boolean
+  /** For a plan: the script has been asked from it. */
+  closed: boolean
+  onAgain: () => void
+  onAnother: () => void
+  onWrite: (brief: Brief) => void
+  onRevise: (notes: string) => void
+}
+
+/* The agents' side of a turn. While the run is heard it is what the lines
+   say: the searches, then the plan or the words. Once the run has ended,
+   or gone out of hearing, it is the story as it was saved, which is the
+   one to trust: a script's title is written after its text, a mark that
+   names no passage the library gave has been taken out, and the review
+   is kept with it. */
+function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: AnswerProps) {
   const { script, unread } = useSavedScript(turn.id, turn.phase === "done" || turn.phase === "lost")
   const failure = turn.phase === "failed" ? turn.message : script?.status === "failed" ? script.errorMessage : null
   const written = script?.status === "ready" ? script : null
+  const planned = turn.stage === "brief" ? (turn.brief ?? script?.brief ?? null) : null
+  const review = turn.review ?? written?.review ?? null
   // Out of hearing and not yet saved: there is nothing sure to show but that it goes on.
-  const away = turn.phase === "lost" && !written && failure === null
-  // Turned away before a run began: over the day's limit, a run already going, no connection.
-  const refused = turn.phase === "failed" && turn.id === null
+  const away = turn.phase === "lost" && !written && !planned && failure === null
+  // Turned away before anything was done: over the day's limit, a run already going, no connection.
+  const refused = turn.phase === "failed" && turn.searches.length === 0 && turn.text === ""
 
   return (
     <Message>
@@ -260,10 +341,30 @@ function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
             ))}
             {turn.phase === "searching" && turn.searches.every(isOver) ? (
               <TraceLine status="running">
+                <TraceIcon>{turn.stage === "brief" ? <MapTrifoldIcon /> : <PenNibIcon />}</TraceIcon>
+                <TraceTitle>{turn.stage === "brief" ? "Planning the story" : "Writing the script"}</TraceTitle>
+              </TraceLine>
+            ) : null}
+            {turn.stage === "brief" && (planned || turn.phase === "done") ? (
+              <TraceLine>
                 <TraceIcon>
-                  <PenNibIcon />
+                  <MapTrifoldIcon />
                 </TraceIcon>
-                <TraceTitle>Writing the script</TraceTitle>
+                <TraceTitle>Planned the story</TraceTitle>
+              </TraceLine>
+            ) : null}
+            {turn.stage !== "brief" && (turn.phase === "reviewing" || review || (turn.phase === "done" && written)) ? (
+              <TraceLine status={turn.phase === "reviewing" ? "running" : undefined}>
+                <TraceIcon>
+                  <EyeIcon />
+                </TraceIcon>
+                <TraceTitle>
+                  {turn.phase === "reviewing"
+                    ? "Reading it with fresh eyes"
+                    : review
+                      ? "Read it with fresh eyes"
+                      : "Could not read it with fresh eyes this time"}
+                </TraceTitle>
               </TraceLine>
             ) : null}
           </Trace>
@@ -283,7 +384,21 @@ function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
           </Marker>
         ) : null}
 
-        {written ? (
+        {planned ? (
+          <Bubble variant="ghost">
+            <BubbleContent>
+              <BriefCard
+                key={turn.id ?? turn.key}
+                brief={planned}
+                editable={!closed && failure === null}
+                busy={busy}
+                onWrite={onWrite}
+                onAnother={onAnother}
+                className={MEASURE}
+              />
+            </BubbleContent>
+          </Bubble>
+        ) : written ? (
           <Written script={written} />
         ) : failure === null && !away && turn.text ? (
           <Bubble variant="ghost">
@@ -293,22 +408,32 @@ function Answer({ turn, onAgain }: { turn: Turn; onAgain: () => void }) {
           </Bubble>
         ) : null}
 
+        {written && review ? (
+          <Bubble variant="ghost">
+            <BubbleContent>
+              <ReviewCard review={review} onRevise={onRevise} busy={busy} className={MEASURE} />
+            </BubbleContent>
+          </Bubble>
+        ) : null}
+
         {failure !== null ? (
           <Alert variant="destructive">
             <WarningCircleIcon />
-            <AlertTitle>The script was not written</AlertTitle>
+            <AlertTitle>{turn.stage === "brief" ? "The story was not planned" : "The script was not written"}</AlertTitle>
             <AlertDescription>{failure}</AlertDescription>
           </Alert>
         ) : null}
 
         {failure !== null ? (
-          <MessageFooter className="px-0">
-            <Button variant="outline" size="sm" onClick={onAgain}>
-              <ArrowCounterClockwiseIcon data-icon="inline-start" />
-              Use this request again
-            </Button>
-          </MessageFooter>
-        ) : turn.id && (written || turn.phase === "done" || unread) ? (
+          turn.stage === "brief" ? (
+            <MessageFooter className="px-0">
+              <Button variant="outline" size="sm" onClick={onAgain}>
+                <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                Use this request again
+              </Button>
+            </MessageFooter>
+          ) : null
+        ) : turn.id && turn.stage !== "brief" && (written || turn.phase === "done" || unread) ? (
           <MessageFooter className="flex-wrap gap-2">
             <Button variant="outline" size="sm" render={<Link href={`/studio/script/${turn.id}`} />} nativeButton={false}>
               Open the script

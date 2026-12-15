@@ -55,6 +55,7 @@ export function ScriptList({ scripts, directory = false }: { scripts: ScriptCard
 
 function Standing({ script }: { script: ScriptCard }) {
   if (script.status === "generating") return <Badge variant="outline">Being written</Badge>
+  if (script.status === "briefed") return <Badge variant="outline">Planned, not written</Badge>
   if (script.status === "failed") return <Badge variant="destructive">Not written</Badge>
   if (script.shared) return <Badge>Shared</Badge>
   return <span>Private</span>

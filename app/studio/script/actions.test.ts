@@ -47,6 +47,7 @@ async function ready(owner: CurrentUser) {
     language: "en",
     sources: [],
     tags: ["anger"],
+    review: null,
     model: "test:model",
     usage: { inputTokens: 10, outputTokens: 10 },
   })

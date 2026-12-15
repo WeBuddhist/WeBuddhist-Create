@@ -25,7 +25,9 @@ export const metadata: Metadata = { title: "New script" }
    page keeps a least height and scrolls as any other.
 
    `?again=<script>` begins with the request of one of the creator's own
-   scripts: where "Try again" on a failed one leads.
+   scripts: where "Try again" on a failed one leads. `?resume=<script>`
+   begins with the plan of one of their stories that was planned and not
+   written: where "Go on with this story" on its page leads.
 
    The thread is the conversation's state in the browser, and nothing else
    remembers it. Coming to this address while on it (the Script menu's
@@ -43,9 +45,10 @@ export default function NewScriptPage({ searchParams }: PageProps<"/studio/scrip
 }
 
 async function NewScript({ searchParams }: Pick<PageProps<"/studio/script">, "searchParams">) {
-  const { again } = await searchParams
+  const { again, resume } = await searchParams
   const user = await requireUser("/studio/script")
   const before = z.uuid().safeParse(again).success ? await getScript(db(), user.id, again as string) : null
+  const planned = z.uuid().safeParse(resume).success ? await getScript(db(), user.id, resume as string) : null
   return (
     <ScriptChat
       key={crypto.randomUUID()}
@@ -53,6 +56,7 @@ async function NewScript({ searchParams }: Pick<PageProps<"/studio/script">, "se
       libraryReady={isLibraryConfigured()}
       initialPrompt={before?.prompt ?? ""}
       initialDuration={before?.mine ? before.durationSeconds : undefined}
+      resume={planned?.mine ? planned : null}
     />
   )
 }

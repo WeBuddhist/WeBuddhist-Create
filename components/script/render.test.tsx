@@ -11,7 +11,7 @@ import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
 import type { Search, Turn } from "@/components/script/use-generate"
 import type { ScriptCard, ScriptView } from "@/lib/scripts"
-import type { ScriptSource } from "@/lib/script/rules"
+import type { Brief, Review, ScriptSource } from "@/lib/script/rules"
 
 /* A smoke test: each of the Script tool's screens renders to HTML from
    plausible data without throwing, and says what it should. It does not
@@ -71,6 +71,10 @@ const script = (over: Partial<ScriptView>): ScriptView => ({
   status: "ready",
   errorMessage: null,
   sources,
+  brief: null,
+  review: null,
+  revisedFromId: null,
+  revisedIntoIds: [],
   tags: ["patience", "anger"],
   shared: false,
   authorName: "Tenzin",
@@ -95,14 +99,41 @@ const card = (over: Partial<ScriptCard>): ScriptCard => ({
   ...over,
 })
 
+const brief: Brief = {
+  meaning: "A fox learns that a kept promise is worth more than a quick meal.",
+  character: "A young fox who wants to be trusted by the farm animals.",
+  setting: "A farm at the edge of a forest, late summer.",
+  beats: {
+    hook: "The fox slips into the henhouse at night, and a hen asks it to wait until morning.",
+    conflict: "The fox is hungry, and the other foxes laugh at a fox that waits.",
+    journey: "It waits one night, then two, and the hunger grows.",
+    turningPoint: "On the third morning the hen leads it to the fallen apples it had never seen.",
+    transformation: "The fox shares the apples with the foxes that laughed.",
+    lesson: "What is given freely feeds more than what is taken.",
+  },
+  teaching: "Generosity (dana), the first of the perfections.",
+}
+
+const review: Review = {
+  understood: "A fox promises a hen to wait, and is fed in the end by waiting.",
+  verdict: "pass",
+  notes: [
+    { scene: 2, problem: "The other foxes appear with no introduction.", fix: "Give them a line in the first scene.", sure: true },
+    { scene: null, problem: "The lesson is said twice.", fix: "Say it once, at the end.", sure: false },
+  ],
+}
+
 const turn = (over: Partial<Turn>): Turn => ({
   key: "turn-1",
+  stage: "script",
   prompt: "A reflection on patience, for the moment someone is rude to you",
   durationSeconds: 120,
   phase: "writing",
   id: script({}).id,
   text: "",
   searches: [],
+  brief: null,
+  review: null,
   message: null,
   ...over,
 })
@@ -137,7 +168,19 @@ function render(node: ReactNode, saved?: ScriptView) {
   return renderToString(<QueryClientProvider client={client}>{node}</QueryClientProvider>).replaceAll("<!-- -->", "")
 }
 
-const thread = (over: Partial<Turn>, saved?: ScriptView) => render(<ScriptThread turns={[turn(over)]} onAgain={() => {}} />, saved)
+const thread = (over: Partial<Turn>, saved?: ScriptView) =>
+  render(
+    <ScriptThread
+      turns={[turn(over)]}
+      busy={false}
+      closed={new Set()}
+      onAgain={() => {}}
+      onAnother={() => {}}
+      onWrite={() => {}}
+      onRevise={() => {}}
+    />,
+    saved,
+  )
 
 /** The Write page on a deployment that can write and search. */
 const chat = (over: Partial<ComponentProps<typeof ScriptChat>> = {}) => <ScriptChat modelReady libraryReady {...over} />
@@ -182,6 +225,7 @@ describe("the Script tool's screens render", () => {
 
   it("thread: the request with its length, and each search stage by stage as it goes", () => {
     const html = thread({
+      stage: "brief",
       phase: "searching",
       searches: [search(["patience", "anger"], 3), { ...search(["forbearance"], 0), matched: null, chosen: null, found: null }],
     })
@@ -202,7 +246,7 @@ describe("the Script tool's screens render", () => {
     // The second has only been asked for.
     expect(html).toContain("Searching the WeBuddhist library")
     expect(html).toContain("1 phrase")
-    expect(html).not.toContain("Writing the script")
+    expect(html).not.toContain("Planning the story")
     expect(html).not.toContain("Open the script")
   })
 
@@ -283,8 +327,8 @@ describe("the Script tool's screens render", () => {
   })
 
   it("thread: a request that was refused says why and offers itself again", () => {
-    const html = thread({ phase: "failed", id: null, message: "You have asked for 30 scripts today." })
-    expect(html).toContain("The script was not written")
+    const html = thread({ stage: "brief", phase: "failed", id: null, message: "You have asked for 30 scripts today." })
+    expect(html).toContain("The story was not planned")
     expect(html).toContain("You have asked for 30 scripts today.")
     expect(html).toContain("Use this request again")
     // Nothing ran, so there is no run to show.
@@ -299,6 +343,51 @@ describe("the Script tool's screens render", () => {
     })
     expect(html).toContain("Stopped searching the WeBuddhist library")
     expect(html).toContain("The model stopped answering.")
+  })
+
+  it("thread: a planned story is a card of its plan, open to edit, with the way to write it or try another", () => {
+    const html = thread({ stage: "brief", phase: "done", brief })
+    expect(html).toContain("Planned the story")
+    expect(html).toContain('aria-label="The story&#x27;s plan"')
+    expect(html).toContain("A fox learns that a kept promise")
+    expect(html).toContain("Turning point")
+    expect(html).toContain("<textarea")
+    expect(html).toContain("Write the script")
+    expect(html).toContain("Try another story")
+    expect(html).not.toContain("Open the script")
+    // Once the script has been asked from it, the plan is read-only.
+    const closed = render(
+      <ScriptThread
+        turns={[turn({ stage: "brief", phase: "done", brief })]}
+        busy
+        closed={new Set([script({}).id])}
+        onAgain={() => {}}
+        onAnother={() => {}}
+        onWrite={() => {}}
+        onRevise={() => {}}
+      />,
+    )
+    expect(closed).not.toContain("<textarea")
+    expect(closed).not.toContain("Write the script")
+    expect(closed).toContain("A fox learns that a kept promise")
+  })
+
+  it("thread: a writing turn says what was pressed, shows the review under the saved script, and offers a revision", () => {
+    const saved = script({ review })
+    const html = thread({ stage: "script", phase: "done", brief }, saved)
+    expect(html).toContain("Write the script from this plan.")
+    expect(html).not.toContain("about 280 words")
+    expect(html).toContain("Read it with fresh eyes")
+    expect(html).toContain("When someone is rude to you")
+    expect(html).toContain("A listener would follow this story.")
+    expect(html).toContain("A fox promises a hen")
+    expect(html).toContain("Revise the script")
+    expect(html).toContain("Open the script")
+    // While the reviewer reads, the line says so.
+    expect(thread({ stage: "script", phase: "reviewing", text: "The words." })).toContain("Reading it with fresh eyes")
+    // A revision turn carries the creator's notes.
+    expect(thread({ stage: "revise", phase: "writing", prompt: "Make the hen kinder." })).toContain("Make the hen kinder.")
+    expect(thread({ stage: "revise", phase: "writing", prompt: "" })).toContain("Revise the script with the reviewer")
   })
 
   it("thread: a run out of hearing says the script is still being written, then shows it", () => {
@@ -450,7 +539,10 @@ describe("the Script tool's screens render", () => {
 
   it("script: one still being written says so, and what was asked", () => {
     const html = render(<ScriptReader script={script({ status: "generating", title: "", body: "", sources: [] })} />)
-    expect(html).toContain("Your script is being written")
+    expect(html).toContain("Your story is being planned")
+    expect(render(<ScriptReader script={script({ status: "generating", title: "", body: "", sources: [], brief })} />)).toContain(
+      "Your script is being written",
+    )
     expect(html).toContain("A reflection on patience")
     expect(html).not.toContain("Copy text")
   })
@@ -464,10 +556,41 @@ describe("the Script tool's screens render", () => {
       errorMessage: "The model was busy. Try again in a minute.",
     })
     const html = render(<ScriptReader script={failed} />)
-    expect(html).toContain("This script was not written")
+    expect(html).toContain("This story was not planned")
     expect(html).toContain("The model was busy.")
     expect(html).toContain(`href="/studio/script?again=${failed.id}"`)
     expect(html).toContain("Delete")
+    // Planned, then the writing failed: back to the plan, not to the request.
+    const planned = render(<ScriptReader script={script({ ...failed, brief })} />)
+    expect(planned).toContain("This script was not written")
+    expect(planned).toContain(`href="/studio/script?resume=${failed.id}"`)
+  })
+
+  it("script: one planned and not written shows the plan and the way to go on", () => {
+    const html = render(<ScriptReader script={script({ status: "briefed", title: "", body: "", sources: [], brief })} />)
+    expect(html).toContain("planned, and not yet written")
+    expect(html).toContain("A fox learns that a kept promise is worth more than a quick meal.")
+    expect(html).toContain("Turning point")
+    expect(html).toContain(`href="/studio/script?resume=${script({}).id}"`)
+    expect(html).not.toContain("Copy text")
+  })
+
+  it("script: a finished one shows its plan folded, its review beside the sources, and the scripts it was revised from and into", () => {
+    const html = render(<ScriptReader script={script({ brief, review, revisedFromId: "earlier-id", revisedIntoIds: ["later-id"] })} />)
+    // The plan is folded until opened, so only its heading is on the page.
+    expect(html).toContain("The plan")
+    expect(html).toContain("Review")
+    expect(html).toContain("A listener would follow this story.")
+    expect(html).toContain("A fox promises a hen")
+    expect(html).toContain("Scene 2")
+    expect(html).toContain("Say it once, at the end.")
+    expect(html).not.toContain("Revise the script")
+    expect(html).toContain('href="/studio/script/earlier-id"')
+    expect(html).toContain('href="/studio/script/later-id"')
+    // Someone else's shared script: the plan, but not the review.
+    const theirs = render(<ScriptReader script={script({ brief, review: null, mine: false, shared: true })} />)
+    expect(theirs).toContain("The plan")
+    expect(theirs).not.toContain("Review")
   })
 
   it("list: a creator's own scripts say where each stands", () => {
