@@ -15,7 +15,6 @@ import {
   ScriptCard,
   SkillsCard,
   StoryboardCard,
-  VideoCard,
 } from "@/components/home/studio-cards"
 import { site } from "@/lib/site"
 
@@ -121,7 +120,7 @@ function Canvas() {
 
       <div className="absolute top-1/2 left-full flex -translate-y-1/2 items-center gap-7 pl-7 zoom-(--k)">
         <div className="flex w-72 flex-col gap-7">
-          <VideoCard />
+          <LibraryCard />
           <ScriptCard />
           <PublishCard />
         </div>

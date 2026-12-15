@@ -8,14 +8,12 @@ import {
   ClockIcon,
   CompassIcon,
   FacebookLogoIcon,
-  FilmSlateIcon,
   FilmStripIcon,
   InstagramLogoIcon,
   LightningIcon,
   LinkedinLogoIcon,
   MagnifyingGlassIcon,
   PaperPlaneTiltIcon,
-  PlayIcon,
   QuotesIcon,
   TextAlignLeftIcon,
   ThreadsLogoIcon,
@@ -26,7 +24,6 @@ import { LogoMark } from "@/components/home/logo"
 import { BrandMark } from "@/components/publish/network-brand"
 import { cn } from "@/lib/utils"
 import monastery from "@/public/home/monastery.webp"
-import monasteryDawn from "@/public/home/monastery-dawn.svg"
 
 /**
  * Static pictures of the studio's tools, drawn in markup so they stay sharp at
@@ -254,36 +251,8 @@ export function SkillsCard({ className }: CardProps) {
   )
 }
 
-/* The frame is a Trazo-style drawing of the scene the caption describes,
-   built from the spec in the trazo-illustration-style skill. */
-export function VideoCard({ className }: CardProps) {
-  return (
-    <MockCard icon={FilmSlateIcon} label="Video" meta="9:16 · 1080p" className={className}>
-      <div className="flex flex-col gap-3 p-3">
-        <div className="relative">
-          <Image src={monasteryDawn} alt="" sizes="320px" draggable={false} className="aspect-video w-full object-cover" />
-          <span className="absolute inset-0 m-auto flex size-9 items-center justify-center bg-background/90">
-            <PlayIcon weight="fill" className="size-3.5" />
-          </span>
-          <span className="absolute bottom-2 left-2 bg-foreground/80 px-1.5 py-0.5 text-background tabular-nums">0:22</span>
-        </div>
-        <p className="leading-normal text-muted-foreground">Dawn light on a mountain monastery, slow push-in, prayer flags moving.</p>
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between">
-            <span>Rendering scene 3 of 5</span>
-            <span className="text-muted-foreground tabular-nums">64%</span>
-          </div>
-          <div className="h-1 bg-muted">
-            <div className="h-full w-[64%] bg-primary" />
-          </div>
-        </div>
-      </div>
-    </MockCard>
-  )
-}
-
-/* The storyboard's frame: the monastery the Video card describes, as the
-   one finished picture among the drawn cards. */
+/* The storyboard's frame: a scene of the script, as the one finished
+   picture among the drawn cards. */
 export function StoryboardCard({ className }: CardProps) {
   return (
     <MockCard icon={FilmStripIcon} label="Storyboard" meta="Scene 3 of 5 · Reflection" className={className}>

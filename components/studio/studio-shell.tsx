@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { legal, site } from "@/lib/site"
 
 /* The studio's frame, from the top: a header with the name on one side and,
-   on the other, the way around the five tools
+   on the other, the way around the four tools
    (components/studio/studio-nav.tsx), who is signed in, the appearance and
    the docs; the page; and a footer with the legal pages. The way out is in
    the menu the account opens (components/studio/account-menu.tsx).

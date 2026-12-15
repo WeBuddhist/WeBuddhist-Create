@@ -9,7 +9,7 @@ import { studioTools, type StudioPlace } from "@/components/studio/tools"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLinkItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
-/* The studio's way around: the five tools in the header, in the order a
+/* The studio's way around: the four tools in the header, in the order a
    piece of work moves through them. From `lg` up they stand before the
    account, on the header's far side; below that the header has no room for
    them, so they have a row of their own under the logo and are spread

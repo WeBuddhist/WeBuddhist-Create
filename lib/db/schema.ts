@@ -112,8 +112,8 @@ export const socialAccounts = pgTable(
   ],
 )
 
-/* A file a creator has put in the studio: uploaded from their computer
-   today, made by the studio's video tool later (`source`). It lives in the
+/* A file a creator has put in the studio, uploaded from their computer
+   (`source` says where it came from). It lives in the
    studio's bucket under `storage_key`; the row is what posts point at.
    uploading → ready | failed. Only the size, the type and (for images) the
    dimensions are checked by the server; a video's dimensions and length

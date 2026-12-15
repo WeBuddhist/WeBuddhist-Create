@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { HooksCard, LibraryCard, PassageCard, PublishCard, ScriptCard, SkillsCard, VideoCard } from "@/components/home/studio-cards"
+import { HooksCard, LibraryCard, PassageCard, PublishCard, ScriptCard, SkillsCard } from "@/components/home/studio-cards"
 import { cn } from "@/lib/utils"
 
 const features: {
@@ -12,7 +12,7 @@ const features: {
   visual: ReactNode
 }[] = [
   {
-    title: "Search the texts",
+    title: "Citation suggestions",
     body: "Ask in plain language and get passages from the WeBuddhist library, each with its source, ready to cite.",
     className: "lg:col-span-3",
     wide: true,
@@ -24,8 +24,8 @@ const features: {
     ),
   },
   {
-    title: "Draft the script",
-    body: "Generate a script that keeps its citations, then shape the hook, the pacing and the length for each format.",
+    title: "Write a Buddhist story",
+    body: "Turn an idea into a story: its message, its characters and its scenes, written as a script that keeps every passage it quotes cited.",
     className: "lg:col-span-3",
     wide: true,
     visual: (
@@ -38,19 +38,13 @@ const features: {
   {
     title: "Start from a skill",
     body: "A directory of formats made for Buddhist content, from verse explainers to guided meditations.",
-    className: "lg:col-span-2",
+    className: "lg:col-span-3",
     visual: <SkillsCard className="w-full max-w-72" />,
-  },
-  {
-    title: "Generate the video",
-    body: "Turn the script into scenes and render them with AI video, without leaving the canvas.",
-    className: "lg:col-span-2",
-    visual: <VideoCard className="w-full max-w-72" />,
   },
   {
     title: "Publish everywhere",
     body: "Send one post to Instagram, Facebook, Threads, YouTube, LinkedIn and Bluesky, with a caption sized for each.",
-    className: "lg:col-span-2",
+    className: "lg:col-span-3",
     visual: <PublishCard className="w-full max-w-72" />,
   },
 ]
@@ -68,7 +62,7 @@ export function Features() {
             Everything between the text and the post
           </h2>
           <p className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-            Five tools share one canvas, so the source, the script and the finished video never drift apart.
+            Four tools share one canvas, so the source, the script and the post never drift apart.
           </p>
         </div>
 

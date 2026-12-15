@@ -16,12 +16,12 @@ describe("the studio's links to its tools", () => {
   it("names every tool and leads to each that is built", () => {
     const html = renderToStaticMarkup(<StudioNavItems pathname="/studio" />)
     expect(html).toContain('href="/studio/publish"')
-    for (const name of ["Library", "Script", "Skills", "Video", "Publish"]) expect(html).toContain(name)
+    for (const name of ["Library", "Script", "Skills", "Publish"]) expect(html).toContain(name)
   })
 
   it("says which tools are still coming, and does not link to them", () => {
     const html = renderToStaticMarkup(<StudioNavItems pathname="/studio" />)
-    expect(html.match(/aria-disabled="true"/g)).toHaveLength(3)
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2)
     expect(html).toContain(", coming soon")
   })
 

@@ -210,7 +210,7 @@ request. Each request is a new run and a new script; nothing revises an
 earlier one. The thread lives in the page only. What lasts is the `scripts`
 rows, so a finished turn reads its script from `/api/scripts/<id>`.
 
-The five tools are links in the studio's header
+The four tools are links in the studio's header
 (`components/studio/studio-nav.tsx`, from the list in
 `components/studio/tools.ts`). This tool's own pages (Write, My scripts
 and Directory) are `places` on the tool in that list, and its name in the

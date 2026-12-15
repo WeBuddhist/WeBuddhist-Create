@@ -1,4 +1,4 @@
-import { LibraryCard, PassageCard, PublishCard, ScheduleCard, ScriptCard, VideoCard } from "@/components/home/studio-cards"
+import { HooksCard, LibraryCard, PassageCard, PublishCard, ScheduleCard, ScriptCard } from "@/components/home/studio-cards"
 
 /**
  * The studio's canvas, seen from the sign-in page: the same cards as the home
@@ -21,7 +21,7 @@ export function StudioBackdrop() {
         </div>
         <div className="flex w-72 shrink-0 -translate-y-10 flex-col gap-7">
           <LibraryCard />
-          <VideoCard />
+          <HooksCard />
           <ScheduleCard />
         </div>
       </div>

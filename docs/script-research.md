@@ -167,8 +167,9 @@ What the choice costs, and how that is contained:
 Asked whether a script should be prose, as the tool writes it, or carry
 timestamps, the lead asked for what Higgsfield and its equivalents do, so
 that the studio reproduces a proven shape rather than inventing one. The
-scripts are meant to feed an AI video tool the studio will add, so the
-shape has to serve a video generator as well as a person at a teleprompter.
+scripts are meant to be taken to an AI video tool of the creator's choosing,
+so the shape has to serve a video generator as well as a person at a
+teleprompter.
 Each product's own pages were read on 14 December 2026; none was tried
 first-hand, and the pages are the vendors' own.
 
