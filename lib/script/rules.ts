@@ -102,6 +102,66 @@ export type Review = {
   notes: ReviewNote[]
 }
 
+/* After the script, the look: how the story is to be drawn, and who and
+   what is in it. The cast agent proposes a style (the medium and texture
+   of the pictures, in words a picture model follows), a palette, and the
+   cast: each character, and each prop and place that recurs, with its
+   appearance in words and the features that must stay the same from one
+   picture to the next, placed ("a mala on the left wrist"). The creator
+   edits all of it, then approves the look, which fixes the style; the
+   cast is drawn after that, one design sheet each, and every later picture
+   is drawn with the sheets beside it. */
+export const CHARACTER_ROLES = [
+  { key: "character", label: "Character" },
+  { key: "prop", label: "Prop" },
+  { key: "place", label: "Place" },
+] as const
+export type CharacterRole = (typeof CHARACTER_ROLES)[number]["key"]
+
+/** The shape of a picture: the video's. Fixed once the first frame is drawn. */
+export const FORMATS = ["16:9", "9:16", "1:1"] as const
+export type Format = (typeof FORMATS)[number]
+export const DEFAULT_FORMAT: Format = "16:9"
+export const isFormat = (value: string): value is Format => (FORMATS as readonly string[]).includes(value)
+
+export const MAX_CHARACTERS = 12
+export const MAX_CHARACTER_NAME_LENGTH = 80
+export const MAX_CHARACTER_TEXT_LENGTH = 1_000
+export const MAX_STYLE_LENGTH = 1_500
+export const MAX_PALETTE_LENGTH = 600
+/** How many pictures one creator may have drawn in any 24 hours, sheets and frames together. */
+export const MAX_IMAGES_PER_DAY = 60
+/** A drawing that has not finished after this long was cut off and counts as failed. */
+export const DRAW_TIMEOUT_MS = 5 * 60_000
+
+export const castSchema = z.object({
+  /** The look of every picture: medium, texture, line, light, in one paragraph. */
+  style: line(MAX_STYLE_LENGTH),
+  /** The colours the pictures keep to. */
+  palette: line(MAX_PALETTE_LENGTH),
+  cast: z
+    .array(
+      z.object({
+        name: line(MAX_CHARACTER_NAME_LENGTH),
+        role: z.enum(["character", "prop", "place"]),
+        /** How it looks, in words a picture could be drawn from. */
+        description: line(MAX_CHARACTER_TEXT_LENGTH),
+        /** What must stay the same in every picture, each feature placed. */
+        features: z.string().trim().max(MAX_CHARACTER_TEXT_LENGTH),
+      }),
+    )
+    .min(1)
+    .max(MAX_CHARACTERS),
+})
+export type CastProposal = z.infer<typeof castSchema>
+export type CastMember = CastProposal["cast"][number]
+
+/** Where a cast member's design sheet stands. A drawing older than DRAW_TIMEOUT_MS reads as failed. */
+export type SheetStatus = "none" | "drawing" | "drawn" | "failed"
+
+/** What every picture of a story is drawn with: the approved style and palette, and the shape. */
+export type Look = { style: string; palette: string; format: Format }
+
 /* A passage of the library that a script draws on, as it was when the
    script was written. The script keeps its own copy, so it reads the same
    whatever later happens to the library. */

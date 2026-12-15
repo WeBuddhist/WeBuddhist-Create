@@ -64,6 +64,13 @@
       "when": 1797330963401,
       "tag": "0008_story_brief_review",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797332207285,
+      "tag": "0009_characters_and_look",
+      "breakpoints": true
     }
   ]
 }

@@ -320,6 +320,14 @@ export const scripts = pgTable(
     review: jsonb("review").$type<Review>(),
     /** The language it is written in, as a code ("en", "bo", "hi"). Null until the run has finished. */
     language: text("language"),
+    /** The look of the story's pictures, as the cast agent proposed it and the creator edited it. Null until proposed. */
+    style: text("style"),
+    /** The colours the pictures keep to. */
+    palette: text("palette"),
+    /** When the creator approved the look. The style is fixed from then, and the cast can be drawn. */
+    lookApprovedAt: timestamp("look_approved_at", { withTimezone: true }),
+    /** The shape of the story's pictures: "16:9", "9:16" or "1:1" (lib/script/rules.ts, Format). */
+    format: text("format").default("16:9").notNull(),
     /** How long the creator asked it to take to say. */
     durationSeconds: integer("duration_seconds").notNull(),
     status: scriptStatus("status").default("generating").notNull(),
@@ -368,7 +376,49 @@ export type UserRow = typeof users.$inferSelect
 export type SocialAccountRow = typeof socialAccounts.$inferSelect
 export type PostRow = typeof posts.$inferSelect
 export type PostTargetRow = typeof postTargets.$inferSelect
+export const characterRole = pgEnum("character_role", ["character", "prop", "place"])
+export const sheetStatus = pgEnum("sheet_status", ["none", "drawing", "drawn", "failed"])
+
+/* The cast of a story: its characters, and the props and places that
+   recur, each with its appearance in words and the features every picture
+   must keep. A member has at most one design sheet at a time, an image in
+   `media_assets` drawn by the studio; drawing it again keeps the earlier
+   sheets, listed in order. Written only in lib/cast.ts. */
+export const scriptCharacters = pgTable(
+  "script_characters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scriptId: uuid("script_id")
+      .notNull()
+      .references(() => scripts.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: characterRole("role").default("character").notNull(),
+    /** How it looks, in words a picture could be drawn from. */
+    description: text("description").default("").notNull(),
+    /** What must stay the same in every picture, each feature placed. */
+    features: text("features").default("").notNull(),
+    /** Its place in the list, from 0. */
+    sort: integer("sort").notNull(),
+    /** The current design sheet. */
+    sheetAssetId: uuid("sheet_asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    /** Sheets drawn before the current one, oldest first. */
+    earlierSheetIds: uuid("earlier_sheet_ids")
+      .array()
+      .default(sql`'{}'::uuid[]`)
+      .notNull(),
+    sheetStatus: sheetStatus("sheet_status").default("none").notNull(),
+    /** Why the last drawing failed, in words for the creator. */
+    errorMessage: text("error_message"),
+    ...timestamps,
+  },
+  (table) => [
+    index("script_characters_script_id_sort_idx").on(table.scriptId, table.sort),
+    index("script_characters_sheet_asset_id_idx").on(table.sheetAssetId),
+  ],
+)
+
 export type MediaAssetRow = typeof mediaAssets.$inferSelect
+export type ScriptCharacterRow = typeof scriptCharacters.$inferSelect
 export type ScriptRow = typeof scripts.$inferSelect
 export type ScriptStatus = ScriptRow["status"]
 export type PostStatus = PostRow["status"]
