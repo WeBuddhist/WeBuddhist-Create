@@ -204,10 +204,10 @@ describe("writing a script", () => {
     expect(result.sources[0]).toMatchObject({ title: "The Way of the Bodhisattva", editionId: "edition-of-bca" })
   })
 
-  it("keeps the visual cues with the words, and the marks among them", async () => {
+  it("keeps the scene notes with the words, and the marks among them", async () => {
     library(shelf)
     const cued =
-      "[Visual: a courtyard at dawn, wide shot]\nThe Dhammapada says, “Hatred is never appeased by hatred.” [[p1]]\n\n[Visual: hands at rest]\nSo we begin. [[p9]]"
+      "[Visual: a courtyard at dawn, wide shot]\n[Audio: a single bell]\nThe Dhammapada says that hatred has never once been ended by hatred. [[p1]]\n\n[Visual: hands at rest]\nSo we begin. [[p9]]"
     const mock = model([searches(["anger"]), says("# Title\n\n", cued)])
     const { result } = await run(mock)
 

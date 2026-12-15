@@ -85,8 +85,10 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       day. Nothing on `main` reads either.
 - [ ] **Try it signed in**, on the branch: a script at 1 minute and at 5
       (is the word count near the target?); open each source link and
-      read a passage against its quotation; a
-      request in Hindi or Tibetan; edit and save; share with tags, open
+      read a passage against the script's sense of it (it should read as
+      a story told, not a text quoted); does every scene have a Visual
+      and an Audio line, and only some a Text line; does Scenes show a
+      start and an end for each; a request in Hindi or Tibetan; edit and save; share with tags, open
       the directory from a second account, and use the script as a
       starting point there; stop sharing; delete.
 - [ ] **Close the tab mid-run** and open My scripts a minute later: the

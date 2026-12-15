@@ -248,19 +248,27 @@ nothing.
 The script cites a passage by writing its name after the words that draw
 on it: `[[p3]]`. The length asked for becomes a number of words at 140 a
 minute (`lib/script/rules.ts`), and the script follows the language of the
-request; passages are English, so in another language a quotation is the
-model's translation.
+request. The script gives the essence of a passage in its own voice, as a
+speaker would, never its words in quotation marks: a listener is hearing a
+story, and the full passage sits beside the script for the creator to
+check the sense against (decided 15 December 2026, after the first scripts
+read as recitation).
 
-Before each paragraph the model writes one visual cue on a line of its
-own, `[Visual: a monk sweeping a courtyard at dawn, wide shot]`: what is
-on screen while the paragraph is spoken, in English, in one style for the
-whole script. A paragraph is one scene of the video the script may become,
-and the cue stays in the body with the words. `scenes()` in
-`lib/script/rules.ts` turns the body into scenes, each with its cue, its
-words and when it begins at 140 words a minute; that is what the Scenes
-view (`components/script/scenes.tsx`) shows and what a video tool will
-read. The Script view, the word count and every copy of the words leave
-the cues out (`withoutCues`). Why this shape, from what the script-to-video
+Before each paragraph the model writes the scene's notes, each on a line
+of its own and in any order: `[Visual: a monk sweeping a courtyard at
+dawn, wide shot]` is what is on screen while the paragraph is spoken, in
+English, in one style for the whole script; `[Audio: a single bell, then
+wind]` is the music and sound under the words; `[Text: Patience]` is a
+line written over the picture, and most scenes have none. A paragraph is
+one scene of the video the script may become, and the notes stay in the
+body with the words. `scenes()` in `lib/script/rules.ts` turns the body
+into scenes, each with its three notes, its words and when it begins and
+ends at 140 words a minute; that is what the Scenes view
+(`components/script/scenes.tsx`) shows, in the three sections the
+creators who make videos asked for (visual direction, voice-over and
+audio, on-screen text), and what a video tool will read. The Script view,
+the word count and every copy of the words leave the notes out
+(`withoutCues`). Why this shape, from what the script-to-video
 tools do, is in [script-research.md](script-research.md).
 
 Only the model's last step is the script, and its first line, `# Title`,
@@ -276,8 +284,8 @@ words, and its ids in the library), so the script reads the same whatever
 later happens to the library. The link beside a source is made from those
 ids (`readerLink` in `lib/script/rules.ts`) and opens the passage in the
 reader on webuddhist.com. The page lists each source with its passage
-whole, for the creator to read a quotation against; nothing on the page
-judges whether a quotation matches. A script that cites nothing says so.
+whole, for the creator to read the script's sense of it against; nothing
+on the page judges whether that sense is true. A script that cites nothing says so.
 
 ### Sharing
 

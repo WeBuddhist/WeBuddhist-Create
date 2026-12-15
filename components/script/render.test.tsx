@@ -327,27 +327,43 @@ describe("the Script tool's screens render", () => {
     expect(plain).toContain('<span class="sr-only">Source </span>1')
   })
 
-  it("text: a visual cue is not spoken, and is not shown", () => {
-    const html = render(<ScriptText body={"[Visual: a courtyard at dawn]\nThe words. [[p1]]\n\n[Visual: hands at rest]\n\nMore words."} />)
+  it("text: a scene's notes are not spoken, and are not shown", () => {
+    const html = render(
+      <ScriptText
+        body={
+          "[Visual: a courtyard at dawn]\n[Audio: a bell]\nThe words. [[p1]]\n\n[Visual: hands at rest]\n[Text: Patience]\n\nMore words."
+        }
+      />,
+    )
     expect(html).not.toContain("Visual")
     expect(html).not.toContain("courtyard")
+    expect(html).not.toContain("bell")
+    expect(html).not.toContain("Patience")
     expect(html).toContain("The words.")
     expect(html).toContain("More words.")
   })
 
-  it("scenes: one per paragraph, with when it begins, what is on screen and the words with the script's source numbers", () => {
+  it("scenes: one per paragraph, with when it begins and ends, its three sections and the words with the script's source numbers", () => {
     const cued = [
-      "[Visual: a stone courtyard at dawn, wide shot]\nSomeone cuts in front of you, and the heat rises before you have decided anything.",
+      "[Visual: a stone courtyard at dawn, wide shot]\n[Audio: a single bell, then wind]\nSomeone cuts in front of you, and the heat rises before you have decided anything.",
       'The verse says, "Hatred is never appeased by hatred in this world." [[p1]]',
-      "[Visual: hands at rest on a wooden table]\nPatience is not weakness, whatever the moment says. [[p2]]",
+      "[Text: Patience]\n[Visual: hands at rest on a wooden table]\nPatience is not weakness, whatever the moment says. [[p2]]",
     ].join("\n\n")
     const html = render(<Scenes body={cued} sourcesAt="/studio/script/abc" />)
     expect(html).toContain("Scene 1")
     expect(html).toContain("Scene 3")
-    expect(html).toContain("0:00")
+    expect(html).toContain("0:00 to 0:")
+    expect(html).toContain("Visual direction")
     expect(html).toContain("a stone courtyard at dawn, wide shot")
+    expect(html).toContain("Voice-over and audio")
+    expect(html).toContain("a single bell, then wind")
     expect(html).toContain("No visual note")
+    expect(html).toContain("No audio note")
+    // On-screen text is a section only where a scene has some.
+    expect(html.split("On-screen text").length - 1).toBe(1)
+    expect(html).toContain("Patience</")
     expect(html).not.toContain("[Visual")
+    expect(html).not.toContain("[Text")
     // The second scene's mark is the script's first source, the third's its second.
     expect(html).toContain('href="/studio/script/abc#source-p1"')
     expect(html).toContain('aria-label="Source 2"')

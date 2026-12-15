@@ -75,23 +75,33 @@ export function withoutMarkers(body: string): string {
     .trim()
 }
 
-/* A scene is a paragraph of the script with a note of what is on screen
-   while it is spoken. The note is a line of its own, directly before the
-   paragraph: `[Visual: a monk sweeping a stone courtyard at dawn, wide
-   shot]`. It is written for a video generator, not read aloud, and it
-   lives in the body with the words, so one text is edited, shared and
-   copied. The pattern is what script-to-video tools do: the script stays
-   spoken prose, a scene is a paragraph, the visual sits beside it, and
-   the time each scene takes comes from its words (docs/script-research.md). */
-const CUE = /^[ \t]*\[visual:[ \t]*([^\]\n]*?)[ \t]*\][ \t]*$/gim
+/* A scene is a paragraph of the script with notes of what goes with it
+   while it is spoken, each a line of its own directly before the
+   paragraph, in any order:
+
+     [Visual: a monk sweeping a stone courtyard at dawn, wide shot]
+     [Audio: a single bell, then wind in the trees]
+     [Text: Patience]
+
+   Visual is what is on screen; Audio is the music and sound under the
+   words (the words themselves are the paragraph); Text is anything
+   written on screen, and most scenes have none. The notes are for
+   whoever makes the video, not read aloud, and they live in the body
+   with the words, so one text is edited, shared and copied. The pattern
+   is what script-to-video tools do: the script stays spoken prose, a
+   scene is a paragraph, the direction sits beside it, and the time each
+   scene takes comes from its words (docs/script-research.md). */
+const CUE = /^[ \t]*\[(visual|audio|text):[ \t]*([^\]\n]*?)[ \t]*\][ \t]*$/gim
+
+export type CueKind = "visual" | "audio" | "text"
 
 /** `body` with every cue line on a block of its own, so blocks are either a cue or spoken text. */
 const cuesApart = (body: string) => body.replace(CUE, (line) => `\n\n${line.trim()}\n\n`)
 
 /** The cue a block is, or null when it is spoken text. */
-function cueOf(block: string): string | null {
+function cueOf(block: string): { kind: CueKind; note: string } | null {
   const match = new RegExp(CUE.source, "i").exec(block)
-  return match ? match[1] : null
+  return match ? { kind: match[1].toLowerCase() as CueKind, note: match[2] } : null
 }
 
 /** `body` without its visual cues: the words to be spoken, with their marks. */
@@ -107,38 +117,47 @@ export function withoutCues(body: string): string {
 export type Scene = {
   /** Its place in the script, from 1. */
   index: number
-  /** What is on screen while it is spoken, from its cue. Null when the paragraph has none. */
+  /** What is on screen while it is spoken, from its Visual cue. Null when the paragraph has none. */
   visual: string | null
+  /** The music and sound under the words, from its Audio cue. Null when it has none. */
+  audio: string | null
+  /** What is written on screen, from its Text cue. Null when nothing is. */
+  text: string | null
   /** The words spoken, as Markdown with their marks. */
   narration: string
-  /** How many words, how long they take to say, and when they begin, counting from the script's start. Null for writing without spaces (countWords). */
+  /** How many words, how long they take to say, and when they begin and end, counting from the script's start. Null for writing without spaces (countWords). */
   words: number | null
   seconds: number | null
   startSeconds: number | null
+  endSeconds: number | null
 }
 
+type Cues = Record<CueKind, string | null>
+const noCues = (): Cues => ({ visual: null, audio: null, text: null })
+
 /** The scenes of `body`, one per paragraph, in order. A cue belongs to the
-    paragraph after it; a cue followed by nothing is dropped. A heading or
-    a rule is carried into the paragraph after it (or the one before, at
-    the end), since it is not a scene of its own. */
+    paragraph after it, whatever order the cues come in; a cue followed by
+    nothing is dropped. A heading or a rule is carried into the paragraph
+    after it (or the one before, at the end), since it is not a scene of
+    its own. */
 export function scenes(body: string): Scene[] {
-  const found: { visual: string | null; narration: string }[] = []
-  let cue: string | null = null
+  const found: (Cues & { narration: string })[] = []
+  let cues = noCues()
   let carried: string[] = []
   for (const raw of cuesApart(body).split(/\n\s*\n/)) {
     const block = raw.trim()
     if (!block) continue
-    const visual = cueOf(block)
-    if (visual !== null) {
-      cue = visual || null
+    const cue = cueOf(block)
+    if (cue !== null) {
+      cues[cue.kind] = cue.note || null
       continue
     }
     if (/^#{1,6}\s/.test(block) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(block)) {
       carried.push(block)
       continue
     }
-    found.push({ visual: cue, narration: [...carried, block].join("\n\n") })
-    cue = null
+    found.push({ ...cues, narration: [...carried, block].join("\n\n") })
+    cues = noCues()
     carried = []
   }
   if (carried.length > 0 && found.length > 0) {
@@ -153,7 +172,8 @@ export function scenes(body: string): Scene[] {
     const seconds = words === null ? null : spokenSeconds(words)
     const startSeconds = timed ? start : null
     start += seconds ?? 0
-    return { index: index + 1, ...scene, words, seconds, startSeconds }
+    const endSeconds = timed ? start : null
+    return { index: index + 1, ...scene, words, seconds, startSeconds, endSeconds }
   })
 }
 
@@ -164,18 +184,22 @@ export function timeLabel(seconds: number): string {
 }
 
 /** The scenes as a table of tab-separated plain text, one line each, for
-    pasting into a spreadsheet or a video tool: scene, start, visual, the
-    words. The start is blank where it is not known. */
+    pasting into a spreadsheet or a video tool: scene, start, end, visual,
+    audio, text on screen, the words. The times are blank where they are
+    not known. */
 export function scenesAsText(title: string, list: Scene[]): string {
   const rows = list.map((scene) =>
     [
       scene.index,
       scene.startSeconds === null ? "" : timeLabel(scene.startSeconds),
+      scene.endSeconds === null ? "" : timeLabel(scene.endSeconds),
       scene.visual ?? "",
+      scene.audio ?? "",
+      scene.text ?? "",
       plainText(scene.narration).replace(/\s+/g, " "),
     ].join("\t"),
   )
-  return [title, "", ["Scene", "Start", "Visual", "Words"].join("\t"), ...rows].join("\n")
+  return [title, "", ["Scene", "Start", "End", "Visual", "Audio", "Text", "Words"].join("\t"), ...rows].join("\n")
 }
 
 /** `body` as plain words, for pasting into a teleprompter or a caption: no cues, no marks, and none of Markdown's signs. */

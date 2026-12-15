@@ -1,13 +1,18 @@
+import type { ReactNode } from "react"
+
 import { ScriptText } from "@/components/script/script-text"
 import { durationLabel, scenes as scenesOf, spokenSeconds, timeLabel } from "@/lib/script/rules"
 
 /* A script as the scenes of the video it may become: one per paragraph,
-   each with when it begins, what is on screen while it is spoken (its
-   visual cue, written by the model) and the words themselves, with their
-   marks leading to the same list of sources as the script. The times come
-   from the words at 140 a minute (lib/script/rules.ts); writing without
-   spaces between words has none. This is the view a creator checks before
-   taking the script to a video tool, and the shape such a tool will read. */
+   each with when it begins and ends, and three sections, the way the
+   creators who make the videos lay a scene out: the visual direction (what
+   is on screen, from the model's Visual note), the voice-over and audio
+   (the words themselves, with their marks leading to the same list of
+   sources as the script, and the Audio note under them), and the on-screen
+   text, shown only where the scene has some. The times come from the words
+   at 140 a minute (lib/script/rules.ts); writing without spaces between
+   words has none. This is the view a creator checks before taking the
+   script to a video tool, and the shape such a tool will read. */
 
 type Props = {
   body: string
@@ -23,31 +28,48 @@ export function Scenes({ body, sourcesAt }: Props) {
     <div className="flex flex-col gap-4">
       <ol className="flex flex-col gap-4">
         {list.map((scene) => (
-          <li key={scene.index} className="grid gap-x-4 gap-y-2 border p-4 sm:grid-cols-[4.5rem_minmax(0,1fr)]">
+          <li key={scene.index} className="grid gap-x-4 gap-y-3 border p-4 sm:grid-cols-[6rem_minmax(0,1fr)]">
             <div className="flex items-baseline gap-2 text-sm sm:flex-col sm:gap-0.5">
               <span className="font-medium text-primary tabular-nums">Scene {scene.index}</span>
-              {scene.startSeconds === null ? null : (
-                <span className="text-muted-foreground tabular-nums">
-                  <span className="sr-only">starts at </span>
-                  {timeLabel(scene.startSeconds)}
-                </span>
+              {scene.startSeconds === null || scene.endSeconds === null ? null : (
+                <span className="text-muted-foreground tabular-nums">{`${timeLabel(scene.startSeconds)} to ${timeLabel(scene.endSeconds)}`}</span>
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-3">
-              <p className="text-sm text-pretty break-words text-muted-foreground">
-                <span className="font-medium">Visual: </span>
-                {scene.visual ?? <span className="italic">No visual note</span>}
-              </p>
-              <ScriptText body={scene.narration} numbering={body} sourcesAt={sourcesAt} className="text-[0.95rem]" />
+            <div className="flex min-w-0 flex-col gap-4">
+              <Section label="Visual direction">
+                <p className="text-sm text-pretty break-words text-muted-foreground">
+                  {scene.visual ?? <span className="italic">No visual note</span>}
+                </p>
+              </Section>
+              <Section label="Voice-over and audio">
+                <ScriptText body={scene.narration} numbering={body} sourcesAt={sourcesAt} className="text-[0.95rem]" />
+                <p className="text-sm text-pretty break-words text-muted-foreground">
+                  {scene.audio ?? <span className="italic">No audio note</span>}
+                </p>
+              </Section>
+              {scene.text === null ? null : (
+                <Section label="On-screen text">
+                  <p className="text-sm text-pretty break-words">{scene.text}</p>
+                </Section>
+              )}
             </div>
           </li>
         ))}
       </ol>
       <p className="text-sm text-muted-foreground tabular-nums">
         {list.length === 1 ? "1 scene" : `${list.length} scenes`}
-        {words === null ? "" : `, about ${durationLabel(spokenSeconds(words))} to say`}. Times are where each scene begins when the script
-        is read at an unhurried pace.
+        {words === null ? "" : `, about ${durationLabel(spokenSeconds(words))} to say`}. Times are where each scene begins and ends when the
+        script is read at an unhurried pace.
       </p>
+    </div>
+  )
+}
+
+function Section({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h4 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</h4>
+      {children}
     </div>
   )
 }

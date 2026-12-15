@@ -12,9 +12,10 @@ import { citedKeys, keepMarkers, type ScriptSource } from "@/lib/script/rules"
    what they are in the library. The script keeps that copy, so its
    sources read the same later whatever happens to the library.
 
-   What this does not do is judge the sentence in front of a mark. Whether
-   a quotation matches its passage is for the creator to read: each source
-   is listed beside the script with its passage whole. */
+   What this does not do is judge the sentence in front of a mark. The
+   script gives the sense of a passage in its own words, and whether that
+   sense is true to the passage is for the creator to read: each source is
+   listed beside the script with its passage whole. */
 
 /** "[[p1, p2]]" and "[[p1][p2]]" are the same thing said less neatly. */
 const together = /\[\[\s*(p\d+(?:\s*(?:,|\]\s*\[)\s*p\d+)+)\s*\]\]/g

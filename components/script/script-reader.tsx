@@ -314,8 +314,9 @@ function Editor({ script, onDone, onError }: { script: ScriptView; onDone: () =>
             className="min-h-96 text-sm leading-relaxed"
           />
           <FieldDescription id="script-body-help">
-            A mark such as [[p1]] ties the words before it to a source. Take a mark out and its source is no longer listed. A line such as
-            [Visual: a monk sweeping a courtyard at dawn] before a paragraph says what is on screen for that scene; it is not read aloud.
+            A mark such as [[p1]] ties the words before it to a source. Take a mark out and its source is no longer listed. The lines
+            [Visual: ...], [Audio: ...] and [Text: ...] before a paragraph are the notes of that scene: what is on screen, what is heard
+            under the words, and what is written on screen. They are not read aloud.
             {words ? (
               <span className="tabular-nums">
                 {" "}
