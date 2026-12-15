@@ -63,9 +63,8 @@ import {
      go on with it;
    - not written: why, what was asked for, and a way to ask again;
    - written: the board (components/script/board.tsx): the plan, the
-     script set for reading or as the scenes of a video with its review
-     and sources, the look and the cast with their sheets, the storyboard
-     and the voice-over; and for
+     script with its review and sources, the look and the cast with their
+     sheets, the storyboard with the scenes, and the voice-over; and for
      its owner the means to share, edit, copy and delete it. Anyone else
      reading a shared script sees the same board without the buttons,
      and can take a copy of their own to work on. */
@@ -301,7 +300,11 @@ async function copyScenes(script: ScriptView) {
         "The scenes are on your clipboard as a table: scene, start, end, visual, audio, text, words. Paste it into a spreadsheet or a video tool.",
     })
   } catch {
-    toast.add({ type: "error", title: "Could not copy", description: "The browser did not allow it. Open Scenes and copy them by hand." })
+    toast.add({
+      type: "error",
+      title: "Could not copy",
+      description: "The browser did not allow it. Open the storyboard and copy them by hand.",
+    })
   }
 }
 

@@ -3,7 +3,7 @@ import { renderToString } from "react-dom/server"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 
-import { Scenes } from "@/components/script/scenes"
+import { SceneSections, SceneSummary, SceneTimes } from "@/components/script/scenes"
 import { ScriptChat, ScriptThread } from "@/components/script/script-chat"
 import { ScriptList } from "@/components/script/script-list"
 import { ScriptReader } from "@/components/script/script-reader"
@@ -557,9 +557,18 @@ describe("the Script tool's screens render", () => {
       'The verse says, "Hatred is never appeased by hatred in this world." [[p1]]',
       "[Text: Patience]\n[Visual: hands at rest on a wooden table]\nPatience is not weakness, whatever the moment says. [[p2]]",
     ].join("\n\n")
-    const html = render(<Scenes body={cued} sourcesAt="/studio/script/abc" />)
-    expect(html).toContain("Scene 1")
-    expect(html).toContain("Scene 3")
+    const list = scenesOf(cued)
+    expect(list.map((scene) => scene.index)).toEqual([1, 2, 3])
+    const html = list
+      .map((scene) =>
+        render(
+          <>
+            <SceneTimes scene={scene} />
+            <SceneSections scene={scene} body={cued} sourcesAt="/studio/script/abc" />
+          </>,
+        ),
+      )
+      .join("")
     expect(html).toContain("0:00 to 0:")
     expect(html).toContain("Visual direction")
     expect(html).toContain("a stone courtyard at dawn, wide shot")
@@ -575,14 +584,24 @@ describe("the Script tool's screens render", () => {
     // The second scene's mark is the script's first source, the third's its second.
     expect(html).toContain('href="/studio/script/abc#source-p1"')
     expect(html).toContain('aria-label="Source 2"')
-    expect(html).toContain("3 scenes, about")
+    expect(render(<SceneSummary scenes={list} />)).toContain("3 scenes, about")
   })
 
   it("scenes: writing without spaces has scenes but no times", () => {
-    const html = render(<Scenes body={"[Visual: prayer flags]\nབདེ་བ་ནི་སེམས་ཀྱི་རང་བཞིན་ཡིན།"} />)
+    const body = "[Visual: prayer flags]\nབདེ་བ་ནི་སེམས་ཀྱི་རང་བཞིན་ཡིན།"
+    const list = scenesOf(body)
+    const html = render(
+      <>
+        <SceneTimes scene={list[0]} />
+        <SceneSections scene={list[0]} body={body} />
+        <SceneSummary scenes={list} />
+      </>,
+    )
     expect(html).toContain("prayer flags")
     expect(html).not.toContain("0:00")
     expect(html).toContain("1 scene.")
+    expect(html).toContain("cannot be timed until every scene is recorded")
+    expect(render(<SceneSummary scenes={[]} />)).toBe("")
   })
 
   it("text: writes what it is given as text, never as HTML", () => {
@@ -620,9 +639,9 @@ describe("the Script tool's screens render", () => {
     expect(html.indexOf("What you asked for")).toBeLessThan(html.indexOf("Copy text"))
     expect(html).toContain("Copy text")
     expect(html).toContain("Copy scenes")
-    // Two ways to read it, the script first.
+    // The script is read as it is; its scenes are the storyboard's.
     expect(html).toMatch(/role="tab"[^>]*>Script</)
-    expect(html).toMatch(/role="tab"[^>]*>Scenes</)
+    expect(html).not.toMatch(/role="tab"[^>]*>Scenes</)
     expect(html).toContain("Edit")
     expect(html).toContain("Delete")
     expect(html).not.toContain("By Tenzin")
@@ -696,8 +715,9 @@ describe("the Script tool's screens render", () => {
 
   it("board: a finished script is five tabs, Story, Script, Characters, Storyboard and Voice, each saying where it stands", () => {
     const html = render(<ScriptReader script={script({ brief, review, revisedFromId: "earlier-id", revisedIntoIds: ["later-id"] })} />)
-    // The first five tabs are the stages; the Script tab has Script and Scenes tabs of its own.
-    const tabs = (html.match(/<button[^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g) ?? []).slice(0, 5)
+    // The five tabs are the stages, and there are no others.
+    const tabs = html.match(/<button[^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g) ?? []
+    expect(tabs).toHaveLength(5)
     expect(
       tabs.map((tab) =>
         tab
@@ -935,13 +955,10 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("the times on this page are those of the voice-over itself")
     // Scene 2 begins where scene 1's ten seconds end, on the storyboard's card and the clip's alike.
     expect(html.split("0:10 to 0:30").length).toBe(3)
-    // The Scenes view (behind the Script tab) says the times are the recordings', and how long they come to.
-    const durations = audio.map((entry) => entry.durationMs)
-    const view = render(<Scenes body={script({}).body} durations={durations} />)
-    expect(view).toContain("in the recorded voice-over")
-    expect(view).toContain(`${durationLabel((10_000 * (n * (n + 1))) / 2 / 1000)} as recorded`)
-    expect(view).toContain("0:10 to 0:30")
-    expect(render(<Scenes body={script({}).body} />)).toContain("read at an unhurried pace")
+    // Under the storyboard, the summary says the times are the recordings', and how long they come to.
+    expect(html).toContain("in the recorded voice-over")
+    expect(html).toContain(`${durationLabel((10_000 * (n * (n + 1))) / 2 / 1000)} as recorded`)
+    expect(render(<ScriptReader script={script({})} />)).toContain("read at an unhurried pace")
   })
 
   it("storyboard: with a frame for every scene, the column reads drawn", () => {

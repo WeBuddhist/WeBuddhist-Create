@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils"
    number that leads to its passage in the list of sources
    (components/script/sources.tsx), numbered in the order the script first
    cites them. A visual cue, `[Visual: ...]` on a line of its own, is not
-   spoken and is not shown here: the Scenes view (components/script/scenes.tsx)
-   is where it is read. Nothing here is set as HTML: the text only ever
+   spoken and is not shown here: the storyboard's cards
+   (components/script/storyboard-column.tsx) are where it is read. Nothing here is set as HTML: the text only ever
    becomes elements built by this file. */
 
 /** The id of a source's entry in the list, for a mark to point at. */

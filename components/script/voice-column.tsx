@@ -24,7 +24,7 @@ import type { ClipView } from "@/lib/voice"
    clip plays here and can be saved. A clip recorded for words that have
    since been changed is marked as such, and a clip of a scene that is no
    longer in the script is listed apart. Once every scene has a clip for
-   the words it has now, the Scenes view and the storyboard take their
+   the words it has now, the storyboard and the players here take their
    times from the recordings instead of the word count. */
 
 type Props = {

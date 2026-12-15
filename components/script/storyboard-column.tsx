@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { unwrap } from "@/components/publish/unwrap"
-import { SceneSections, SceneTimes } from "@/components/script/scenes"
+import { SceneSections, SceneSummary, SceneTimes } from "@/components/script/scenes"
 import { removeFrameAction } from "@/app/studio/script/actions"
 import type { FrameView } from "@/lib/frames"
 import type { ScriptView } from "@/lib/scripts"
@@ -18,7 +18,10 @@ import { scenes as scenesOf, scenesAsText, type Scene } from "@/lib/script/rules
 
 /* The Storyboard column of the board: one card per scene of the script,
    with its frame (the newest picture drawn for it), when it begins and
-   ends, and the scene's three sections under the picture. The frames are
+   ends, and the scene's three sections under the picture; under the cards,
+   how many scenes there are and where their times come from. This is the
+   view a creator checks before taking the script to a video tool, and the
+   shape such a tool will read. The frames are
    drawn in the approved look, with the sheets of the cast in the scene
    beside the prompt; so nothing can be drawn before the look is
    approved. A scene is drawn one at a time or all at once ("Draw all
@@ -153,6 +156,8 @@ export function StoryboardColumn({ script, drawing, durations, onError }: Props)
         ))}
       </ol>
 
+      <SceneSummary scenes={list.map(({ scene }) => scene)} />
+
       {gone.length > 0 ? (
         <section aria-labelledby="gone-frames-heading" className="flex flex-col gap-2 border-t pt-4 text-sm">
           <h3 id="gone-frames-heading" className="font-heading font-medium">
@@ -276,7 +281,7 @@ function Picture({ frame, label }: { frame: FrameView; label: string }) {
       alt={label}
       width={frame.picture.width ?? undefined}
       height={frame.picture.height ?? undefined}
-      className="w-full border bg-muted object-contain"
+      className="w-full bg-muted object-contain outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
     />
   )
 }

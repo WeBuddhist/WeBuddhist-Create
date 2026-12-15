@@ -322,10 +322,12 @@ line written over the picture, and most scenes have none. A paragraph is
 one scene of the video the script may become, and the notes stay in the
 body with the words. `scenes()` in `lib/script/rules.ts` turns the body
 into scenes, each with its three notes, its words and when it begins and
-ends at 140 words a minute; that is what the Scenes view
-(`components/script/scenes.tsx`) shows, in the three sections the
+ends at 140 words a minute; that is what the storyboard's cards
+(`components/script/storyboard-column.tsx`, with the scene's parts from
+`components/script/scenes.tsx`) show, in the three sections the
 creators who make videos asked for (visual direction, voice-over and
-audio, on-screen text), and what a video tool will read. The Script view,
+audio, on-screen text), and what a video tool will read. The Script tab
+shows the words alone. The Script view,
 the word count and every copy of the words leave the notes out
 (`withoutCues`). Why this shape, from what the script-to-video
 tools do, is in [script-research.md](script-research.md).
@@ -493,8 +495,8 @@ longer the ones it read, or the scene is gone. **The times become real:**
 scene's newest clip of its present words plays (`measuredDurations`), and
 when every scene has one the start and end of each scene are the
 recordings' instead of the word count's, with `measured` set on each
-scene. The board computes the durations once and hands them to the Scenes
-view, the storyboard's cards and the Voice column, so the same times are
+scene. The board computes the durations once and hands them to the
+storyboard's cards and the Voice column, so the same times are
 everywhere; "Copy scenes" and "Copy the storyboard" use them too, and the
 storyboard's table gains a column of signed links to the clips. The Voice
 column (`components/script/voice-column.tsx`) is the voice to read in,
