@@ -1,7 +1,7 @@
 import { MockImageModelV4 } from "ai/test"
 import { describe, expect, it } from "vitest"
 
-import { drawSheet, sheetPrompt } from "@/lib/script/agents/draw"
+import { drawFrame, drawSheet, framePrompt, sheetPrompt } from "@/lib/script/agents/draw"
 import { RunError } from "@/lib/script/agents/run"
 import type { Look } from "@/lib/script/rules"
 
@@ -67,5 +67,40 @@ describe("drawing a sheet", () => {
   it("says so, for the creator, when the model answers without a picture", async () => {
     await expect(drawSheet(look, fox, { name: "test:picture", model: draws([]).model })).rejects.toThrow(RunError)
     await expect(drawSheet(look, fox, { name: "test:picture", model: draws([]).model })).rejects.toThrow(/answered without a picture/)
+  })
+})
+
+describe("the prompt of a frame", () => {
+  it("puts the look first, then the scene's words, then which sheet is whose", () => {
+    const prompt = framePrompt(look, "The fox sits left of frame, looking at the henhouse.", [
+      { name: "The fox", bytes: png() },
+      { name: "The henhouse", bytes: png() },
+    ])
+    expect(prompt.indexOf("Gouache")).toBeLessThan(prompt.indexOf("The fox sits"))
+    expect(prompt).toContain("picture 1 is The fox; picture 2 is The henhouse")
+    expect(prompt).toContain("Nothing written")
+  })
+
+  it("says nothing of sheets when there are none", () => {
+    expect(framePrompt(look, "An empty courtyard.", [])).not.toContain("design sheets")
+  })
+})
+
+describe("drawing a frame", () => {
+  it("shows the model the sheets beside the prompt, in the story's shape", async () => {
+    const { model, calls } = draws([png()])
+    const fox = png()
+    const drawn = await drawFrame(look, "The fox waits.", [{ name: "The fox", bytes: fox }], { name: "test:picture", model })
+    expect(drawn.mime).toBe("image/png")
+    expect(drawn.prompt).toContain("The fox waits.")
+    expect(calls[0]).toMatchObject({ aspectRatio: "9:16", n: 1, prompt: expect.stringContaining("picture 1 is The fox") })
+    // The sheets go to the model as files beside the words, each with its kind read from its bytes.
+    expect(calls[0].files).toEqual([{ type: "file", mediaType: "image/png", data: fox }])
+  })
+
+  it("sends words alone when there are no sheets", async () => {
+    const { model, calls } = draws([png()])
+    await drawFrame(look, "An empty courtyard.", [], { name: "test:picture", model })
+    expect(calls[0].files).toBeUndefined()
   })
 })

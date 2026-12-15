@@ -6,13 +6,14 @@ import { imageModel, type PictureModel } from "@/lib/script/model"
 import { CHARACTER_ROLES, type CastMember, type CharacterRole, type Look } from "@/lib/script/rules"
 
 /* The draw agent: the one that makes pictures. It is given words (the
-   style and palette the creator approved, and one cast member) and
-   answers with one picture, a design sheet: the member seen from several
-   sides with two expressions, on a plain ground, which every later
-   picture of the story is drawn with beside it, so the character stays
-   the same. Each call is one picture; the caller stores it (lib/cast.ts)
-   and counts it against the creator's day (lib/script/rules.ts,
-   MAX_IMAGES_PER_DAY). */
+   style and palette the creator approved, and either one cast member or
+   the prompt of one scene) and answers with one picture. A design sheet
+   is the member seen from several sides with two expressions, on a plain
+   ground; a frame is one scene, drawn with the sheets of the cast in it
+   beside the prompt, so the characters stay as their sheets have them.
+   Each call is one picture; the caller stores it (lib/cast.ts,
+   lib/frames.ts) and counts it against the creator's day
+   (lib/script/rules.ts, MAX_IMAGES_PER_DAY). */
 
 export type SheetSubject = CastMember
 
@@ -55,11 +56,45 @@ export function sheetPrompt(look: Look, subject: SheetSubject): string {
 
 /** Draws one design sheet. Throws RunError when the model gives no picture. */
 export async function drawSheet(look: Look, subject: SheetSubject, using: PictureModel = imageModel()): Promise<Drawn> {
-  const prompt = sheetPrompt(look, subject)
+  return draw(sheetPrompt(look, subject), [], look, using)
+}
+
+/** A sheet to show the model beside a frame's prompt. */
+export type Reference = { name: string; bytes: Uint8Array }
+
+/* The prompt of a frame: the look first, then the frames agent's words
+   for the scene, then which sheet is whose, so the model knows which of
+   the pictures beside the prompt shows which character. */
+export function framePrompt(look: Look, scene: string, references: Reference[]): string {
+  return [
+    `One frame of an animated story, in the story's shape.`,
+    `Style: ${look.style}`,
+    `Palette: ${look.palette}`,
+    scene,
+    references.length > 0
+      ? `The pictures given with this prompt are design sheets, in this order: ${references.map((reference, index) => `picture ${index + 1} is ${reference.name}`).join("; ")}. Draw each as its sheet shows it: the same face, clothes and features.`
+      : "",
+    "Nothing written in the picture: no words, letters or signs.",
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+}
+
+/** Draws one frame of a scene from the frames agent's prompt, with the sheets beside it. Throws RunError when the model gives no picture. */
+export async function drawFrame(look: Look, scene: string, references: Reference[], using: PictureModel = imageModel()): Promise<Drawn> {
+  return draw(
+    framePrompt(look, scene, references),
+    references.map((reference) => reference.bytes),
+    look,
+    using,
+  )
+}
+
+async function draw(prompt: string, images: Uint8Array[], look: Look, using: PictureModel): Promise<Drawn> {
   try {
     const { image } = await generateImage({
       model: using.model,
-      prompt,
+      prompt: images.length > 0 ? { text: prompt, images } : prompt,
       aspectRatio: look.format,
       abortSignal: AbortSignal.timeout(DRAW_LIMIT_MS),
     })
