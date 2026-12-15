@@ -95,18 +95,18 @@ by the picture. Four settings:
 | --- | --- | --- |
 | `SCRIPT_MODEL` | Which model writes, as `provider:model`. Providers: `anthropic`, `openai`, `google`. | The default in `lib/script/model.ts` |
 | The provider's key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` | Only the chosen provider's is needed | The Script page says scripts cannot be written here, and the box is off |
-| `IMAGE_MODEL` and `GOOGLE_GENERATIVE_AI_API_KEY` | Which model draws, as `google:model`; only Google draws for the studio | The default in `lib/script/model.ts`; without the Google key the script's page says pictures cannot be drawn here, and keeps the cast in words |
+| `IMAGE_MODEL` and `GOOGLE_GENERATIVE_AI_API_KEY` | Which model draws the sheets and the frames, as `google:model`; only Google draws for the studio | The default in `lib/script/model.ts`; without the Google key the script's page says pictures cannot be drawn here, and keeps the cast in words |
 | `LIBRARY_API_KEY` | The key for the library's API | Scripts are still written, without passages, and the page says so |
 
 To change the model or the provider, set `SCRIPT_MODEL` and that
 provider's key; Render redeploys. Scripts already written are untouched
 (each row records which model wrote it, in `scripts.model`). Pictures
-also need storage (`AWS_*`, as uploads do): a sheet is a file in the
-bucket under `media/<user>/<asset>/generated.<ext>`, and a `media_assets`
-row with `source = 'generated'`.
+also need storage (`AWS_*`, as uploads do): a sheet or a frame is a file
+in the bucket under `media/<user>/<asset>/generated.<ext>`, and a
+`media_assets` row with `source = 'generated'`.
 
 - **Cost.** One story is one run of the day's allowance but up to three agents: planning (up to eight calls), writing (up to eight, plus a short one to name the script) and the review (one). Each row keeps the tokens it used (`scripts.usage`, the writing's figures overwriting the planning's). A creator can start 30 runs in 24 hours and one at a time; a revision is a run; both limits are in `lib/script/rules.ts` and `lib/scripts.ts`. Set a spending limit in the provider's console as well.
-- **Pictures.** Proposing the look is one more call of the writing model (`lib/script/agents/cast.ts`). Each design sheet is one call of the picture model, and a creator can have 60 pictures drawn in 24 hours (`MAX_IMAGES_PER_DAY` in `lib/script/rules.ts`, counted from the `generated` rows of `media_assets`). A sheet drawn again keeps the earlier one, and all of them count against the creator's storage quota until the member or the story is deleted. Set a spending limit on the Google key as well.
+- **Pictures.** Proposing the look is one more call of the writing model (`lib/script/agents/cast.ts`). Each design sheet is one call of the picture model; each frame of the storyboard is one short call of the writing model (`lib/script/agents/frames.ts`, the prompt) and one of the picture model, with the sheets of the cast in the scene sent along as images. "Draw all scenes" is one request that draws every scene in turn, so a twenty-scene story is twenty pictures. A creator can have 60 pictures drawn in 24 hours (`MAX_IMAGES_PER_DAY` in `lib/script/rules.ts`, counted from the `generated` rows of `media_assets` plus the frames being drawn). A sheet or a frame drawn again keeps the earlier one, and all of them count against the creator's storage quota until the member, the frame or the story is deleted. Set a spending limit on the Google key as well.
 - **The library key.** The same header would be accepted by the library's write routes. The studio only ever sends GET (`lib/library/client.ts`); ask the library's team for a read-only key all the same.
 - **A deploy interrupts runs.** A script being written when the service restarts is lost; its page says the run was interrupted, ten minutes after it began, and offers the request again.
 - **Node.** The AI SDK needs Node 22 or later (`engines` in `package.json`). Check the service's Node version on Render before the first deploy with this tool.
@@ -116,10 +116,13 @@ Log lines begin with `script:`. `script: the run failed` is followed by
 the provider's error; `script: the library search failed` means a search
 did, and the script was written with what the other searches found;
 `script: the review failed` means the script was kept without its review.
-A drawing that fails is recorded on the member for the creator to read;
-`cast: could not record a failed drawing` means even that failed, and the
-member reads as failed five minutes after the drawing began
-(`DRAW_TIMEOUT_MS`).
+A drawing that fails is recorded on the member or the frame for the
+creator to read; `cast: could not record a failed drawing` or `frames:
+could not record a failed drawing` means even that failed, and the member
+or frame reads as failed five minutes after the drawing began
+(`DRAW_TIMEOUT_MS`). `frames: could not read the sheet of` means a sheet
+was not in the bucket when a frame was drawn; the frame was drawn without
+it.
 
 ## Before a network's review passes
 

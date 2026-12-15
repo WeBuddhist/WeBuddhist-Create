@@ -192,9 +192,11 @@ fresh eyes and says what a listener would make of it. Any of them may
 search the WeBuddhist library so that what the story says of a text is
 real. After the script, a fourth agent proposes how the story is to be
 drawn and who is in it, and a picture model draws a design sheet for
-each character once the creator has approved the look. Read this before
-changing anything under `lib/script/`, `lib/library/`, `lib/scripts.ts`
-or `lib/cast.ts`. Why it is built this way, with what was measured on the
+each character once the creator has approved the look; then a fifth
+writes the prompt of each scene and the picture model draws a frame per
+scene, with the sheets beside it, into a storyboard. Read this before
+changing anything under `lib/script/`, `lib/library/`, `lib/scripts.ts`,
+`lib/cast.ts` or `lib/frames.ts`. Why it is built this way, with what was measured on the
 library's API, is in [script-research.md](script-research.md).
 
 ```
@@ -207,13 +209,17 @@ browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
    │                                     review.ts   reads the script alone ──▶ review         no tools
    │                                     cast.ts     brief + script ──▶ style, palette, cast    no tools
    │                                     draw.ts     look + one member ──▶ a design sheet       Google picture model
+   │                                                 look + a scene's prompt + sheets ──▶ a frame
+   │                                     frames.ts   scene + look + cast in it ──▶ the frame's prompt  no tools
    │                                          │
    │                                   lib/library/search.ts ──▶ lib/library/client.ts ──▶ library API (GET only)
    │                                          │
    ├── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`  (brief, body, review, revised_from_id, style, palette, format, look_approved_at)
    │        │                lib/cast.ts    ──▶ Postgres `script_characters` ──▶ `media_assets` (source 'generated') ──▶ the bucket
+   │        │                lib/frames.ts  ──▶ Postgres `script_frames`     ──▶ `media_assets` (source 'generated') ──▶ the bucket
    │        ├── POST /api/scripts/[id]/cast                         proposes the look
-   │        └── POST /api/scripts/[id]/characters/[id]/draw         draws one sheet, after the answer
+   │        ├── POST /api/scripts/[id]/characters/[id]/draw         draws one sheet, after the answer
+   │        └── POST /api/scripts/[id]/frames { scenes? }           draws a frame per scene, one at a time, after the answer
 ```
 
 The Write page (`/studio/script`) is a chat: `components/script/script-chat.tsx`
@@ -322,13 +328,14 @@ call fails the script is kept, without tags.
 ### The look and the cast
 
 A finished script's page is a **board** (`components/script/board.tsx`):
-three columns, left to right as the story was made. **Story** holds the
+four columns, left to right as the story was made. **Story** holds the
 plan; **Script** holds the words, as a script or as scenes, with the
 review and the sources under them; **Characters** holds the look and the
-cast. Each column's header says where it stands (planned, passed review
-or needs work, not yet, open, approved, drawn). On a narrow screen the
-columns stack in the same order. It is a grid, not a canvas: the stages
-are fixed, and what varies is what is in them.
+cast; **Storyboard** holds a frame per scene. Each column's header says
+where it stands (planned, passed review or needs work, not yet, open,
+approved, drawn, partly drawn). On a narrow screen the columns stack in
+the same order, and on a middling one they are two by two. It is a grid,
+not a canvas: the stages are fixed, and what varies is what is in them.
 
 The look is how every picture of the story is made: a **style** (the
 medium and its texture, the line, the light, in words a picture model
@@ -380,6 +387,58 @@ story; the media clean-up spares any asset a member still names.
 Deleting a user takes all their `media_assets` rows from the bucket,
 sheets included.
 
+### The storyboard
+
+A **frame** is one picture of one scene, drawn in the look with the
+sheets of the cast in the scene shown to the picture model beside the
+prompt, so a character looks in the frame as it does on its sheet. Every
+write of the `script_frames` table is in `lib/frames.ts`: a row per
+drawing, with the scene's index, the visual direction it was drawn for
+(`cue`, a snapshot), the prompt that was sent, the asset, and a status
+`drawing` → `drawn` or `failed`, moved by compare-and-set as a sheet's is.
+Frames are never overwritten: drawing a scene again adds a row, the page
+shows the newest drawn and lists the earlier ones, and a frame is gone
+only when the creator removes it or the story goes.
+
+`POST /api/scripts/[id]/frames` takes `{ scenes: [index, ...] }`, or
+nothing for every scene. `startFrames` refuses before the look is
+approved, skips a scene already being drawn, and counts the scenes asked
+for, with the frames being drawn now, against the creator's 60 pictures a
+day before opening a row per scene. It also finds the cast in each scene
+(`castIn` in `lib/script/rules.ts`: a member whose name, minus its
+article, is in the direction or the words), five at most, with their
+sheets' keys in the bucket. The route answers 202 and draws after the
+answer with `after()`, one scene at a time so the picture model is not
+asked for everything at once: the frames agent
+(`lib/script/agents/frames.ts`, `writeFramePrompt`) reads the scene, the
+look and the cast in it and writes one paragraph under 150 words in
+English, following the rules pictures are drawn by and naming the cast as
+their sheets do; `notePrompt` records it; `referenceSheets` reads the
+sheets' bytes; `drawFrame` in `draw.ts` sends the look, the paragraph and
+which sheet is whose, with the sheets as files beside the prompt; and
+`finishFrame` keeps the picture as a `generated` asset. A drawing that
+fails is recorded on its frame, and one that never reports back reads as
+failed after five minutes, as a sheet does. The page polls while any
+frame is drawing.
+
+The script's view carries every frame (`frames` in `ScriptView`,
+`FrameView` in `lib/frames.ts`), each with `stale`: true when the scene's
+visual direction no longer equals the frame's cue, or the scene is no
+longer there (scenes are matched by index, so a paragraph added or
+removed shifts the ones after it). The Storyboard column
+(`components/script/storyboard-column.tsx`) is a card per scene: the
+frame, when the scene begins and ends, its three sections, and for the
+owner Draw, Redraw or Draw again, Remove, the prompt and the earlier
+frames; "Draw all scenes" and then "Draw the missing" send the route one
+request; frames of scenes the script no longer has are listed apart.
+"Copy the storyboard" puts the scenes table on the clipboard with a
+column of signed links to the pictures (`scenesAsText` with pictures),
+good for an hour. The format of the frames is the look's, fixed when the
+look is approved, because the sheets are drawn in it too.
+
+A story's frames go with the story, and the media clean-up spares any
+asset a frame names.
+
 ### What is checked afterwards
 
 The model is not trusted to cite correctly. `lib/script/citations.ts`
@@ -406,7 +465,7 @@ directory; copies stay.
 
 - Only the files directly under `lib/script/agents/` and `lib/script/model.ts` import `ai` and `@ai-sdk/*`. The SDK changes often; its version is pinned exactly in `package.json`.
 - Only `lib/library/` calls the library, and only with GET.
-- Only `lib/scripts.ts` writes the `scripts` table, and only `lib/cast.ts` writes `script_characters`; every read and write in both is scoped to the asking user.
+- Only `lib/scripts.ts` writes the `scripts` table, only `lib/cast.ts` writes `script_characters`, and only `lib/frames.ts` writes `script_frames`; every read and write in the three is scoped to the asking user. `lib/frames.ts` does not import `lib/scripts.ts`, which reads the frames into the script's view.
 - `lib/script/rules.ts` is the part the browser may import.
 
 ### Changing the model

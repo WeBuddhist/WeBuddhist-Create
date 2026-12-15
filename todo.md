@@ -79,14 +79,15 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
 - [ ] **`LIBRARY_API_KEY` in `.env.local`**, and ask the library's team
       whether they can issue a read-only key: the one in use is accepted
       by the API's write routes too.
-- [ ] **Run migrations 0007, 0008 and 0009** (`npm run db:migrate`). 0007
+- [ ] **Run migrations 0007, 0008, 0009 and 0010** (`npm run db:migrate`). 0007
       drops the `model_keys` table and `users.script_model`, which 0006
       added on 15 December for the own-key feature that was taken out
       the same day. 0008 adds `briefed` to the script status, and the
       columns `brief`, `review` and `revised_from_id` to `scripts`, for
       the story's stages. 0009 adds the look to `scripts` (`style`,
       `palette`, `format`, `look_approved_at`) and the `script_characters`
-      table for the cast and its sheets. Nothing on `main` reads any of it.
+      table for the cast and its sheets. 0010 adds the `script_frames`
+      table for the storyboard. Nothing on `main` reads any of it.
 - [ ] **`GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local`** for the pictures
       (the sheets are drawn on Google only; `IMAGE_MODEL` picks the model),
       with a spending limit in Google's console. Storage (`AWS_*`) must be
@@ -107,8 +108,8 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       or Tibetan; edit and save; share with tags, open the directory
       from a second account (the plan shows, the review does not), and
       use the script as a starting point there; stop sharing; delete.
-- [ ] **Try the look**, on a finished script: the page is three columns
-      (Story, Script, Characters); Propose the look; are the style and
+- [ ] **Try the look**, on a finished script: the page is four columns
+      (Story, Script, Characters, Storyboard); Propose the look; are the style and
       palette words a painter would use, and is every character of the
       script in the cast with placed features; edit a member and the
       shape; Approve the look; Draw the sheet for one character and
@@ -116,6 +117,17 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       sheet kept under it; Remove a member; Reopen is refused once a
       sheet is drawn; on a phone the columns stack; delete the story and
       check the bucket is rid of its sheets.
+- [ ] **Try the storyboard**, with the sheets drawn: Draw the frame for
+      one scene and watch it arrive; does the character look as its
+      sheet has it, and is the frame in the story's shape; open the
+      prompt it was drawn from; Draw all scenes and watch them arrive one
+      by one (the column says Drawing, then Drawn); edit a scene's Visual
+      line and see its frame marked as drawn for an earlier direction,
+      then Redraw; remove a paragraph and see the frames after it marked
+      too; Copy the storyboard and paste it into a spreadsheet, and open
+      a picture link; Remove a frame; delete the story and check the
+      bucket is rid of its frames. Watch the Google console for the cost
+      of a full storyboard.
 - [ ] **Close the tab mid-run** and open My scripts a minute later: the
       script should be there, finished.
 - [ ] **Before merging**: Render's Node version is 22 or later; set the
