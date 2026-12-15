@@ -4,6 +4,8 @@
 
 export const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const
 export const VIDEO_MIMES = ["video/mp4", "video/quicktime"] as const
+/** Sound the studio makes (a story's voice-over); never uploaded, and never on a post. */
+export const AUDIO_MIMES = ["audio/wav", "audio/mpeg"] as const
 
 export const MAX_IMAGE_BYTES = 20_000_000
 export const MAX_VIDEO_BYTES = 1_000_000_000
@@ -38,9 +40,15 @@ export function refusalFor(file: { type: string; size: number }): string | null 
 }
 
 /** What a post or the composer knows about one file. */
+/** What a file is. Sound is made by the studio for a story's voice-over; it is never uploaded and never on a post. */
+export type MediaKind = "image" | "video" | "audio"
+
+/** Whether a file can go on a post: a picture or a video, never a sound. */
+export const postable = <T extends { kind: MediaKind }>(item: T): item is T & { kind: "image" | "video" } => item.kind !== "audio"
+
 export type MediaView = {
   id: string
-  kind: "image" | "video"
+  kind: MediaKind
   mime: string
   bytes: number
   width: number | null

@@ -1,3 +1,4 @@
+import { postable } from "@/lib/media-rules"
 import "server-only"
 import { and, eq, inArray, lte, sql } from "drizzle-orm"
 
@@ -372,20 +373,25 @@ async function loadJob(db: Db, target: PostTargetRow, now: () => Date): Promise<
     .innerJoin(mediaAssets, eq(mediaAssets.id, postMedia.mediaAssetId))
     .where(eq(postMedia.postId, target.postId))
     .orderBy(postMedia.position)
-  const media: JobMedia[] = files.map(({ asset, altText }) => ({
-    id: asset.id,
-    kind: asset.kind,
-    mime: asset.mime,
-    bytes: asset.bytes,
-    width: asset.width,
-    height: asset.height,
-    durationMs: asset.durationMs,
-    altText,
-    filename: asset.originalFilename,
-    pullUrl: () => storage.presignGet(asset.storageKey, 2 * 60 * 60),
-    read: (range) => storage.read(asset.storageKey, range),
-    stream: () => storage.stream(asset.storageKey),
-  }))
+  const media: JobMedia[] = files.flatMap(({ asset, altText }) => {
+    if (!postable(asset)) return []
+    return [
+      {
+        id: asset.id,
+        kind: asset.kind,
+        mime: asset.mime,
+        bytes: asset.bytes,
+        width: asset.width,
+        height: asset.height,
+        durationMs: asset.durationMs,
+        altText,
+        filename: asset.originalFilename,
+        pullUrl: () => storage.presignGet(asset.storageKey, 2 * 60 * 60),
+        read: (range) => storage.read(asset.storageKey, range),
+        stream: () => storage.stream(asset.storageKey),
+      },
+    ]
+  })
 
   return {
     targetId: target.id,

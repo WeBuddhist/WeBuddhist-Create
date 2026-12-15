@@ -173,7 +173,7 @@ export async function finishSheet(
   db: Db,
   userId: string,
   characterId: string,
-  picture: media.GeneratedImage,
+  picture: media.GeneratedFile,
   now = new Date(),
 ): Promise<boolean> {
   const [row] = await db.select().from(scriptCharacters).where(eq(scriptCharacters.id, characterId)).limit(1)

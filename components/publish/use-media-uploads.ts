@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react"
 
 import type { TrayItem } from "@/components/publish/media-tray"
-import { MAX_MEDIA_PER_POST, mediaKindOf, type MediaView } from "@/lib/media-rules"
+import { MAX_MEDIA_PER_POST, mediaKindOf, postable, type MediaView } from "@/lib/media-rules"
 import { UploadError, uploadFile } from "@/lib/upload-client"
 
 /* The files on a draft, and getting new ones up. Each goes straight from
@@ -11,7 +11,9 @@ import { UploadError, uploadFile } from "@/lib/upload-client"
    ones that arrived and were checked (`ready`). */
 export function useMediaUploads(initial: MediaView[]) {
   const [items, setItems] = useState<TrayItem[]>(() =>
-    initial.map((media) => ({ key: media.id, name: media.filename, kind: media.kind, progress: 1, media, altText: media.altText ?? "" })),
+    initial
+      .filter(postable)
+      .map((media) => ({ key: media.id, name: media.filename, kind: media.kind, progress: 1, media, altText: media.altText ?? "" })),
   )
   const uploads = useRef(new Map<string, AbortController>())
 

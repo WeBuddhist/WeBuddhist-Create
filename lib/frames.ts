@@ -177,7 +177,7 @@ export async function finishFrame(
   db: Db,
   userId: string,
   frameId: string,
-  picture: media.GeneratedImage,
+  picture: media.GeneratedFile,
   prompt: string,
   now = new Date(),
 ): Promise<boolean> {

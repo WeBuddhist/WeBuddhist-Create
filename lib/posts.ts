@@ -14,7 +14,7 @@ import {
   type PostTargetStatus,
 } from "@/lib/db/schema"
 import { discardUnused, readyAssets, toView } from "@/lib/media"
-import { MAX_MEDIA_PER_POST, type MediaView } from "@/lib/media-rules"
+import { MAX_MEDIA_PER_POST, postable, type MediaView } from "@/lib/media-rules"
 import { getRules } from "@/lib/publish/registry"
 import { logEvents, settlePost } from "@/lib/publish/worker"
 import { forgetAccount, postableAccounts } from "@/lib/social-accounts"
@@ -244,7 +244,7 @@ function assertPublishable(input: DraftInput, { accounts, assets }: Resolved) {
     const problem = rules
       .validate({
         body: overrideFor(input, account.network) ?? input.body,
-        media: assets.map((asset) => ({
+        media: assets.filter(postable).map((asset) => ({
           kind: asset.kind,
           mime: asset.mime,
           bytes: asset.bytes,

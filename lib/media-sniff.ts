@@ -57,3 +57,27 @@ export function imageSize(bytes: Uint8Array, mime: string): { width: number; hei
   }
   return null
 }
+
+/** How long a WAV file plays, from its header: null for any other file, or a header that does not add up. */
+export function audioDurationMs(bytes: Uint8Array, mime: string): number | null {
+  if (mime !== "audio/wav" || ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 12) !== "WAVE") return null
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  try {
+    let offset = 12
+    let byteRate = 0
+    while (offset + 8 <= bytes.length) {
+      const id = ascii(bytes, offset, offset + 4)
+      const size = view.getUint32(offset + 4, true)
+      if (id === "fmt ") byteRate = view.getUint32(offset + 16, true)
+      if (id === "data") {
+        if (byteRate === 0) return null
+        const dataBytes = Math.min(size, bytes.length - offset - 8)
+        return Math.round((dataBytes / byteRate) * 1000)
+      }
+      offset += 8 + size + (size % 2)
+    }
+  } catch {
+    // Fewer bytes than the header needs: no answer.
+  }
+  return null
+}

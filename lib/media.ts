@@ -3,8 +3,9 @@ import { randomUUID } from "node:crypto"
 import { and, eq, gt, inArray, lt, notExists, or, sql } from "drizzle-orm"
 
 import type { Db } from "@/lib/db"
-import { mediaAssets, postMedia, scriptCharacters, scriptFrames, type MediaAssetRow } from "@/lib/db/schema"
+import { mediaAssets, postMedia, scriptCharacters, scriptAudio, scriptFrames, type MediaAssetRow } from "@/lib/db/schema"
 import {
+  AUDIO_MIMES,
   IMAGE_MIMES,
   MAX_IMAGE_BYTES,
   MAX_VIDEO_BYTES,
@@ -60,6 +61,8 @@ const EXTENSIONS: Record<string, string> = {
   "image/gif": "gif",
   "video/mp4": "mp4",
   "video/quicktime": "mov",
+  "audio/wav": "wav",
+  "audio/mpeg": "mp3",
 }
 
 const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000).toLocaleString("en")} MB`
@@ -188,16 +191,25 @@ export async function completeUpload(
   return toView(ready, null)
 }
 
-export type GeneratedImage = { bytes: Uint8Array; mime: string; filename: string }
+export type GeneratedFile = {
+  bytes: Uint8Array
+  mime: string
+  filename: string
+  /** How long a sound plays, as measured from it. */
+  durationMs?: number | null
+}
+const generatedKindOf = (mime: string): "image" | "audio" | null =>
+  (IMAGE_MIMES as readonly string[]).includes(mime) ? "image" : (AUDIO_MIMES as readonly string[]).includes(mime) ? "audio" : null
 
-/* A picture the studio drew for a creator (a character's design sheet, a
-   frame of a storyboard). It never passed through a browser: the bytes
-   are here, so they go to the bucket and the row is ready at once. The
-   size is read from the picture itself. */
-export async function createGenerated(db: Db, userId: string, image: GeneratedImage): Promise<MediaAssetRow> {
-  if (!(IMAGE_MIMES as readonly string[]).includes(image.mime))
-    throw new MediaError("The picture model answered with a kind of file the studio does not keep.")
-  if (image.bytes.byteLength === 0) throw new MediaError("The picture model answered with an empty file.")
+/* A file the studio made for a creator (a character's design sheet, a
+   frame of a storyboard, a scene's voice-over). It never passed through a
+   browser: the bytes are here, so they go to the bucket and the row is
+   ready at once. A picture's size is read from the picture itself; a
+   sound's length is as the caller measured it. */
+export async function createGenerated(db: Db, userId: string, image: GeneratedFile): Promise<MediaAssetRow> {
+  const kind = generatedKindOf(image.mime)
+  if (!kind) throw new MediaError("The model answered with a kind of file the studio does not keep.")
+  if (image.bytes.byteLength === 0) throw new MediaError("The model answered with an empty file.")
   if ((await storageUsed(db, userId)) + image.bytes.byteLength > STORAGE_QUOTA_BYTES) {
     throw new MediaError(
       `This would take you past the ${megabytes(STORAGE_QUOTA_BYTES)} each creator can keep in the studio. Delete what you no longer need and try again.`,
@@ -206,29 +218,35 @@ export async function createGenerated(db: Db, userId: string, image: GeneratedIm
   const id = randomUUID()
   const storageKey = `media/${userId}/${id}/generated.${EXTENSIONS[image.mime]}`
   await storage.put(storageKey, image.bytes, image.mime)
-  const measured = imageSize(image.bytes, image.mime)
+  const measured = kind === "image" ? imageSize(image.bytes, image.mime) : null
   const [row] = await db
     .insert(mediaAssets)
     .values({
       id,
       userId,
-      kind: "image",
+      kind,
       source: "generated",
       status: "ready",
       storageKey,
       mime: image.mime,
       bytes: image.bytes.byteLength,
-      originalFilename: image.filename.slice(0, 255) || `picture.${EXTENSIONS[image.mime]}`,
+      originalFilename: image.filename.slice(0, 255) || `${kind === "image" ? "picture" : "sound"}.${EXTENSIONS[image.mime]}`,
       width: measured?.width ?? null,
       height: measured?.height ?? null,
+      durationMs: kind === "audio" && image.durationMs && image.durationMs > 0 ? Math.round(image.durationMs) : null,
       readyAt: new Date(),
     })
     .returning()
   return row
 }
 
-/** How many pictures the studio has drawn for the creator since `since`. */
-export async function countGeneratedSince(db: Pick<Db, "select">, userId: string, since: Date): Promise<number> {
+/** How many pictures (or sounds) the studio has made for the creator since `since`. */
+export async function countGeneratedSince(
+  db: Pick<Db, "select">,
+  userId: string,
+  since: Date,
+  kind: "image" | "audio" = "image",
+): Promise<number> {
   const [row] = await db
     .select({ drawn: sql<number>`count(*)::int` })
     .from(mediaAssets)
@@ -236,7 +254,7 @@ export async function countGeneratedSince(db: Pick<Db, "select">, userId: string
       and(
         eq(mediaAssets.userId, userId),
         eq(mediaAssets.source, "generated"),
-        eq(mediaAssets.kind, "image"),
+        eq(mediaAssets.kind, kind),
         gt(mediaAssets.createdAt, since),
       ),
     )
@@ -324,8 +342,8 @@ export async function readyAssets(db: Pick<Db, "select">, userId: string, ids: s
 const DAY_MS = 24 * 60 * 60_000
 
 /* Housekeeping, run now and then by the worker: uploads that were started
-   and abandoned, and files that have been on no post, no character and no
-   frame for a day (the creator took them off a draft, or closed the tab
+   and abandoned, and files that have been on no post, no character, no
+   frame and no clip for a day (the creator took them off a draft, or closed the tab
    before saving; a story and its pictures were deleted). */
 export async function cleanUpMedia(db: Db, now = new Date()) {
   if (!storage.isStorageConfigured()) return 0
@@ -355,6 +373,12 @@ export async function cleanUpMedia(db: Db, now = new Date()) {
             .select({ one: sql`1` })
             .from(scriptFrames)
             .where(eq(scriptFrames.assetId, mediaAssets.id)),
+        ),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(scriptAudio)
+            .where(eq(scriptAudio.assetId, mediaAssets.id)),
         ),
       ),
     )

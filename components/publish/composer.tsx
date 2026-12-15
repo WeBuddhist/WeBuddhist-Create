@@ -26,6 +26,7 @@ import {
   type DraftPayload,
   type WhenPayload,
 } from "@/app/studio/publish/actions"
+import { postable } from "@/lib/media-rules"
 import type { PostView } from "@/lib/posts"
 import { getRules } from "@/lib/publish/registry"
 import type { Issue, NetworkRules } from "@/lib/publish/types"
@@ -139,7 +140,7 @@ function ComposerForm({
       const settings = { ...defaultsOf(rules), ...options[id] }
       const own = id in overrides ? overrides[id] : null
       const issues: Issue[] = rules
-        .validate({ body: own?.trim() ? own : body, media: ready, options: settings })
+        .validate({ body: own?.trim() ? own : body, media: ready.filter(postable), options: settings })
         // A draft nobody has started is not "wrong" yet; the buttons simply wait.
         .filter((issue) => !(empty && (issue.code === "empty" || issue.code === "media_required")))
       return [{ id, rules, settings, own, issues, blocked: issues.some((issue) => issue.level === "error") }]
