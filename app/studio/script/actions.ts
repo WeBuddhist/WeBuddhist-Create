@@ -5,14 +5,28 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { assertUser } from "@/lib/auth"
+import { addCharacter, CastError, removeCharacter, saveCharacter } from "@/lib/cast"
 import { db } from "@/lib/db"
-import { copyScript, deleteScript, saveScript, ScriptError, shareScript, unshareScript } from "@/lib/scripts"
+import { FORMATS, MAX_CHARACTER_TEXT_LENGTH, MAX_PALETTE_LENGTH, MAX_STYLE_LENGTH } from "@/lib/script/rules"
+import {
+  approveLook,
+  copyScript,
+  deleteScript,
+  reopenLook,
+  saveLook,
+  saveScript,
+  ScriptError,
+  shareScript,
+  unshareScript,
+} from "@/lib/scripts"
 
 /* What the Script pages can change about a script that exists. (Writing a
    new script is not an action: it answers as it goes, so it is a route,
-   app/api/scripts/generate/route.ts.) Each action finds out who is calling
-   for itself, checks what it was sent, and leaves the rules to
-   lib/scripts.ts, which also checks that the script is the caller's.
+   app/api/scripts/generate/route.ts; so are proposing the look and drawing
+   a sheet, under app/api/scripts/[scriptId]/.) Each action finds out who
+   is calling for itself, checks what it was sent, and leaves the rules to
+   lib/scripts.ts and lib/cast.ts, which also check that the script is the
+   caller's.
 
    None of these refreshes the Write page: its thread lives in the browser
    only, and a refresh would begin it again. The page keeps what an action
@@ -28,13 +42,25 @@ const id = z.uuid()
 const edits = z.object({ title: z.string().max(1_000), body: z.string().max(200_000) })
 // Far more than a script may carry: lib/scripts.ts tidies them and says what is wrong in words.
 const tags = z.array(z.string().max(200)).max(50)
+// Room over the limits, so that lib/scripts.ts and lib/cast.ts say what is wrong in words.
+const look = z.object({
+  style: z.string().max(MAX_STYLE_LENGTH * 2),
+  palette: z.string().max(MAX_PALETTE_LENGTH * 2),
+  format: z.enum(FORMATS).optional(),
+})
+const member = z.object({
+  name: z.string().max(1_000),
+  role: z.enum(["character", "prop", "place"]),
+  description: z.string().max(MAX_CHARACTER_TEXT_LENGTH * 2),
+  features: z.string().max(MAX_CHARACTER_TEXT_LENGTH * 2),
+})
 
 async function attempt(work: () => Promise<void>): Promise<ActionResult> {
   try {
     await work()
     return { ok: true }
   } catch (error) {
-    if (error instanceof ScriptError) return { ok: false, message: error.message }
+    if (error instanceof ScriptError || error instanceof CastError) return { ok: false, message: error.message }
     if (error instanceof z.ZodError) return { ok: false, message: "That request was not understood. Reload the page and try again." }
     throw error
   }
@@ -77,5 +103,53 @@ export async function copyScriptAction(scriptId: string): Promise<ActionResult> 
     copy = await copyScript(db(), user.id, id.parse(scriptId))
   })
   if (result.ok) redirect(`/studio/script/${copy}`)
+  return result
+}
+
+/* ---------- the look and the cast ---------- */
+
+export async function saveLookAction(scriptId: string, input: z.input<typeof look>): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => saveLook(db(), user.id, id.parse(scriptId), look.parse(input)))
+  if (result.ok) refresh()
+  return result
+}
+
+/** Fixes the look, so that the sheets can be drawn in it. */
+export async function approveLookAction(scriptId: string): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => approveLook(db(), user.id, id.parse(scriptId)))
+  if (result.ok) refresh()
+  return result
+}
+
+/** Opens the look again, while nothing has been drawn in it. */
+export async function reopenLookAction(scriptId: string): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => reopenLook(db(), user.id, id.parse(scriptId)))
+  if (result.ok) refresh()
+  return result
+}
+
+export async function addCharacterAction(scriptId: string, input: z.input<typeof member>): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(async () => {
+    await addCharacter(db(), user.id, id.parse(scriptId), member.parse(input))
+  })
+  if (result.ok) refresh()
+  return result
+}
+
+export async function saveCharacterAction(scriptId: string, characterId: string, input: z.input<typeof member>): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => saveCharacter(db(), user.id, id.parse(scriptId), id.parse(characterId), member.parse(input)))
+  if (result.ok) refresh()
+  return result
+}
+
+export async function removeCharacterAction(scriptId: string, characterId: string): Promise<ActionResult> {
+  const user = await assertUser()
+  const result = await attempt(() => removeCharacter(db(), user.id, id.parse(scriptId), id.parse(characterId)))
+  if (result.ok) refresh()
   return result
 }
