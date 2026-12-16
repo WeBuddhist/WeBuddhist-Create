@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useMutation } from "@tanstack/react-query"
 import { ArrowClockwiseIcon, FilmStripIcon, PaintBrushIcon, TableIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -28,7 +29,9 @@ import { scenes as scenesOf, scenesAsText, type Scene } from "@/lib/script/rules
    scenes", or "Draw the missing" once some have frames); drawing again
    adds a frame and keeps the earlier ones. A frame drawn for a visual
    direction that has since been changed is marked as such, and a frame
-   of a scene that is no longer in the script is listed apart. "Copy the
+   of a scene that is no longer in the script is listed apart. While any
+   of the cast has no sheet, a warning above the cards says the frames
+   will not keep them the same, and to draw the sheets first. "Copy the
    storyboard" puts the scenes table on the clipboard with a link to each
    picture and, where there is one, each clip of the voice-over, for a
    spreadsheet or a video tool. */
@@ -51,6 +54,9 @@ const byScene = (script: ScriptView, durations?: (number | null)[]): SceneFrames
 /** The frame a scene shows: the one being drawn, else the newest drawn, else the newest failure. */
 const current = (frames: FrameView[]): FrameView | null =>
   frames.find((frame) => frame.status === "drawing") ?? frames.find((frame) => frame.status === "drawn") ?? frames[0] ?? null
+
+/** Names as a list is read out: "Pema", "Pema and Gen-la", "Pema, Gen-la and the tree". */
+const named = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`)
 
 /** Whether a scene has a picture drawn for the direction it has now. */
 const pictured = ({ frames }: SceneFrames) => frames.some((frame) => frame.status === "drawn" && !frame.stale && frame.picture !== null)
@@ -102,6 +108,8 @@ export function StoryboardColumn({ script, drawing, durations, onError }: Props)
     .map(({ scene }) => scene.index)
   const anyPicture = script.frames.some((frame) => frame.picture?.url)
   const gone = script.frames.filter((frame) => frame.sceneIndex > list.length)
+  // The cast the frames would be drawn without: the model has only words for them, and draws each of them anew every time.
+  const unsheeted = script.look.characters.filter((member) => member.sheet === null).map((member) => member.name)
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,6 +122,18 @@ export function StoryboardColumn({ script, drawing, durations, onError }: Props)
       ) : null}
       {script.mine && approved && !drawing ? (
         <p className="text-sm text-pretty text-muted-foreground">Pictures cannot be drawn on this deployment.</p>
+      ) : null}
+
+      {drawable && list.length > 0 && unsheeted.length > 0 ? (
+        <Alert variant="warning">
+          <WarningCircleIcon />
+          <AlertTitle>The cast will not look the same from scene to scene</AlertTitle>
+          <AlertDescription>
+            {named(unsheeted)} {unsheeted.length === 1 ? "has" : "have"} no design sheet yet, so each frame draws them afresh from words
+            alone. Draw the sheets under Characters first, then draw the frames.
+            {anyPicture ? " A frame already drawn stays as it is: draw it again once the sheets are there." : ""}
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {drawable || anyPicture ? (

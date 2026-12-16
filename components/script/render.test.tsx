@@ -803,6 +803,10 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("Scene 1")
     expect(html).toContain("Visual direction")
     expect(html).not.toContain("Copy the storyboard")
+    // No sheet has been drawn, so the frames would not keep the cast the same, and the column says so first.
+    expect(html).toContain("will not look the same from scene to scene")
+    expect(html).toContain("The fox and The henhouse have no design sheet yet")
+    expect(html).not.toContain("A frame already drawn stays")
     // A deployment without a picture model says so instead.
     const without = render(<ScriptReader script={script({ brief, look: approvedLook })} />)
     expect(without).not.toContain("Draw all scenes")
@@ -967,6 +971,8 @@ describe("the Script tool's screens render", () => {
     const html = render(<ScriptReader script={script({ look: look({ approvedAt: "2026-12-15T10:00:00.000Z" }), frames })} drawing />)
     expect(html).toContain(">Drawn<")
     expect(html).not.toContain("missing scene")
+    // Drawn without any sheet: the warning stays, and says the frames are to be drawn again once the sheets are there.
+    expect(html).toContain("A frame already drawn stays as it is")
   })
 
   it("characters: an approved look lets each sheet be drawn, and shows them where they are", () => {
@@ -1020,6 +1026,8 @@ describe("the Script tool's screens render", () => {
       />,
     )
     expect(all).toContain("Drawn")
+    // And the storyboard no longer warns about the cast.
+    expect(all).not.toContain("no design sheet yet")
     // Nothing drawn yet: the look can be opened again.
     const fresh = render(<ScriptReader script={script({ brief, look: look({ approvedAt: "2026-12-15T10:00:00.000Z" }) })} drawing />)
     expect(fresh).toContain("Reopen")
