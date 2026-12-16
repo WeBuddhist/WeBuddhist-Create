@@ -2,7 +2,7 @@ import { MockSpeechModelV4 } from "ai/test"
 import { describe, expect, it } from "vitest"
 
 import { RunError } from "@/lib/script/agents/run"
-import { READING, speakScene } from "@/lib/script/agents/voice"
+import { speakScene } from "@/lib/script/agents/voice"
 import { wav } from "@/tests/wav"
 
 /* The voice agent against a speech model that answers what the test
@@ -21,7 +21,7 @@ const reads = (audio: Uint8Array) => {
 }
 
 describe("reading a scene aloud", () => {
-  it("asks for the words in the chosen voice and language, as a storyteller, as a WAV, and keeps the sound with its length", async () => {
+  it("asks for the words in the chosen voice and language, with no instruction that could bend the voice, as a WAV, and keeps the sound with its length", async () => {
     const { model, calls } = reads(wav(2_500))
     const spoken = await speakScene(
       { text: "The fox came to the henhouse as the light went.", language: "en", voice: "Puck" },
@@ -34,8 +34,8 @@ describe("reading a scene aloud", () => {
       voice: "Puck",
       language: "en",
       outputFormat: "wav",
-      instructions: READING,
     })
+    expect(calls[0].instructions).toBeUndefined()
     expect(calls[0].abortSignal).toBeDefined()
   })
 

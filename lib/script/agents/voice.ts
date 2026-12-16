@@ -9,10 +9,9 @@ import type { Voice } from "@/lib/script/rules"
 
 /* The voice agent: the one that reads aloud. It is given the words of one
    scene, the script's language and the voice the creator chose, and
-   answers with one sound clip and how long it plays. It reads as a
-   storyteller would to children. Each call is one clip; the caller stores
-   it (lib/voice.ts) and counts it against the creator's day
-   (lib/script/rules.ts, MAX_CLIPS_PER_DAY). */
+   answers with one sound clip and how long it plays. Each call is one
+   clip; the caller stores it (lib/voice.ts) and counts it against the
+   creator's day (lib/script/rules.ts, MAX_CLIPS_PER_DAY). */
 
 export type Spoken = {
   bytes: Uint8Array
@@ -26,11 +25,11 @@ export type Spoken = {
 /** Shorter than the clip's timeout (DRAW_TIMEOUT_MS in lib/script/rules.ts), so a reading that is stopped says so itself. */
 export const SPEAK_LIMIT_MS = 3 * 60_000
 
-/** How to read: said to the model before the words. */
-export const READING =
-  "Read this aloud as a storyteller reading to children: unhurried, warm and clear, with a short pause at each full stop"
-
-/** Reads one scene aloud. Throws RunError when the model gives no sound. */
+/* Reads one scene aloud. Throws RunError when the model gives no sound.
+   The model is given the words and the voice, and no instruction on how to
+   read: told it was a storyteller reading to children, it played that part
+   over the chosen voice, and Charon, a man's, came out as high as a
+   woman's. */
 export async function speakScene(
   input: { text: string; language: string | null; voice: Voice },
   using: VoiceModel = speechModel(),
@@ -41,7 +40,6 @@ export async function speakScene(
       text: input.text,
       voice: input.voice,
       outputFormat: "wav",
-      instructions: READING,
       language: input.language ?? undefined,
       abortSignal: AbortSignal.timeout(SPEAK_LIMIT_MS),
     })

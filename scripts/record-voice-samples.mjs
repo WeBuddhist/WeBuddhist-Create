@@ -1,4 +1,4 @@
-// Records the sample of each voice that the Voice tab plays before a voice
+// Records the sample of each voice that the Storyboard tab plays before a voice
 // is chosen: one short sentence, the same for all, as public/voices/<key>.mp3.
 //
 //   node --env-file-if-exists=.env.local scripts/record-voice-samples.mjs
@@ -13,8 +13,6 @@ import { createGoogle } from "@ai-sdk/google"
 import { generateSpeech } from "ai"
 
 const SAMPLE = "Once, under an old tree, a fox made a promise."
-// As READING in lib/script/agents/voice.ts, so a sample sounds as a clip will.
-const READING = "Read this aloud as a storyteller reading to children: unhurried, warm and clear, with a short pause at each full stop"
 
 const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY
 if (!apiKey) {
@@ -40,7 +38,8 @@ for (const voice of voices) {
     console.log(`${voice}: already recorded`)
     continue
   }
-  const { audio } = await generateSpeech({ model, text: SAMPLE, voice, outputFormat: "wav", instructions: READING, language: "en" })
+  // With no instruction on how to read, as in lib/script/agents/voice.ts, so a sample sounds as a clip will.
+  const { audio } = await generateSpeech({ model, text: SAMPLE, voice, outputFormat: "wav", language: "en" })
   execFileSync("ffmpeg", ["-v", "error", "-i", "pipe:0", "-ac", "1", "-b:a", "64k", file.pathname], { input: audio.uint8Array })
   console.log(`${voice}: recorded`)
 }
