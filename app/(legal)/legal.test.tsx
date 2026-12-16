@@ -68,8 +68,9 @@ describe("the privacy policy", () => {
 
 describe("what the pages say about scripts", () => {
   it("names who writes a script, what they are sent, and that it is not who asked", () => {
-    expect(privacy).toMatch(/Anthropic, OpenAI or Google/)
-    expect(privacy).toMatch(/sends that company what you typed and the length you chose/)
+    expect(privacy).toMatch(/through OpenRouter, which passes it to\s+Google’s Gemini models/)
+    expect(privacy).toMatch(/the studio sends what you typed and the length you chose/)
+    expect(privacy).toMatch(/voice-over is read by Google’s speech model/)
     expect(privacy).toMatch(/does not send your name, your email address/)
   })
 

@@ -16,8 +16,10 @@ export const metadata: Metadata = {
    lib/publish/networks/youtube/adapter.ts (what is asked of YouTube),
    lib/publish/recheck.ts (the daily check of each channel, and the times
    promised here: a day, 30 days), lib/script/agents/ (what is sent to the
-   AI provider and to the library: the request and the passages, never who
-   asked), lib/script/model.ts (which providers there are), lib/scripts.ts
+   AI providers and to the library: the request, the passages and the
+   script's own words, never who asked), lib/script/model.ts (which
+   providers there are: OpenRouter for the writer and the pictures, Google
+   for the voice), lib/scripts.ts
    (what of a shared script others see).
 
    The YouTube section is read by Google's reviewers. These things in it
@@ -168,11 +170,16 @@ export default function PrivacyPage() {
 
       <h2 id="scripts">Scripts and AI</h2>
       <p>
-        A script is written by an AI model run by another company: Anthropic, OpenAI or Google, whichever the studio is using at the time.
-        When you ask for a script, the studio sends that company what you typed and the length you chose, and, when the script draws on the
-        WeBuddhist library, the passages found there. It does not send your name, your email address or anything else about your account.
-        The company handles what it receives under its own terms and privacy policy, so do not put anything in a request that you would not
-        want to leave the studio.
+        A script is written by an AI model run by other companies: the studio sends the request through OpenRouter, which passes it to
+        Google’s Gemini models. When you ask for a script, the studio sends what you typed and the length you chose, and, when the script
+        draws on the WeBuddhist library, the passages found there. It does not send your name, your email address or anything else about
+        your account. Those companies handle what they receive under their own terms and privacy policies, so do not put anything in a
+        request that you would not want to leave the studio.
+      </p>
+      <p>
+        The pictures of a story’s characters and scenes are drawn the same way, through OpenRouter on Google’s models, from the script’s
+        descriptions of them. The voice-over is read by Google’s speech model, which receives the words of each scene. Nothing about you
+        goes with either.
       </p>
       <p>
         To find passages, the search words the AI model chooses for your topic are sent to the WeBuddhist library. Nothing about you goes
@@ -197,8 +204,8 @@ export default function PrivacyPage() {
         <li>Render, which hosts the studio and its database;</li>
         <li>Amazon Web Services, which stores the files you upload;</li>
         <li>
-          the AI company that writes your scripts (Anthropic, OpenAI or Google), which receives what you asked for and the library passages
-          found for it, as described under <a href="#scripts">Scripts and AI</a>;
+          OpenRouter and Google, whose AI models write your scripts, draw their pictures and read their voice-over; they receive what you
+          asked for, the library passages found for it and the script’s own words, as described under <a href="#scripts">Scripts and AI</a>;
         </li>
         <li>other signed-in creators, for a script you chose to share;</li>
         <li>the social networks you connect, when you publish to them.</li>
