@@ -514,11 +514,21 @@ button that names the voice and opens the choice of one
 first (a committed file, `public/voices/<key>.mp3`, recorded once by
 `scripts/record-voice-samples.mjs`, so listening costs nothing; a new
 voice needs one). The heard side of a card
-(`components/script/scene-clip.tsx`) is a player, the clip's length and
-voice, a link to save the sound, the words and the audio note, and for
-the owner Record, Record again or Record the new words, Remove, and the
+(`components/script/scene-clip.tsx`) is a player, the clip's voice, a
+link to save the sound, the words and the audio note, and for the owner Record, Record again or Record the new words, Remove, and the
 earlier clips; clips of scenes the script no longer has are listed
 apart.
+
+The player (`components/script/sound-player.tsx`) is the studio's own: a
+hidden `<audio>` under a wave of dots that is also the slider. The
+loudness it draws comes from `GET
+/api/scripts/[id]/voice/[clipId]/levels` (`clipLevels` in `lib/voice.ts`,
+`audioLevels` in `lib/media-sniff.ts`), read from the WAV when asked and
+kept by the browser for good, since a clip's sound never changes: the
+bucket's CORS rule lets a page play a sound but not read it. Without it
+the wave is a flat line and the player works the same. The player keeps
+the signed link it was started with, so the page's polling, which brings
+new links, does not stop the sound.
 
 A story's clips go with the story, and the media clean-up spares any
 asset a clip names.

@@ -855,6 +855,8 @@ describe("the Script tool's screens render", () => {
     // Every voice can be heard before it is chosen, from a file in the app.
     for (const voice of VOICES) {
       expect(choice).toContain(`aria-label="Listen to ${voice.label}"`)
+      // Each says whether it is a woman's voice or a man's, in a sign and to a screen reader.
+      expect(choice).toContain(`${voice.gender} voice`)
       expect(existsSync(`public/voices/${voice.key}.mp3`), `no sample of ${voice.key}: run scripts/record-voice-samples.mjs`).toBe(true)
     }
     // A deployment without a voice model says so instead.
@@ -902,7 +904,8 @@ describe("the Script tool's screens render", () => {
       }),
     ]
     const html = render(<ScriptReader script={script({ brief, audio, voice: "Puck" })} speaking />)
-    expect(html).toContain('<audio controls="" preload="none" src="https://bucket.example/scene-1.wav"')
+    expect(html).toContain('<audio preload="none" src="https://bucket.example/scene-1.wav"')
+    expect(html).toContain("0:00 of 0:02")
     expect(html).toContain("Clip of scene 1")
     expect(html).toContain("Read by Kore")
     expect(html).toContain("Save the sound")

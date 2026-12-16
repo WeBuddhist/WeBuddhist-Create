@@ -432,16 +432,16 @@ export function tidyTags(tags: string[]): string[] {
 
 /* ---------- the voice-over ---------- */
 
-/** The voices a story can be read in: Gemini's prebuilt voices, by their names, with a word on each. */
+/** The voices a story can be read in: Gemini's prebuilt voices, by their names, with the voice's gender (as Google gives it) and a word on each. */
 export const VOICES = [
-  { key: "Kore", label: "Kore", note: "firm and even" },
-  { key: "Sulafat", label: "Sulafat", note: "warm" },
-  { key: "Aoede", label: "Aoede", note: "breezy" },
-  { key: "Leda", label: "Leda", note: "youthful" },
-  { key: "Puck", label: "Puck", note: "upbeat" },
-  { key: "Charon", label: "Charon", note: "informative" },
-  { key: "Orus", label: "Orus", note: "firm and deep" },
-  { key: "Enceladus", label: "Enceladus", note: "breathy" },
+  { key: "Kore", label: "Kore", gender: "female", note: "firm and even" },
+  { key: "Sulafat", label: "Sulafat", gender: "female", note: "warm" },
+  { key: "Aoede", label: "Aoede", gender: "female", note: "breezy" },
+  { key: "Leda", label: "Leda", gender: "female", note: "youthful" },
+  { key: "Puck", label: "Puck", gender: "male", note: "upbeat" },
+  { key: "Charon", label: "Charon", gender: "male", note: "informative" },
+  { key: "Orus", label: "Orus", gender: "male", note: "firm and deep" },
+  { key: "Enceladus", label: "Enceladus", gender: "male", note: "breathy" },
 ] as const
 export type Voice = (typeof VOICES)[number]["key"]
 export const DEFAULT_VOICE: Voice = "Kore"

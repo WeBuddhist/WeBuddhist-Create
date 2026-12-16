@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { ArrowClockwiseIcon, DownloadSimpleIcon, MicrophoneIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
@@ -8,9 +9,10 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { unwrap } from "@/components/publish/unwrap"
 import { SceneHeard } from "@/components/script/scenes"
+import { SoundPlayer } from "@/components/script/sound-player"
 import { removeClipAction } from "@/app/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
-import { timeLabel, type Scene } from "@/lib/script/rules"
+import type { Scene } from "@/lib/script/rules"
 import type { ClipView } from "@/lib/voice"
 
 /* What is heard in a scene: its side of the storyboard's card
@@ -52,7 +54,7 @@ export function SceneClip({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {clip?.status === "recorded" ? <Player clip={clip} label={`Clip of scene ${scene.index}`} /> : null}
+      {clip?.status === "recorded" ? <Player scriptId={script.id} clip={clip} label={`Clip of scene ${scene.index}`} /> : null}
       {clip?.status === "recorded" && clip.stale ? (
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <WarningCircleIcon className="mt-0.5 shrink-0" />
@@ -91,9 +93,10 @@ export function SceneClip({
           <summary className="cursor-pointer">{earlier.length === 1 ? "One earlier clip" : `${earlier.length} earlier clips`}</summary>
           <ul className="mt-2 flex flex-col gap-4">
             {earlier.map((other, index) => (
-              <li key={other.id} className="flex flex-col items-start gap-1">
-                <Player clip={other} label={`Earlier clip ${index + 1} of scene ${scene.index}`} />
-                {script.mine ? <RemoveClip scriptId={script.id} clip={other} onError={onError} /> : null}
+              <li key={other.id}>
+                <Player scriptId={script.id} clip={other} label={`Earlier clip ${index + 1} of scene ${scene.index}`}>
+                  {script.mine ? <RemoveClip scriptId={script.id} clip={other} onError={onError} /> : null}
+                </Player>
               </li>
             ))}
           </ul>
@@ -124,10 +127,11 @@ export function GoneClips({
       </p>
       <ul className="grid gap-4 sm:grid-cols-2">
         {clips.map((clip) => (
-          <li key={clip.id} className="flex min-w-0 flex-col items-start gap-1">
+          <li key={clip.id} className="flex min-w-0 flex-col gap-1">
             <span className="text-xs text-muted-foreground">Scene {clip.sceneIndex}, as it was</span>
-            <Player clip={clip} label={`Clip of scene ${clip.sceneIndex}, as it was`} />
-            {script.mine ? <RemoveClip scriptId={script.id} clip={clip} onError={onError} /> : null}
+            <Player scriptId={script.id} clip={clip} label={`Clip of scene ${clip.sceneIndex}, as it was`}>
+              {script.mine ? <RemoveClip scriptId={script.id} clip={clip} onError={onError} /> : null}
+            </Player>
           </li>
         ))}
       </ul>
@@ -138,18 +142,27 @@ export function GoneClips({
 /** The first words of a clip's narration, enough to tell it apart. */
 const shortened = (text: string) => (text.length > 90 ? `${text.slice(0, 90).trimEnd()}…` : text)
 
-/** A clip's sound, played here or saved: a signed link to the creator's own bucket, good for an hour. */
-function Player({ clip, label }: { clip: ClipView; label: string }) {
+/** A clip's sound, played here or saved: a signed link to the creator's own bucket, good for an hour. What else can be done with it goes last in the line under it. */
+function Player({ scriptId, clip, label, children }: { scriptId: string; clip: ClipView; label: string; children?: ReactNode }) {
   if (!clip.sound?.url) return null
   return (
-    <div className="flex w-full flex-col gap-1.5">
-      <audio controls preload="none" src={clip.sound.url} aria-label={label} className="w-full" />
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
-        {clip.durationMs ? <span>{timeLabel(clip.durationMs / 1000)}</span> : null}
+    <div className="flex w-full min-w-0 flex-col gap-1">
+      <SoundPlayer
+        url={clip.sound.url}
+        levelsUrl={`/api/scripts/${scriptId}/voice/${clip.id}/levels`}
+        durationMs={clip.durationMs}
+        label={label}
+      />
+      <div className="flex min-h-7 flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
         <span>Read by {clip.voice}</span>
-        <a href={clip.sound.url} download={clip.sound.filename} className="underline underline-offset-4 hover:text-foreground">
-          <DownloadSimpleIcon className="inline size-3.5 align-text-bottom" /> Save the sound
+        <a
+          href={clip.sound.url}
+          download={clip.sound.filename}
+          className="inline-flex min-h-6 items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+        >
+          <DownloadSimpleIcon className="size-3.5" /> Save the sound
         </a>
+        {children}
       </div>
     </div>
   )

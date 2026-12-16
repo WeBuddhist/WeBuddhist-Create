@@ -1,10 +1,11 @@
 import "server-only"
-import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, or, sql } from "drizzle-orm"
 
 import type { Db } from "@/lib/db"
-import { scriptAudio, scripts, type ScriptAudioRow } from "@/lib/db/schema"
+import { mediaAssets, scriptAudio, scripts, type ScriptAudioRow } from "@/lib/db/schema"
 import * as media from "@/lib/media"
 import type { MediaView } from "@/lib/media-rules"
+import { audioLevels } from "@/lib/media-sniff"
 import {
   DEFAULT_VOICE,
   DRAW_TIMEOUT_MS,
@@ -17,6 +18,7 @@ import {
   type Scene,
   type Voice,
 } from "@/lib/script/rules"
+import * as storage from "@/lib/storage"
 
 /* The voice-over of a story: one clip per scene, the scene's words read
    aloud in the chosen voice. Every write of the `script_audio` table is
@@ -221,6 +223,33 @@ export async function clipsOf(db: Db, script: { id: string; userId: string; body
       createdAt: row.createdAt.toISOString(),
     }
   })
+}
+
+/** How many stretches a clip's loudness is measured in: more than the widest player has columns for. */
+const LEVELS = 160
+
+/* How loud a clip is along its length (audioLevels), for the player to
+   draw its wave, for anyone who can open the script. Empty when the sound
+   is of a kind that cannot be measured; null when there is no such clip.
+   The browser cannot measure it itself: the bucket lets a page play a
+   sound but not read it. */
+export async function clipLevels(db: Db, userId: string, scriptId: string, clipId: string): Promise<number[] | null> {
+  const [sound] = await db
+    .select({ key: mediaAssets.storageKey, mime: mediaAssets.mime })
+    .from(scriptAudio)
+    .innerJoin(scripts, eq(scripts.id, scriptAudio.scriptId))
+    .innerJoin(mediaAssets, eq(mediaAssets.id, scriptAudio.assetId))
+    .where(
+      and(
+        eq(scriptAudio.id, clipId),
+        eq(scriptAudio.scriptId, scriptId),
+        eq(scriptAudio.status, "recorded"),
+        or(eq(scripts.userId, userId), eq(scripts.visibility, "public")),
+      ),
+    )
+    .limit(1)
+  if (!sound) return null
+  return audioLevels(await storage.read(sound.key), sound.mime, LEVELS) ?? []
 }
 
 /** The sounds of a script's clips, for whoever deletes the script. */

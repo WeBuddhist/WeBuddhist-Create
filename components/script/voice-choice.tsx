@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useRef, useState } from "react"
-import { PlayIcon, StopIcon } from "@phosphor-icons/react"
+import { GenderFemaleIcon, GenderMaleIcon, PlayIcon, StopIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field"
@@ -66,9 +66,15 @@ export function VoiceChoice({
                 onChange={() => onChoose(voice.key)}
                 className="shrink-0 accent-primary"
               />
-              <span>
+              <span className="flex min-w-0 items-center gap-1">
+                {voice.gender === "female" ? (
+                  <GenderFemaleIcon aria-hidden weight="fill" className="size-4 shrink-0 text-pink-500 dark:text-pink-400" />
+                ) : (
+                  <GenderMaleIcon aria-hidden weight="fill" className="size-4 shrink-0 text-blue-500 dark:text-blue-400" />
+                )}
                 {voice.label}
-                <span className="text-muted-foreground"> · {voice.note}</span>
+                <span className="sr-only">, {voice.gender} voice,</span>
+                <span className="truncate text-muted-foreground">· {voice.note}</span>
               </span>
             </label>
             <Button

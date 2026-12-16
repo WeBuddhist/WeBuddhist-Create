@@ -58,21 +58,27 @@ export function imageSize(bytes: Uint8Array, mime: string): { width: number; hei
   return null
 }
 
-/** How long a WAV file plays, from its header: null for any other file, or a header that does not add up. */
-export function audioDurationMs(bytes: Uint8Array, mime: string): number | null {
+/** Where a WAV file's samples are and what they are, from its header: null for any other file, or a header that does not add up. */
+function wavSamples(bytes: Uint8Array, mime: string) {
   if (mime !== "audio/wav" || ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 12) !== "WAVE") return null
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   try {
     let offset = 12
-    let byteRate = 0
+    let format = { pcm: false, byteRate: 0, frameBytes: 0, bits: 0 }
     while (offset + 8 <= bytes.length) {
       const id = ascii(bytes, offset, offset + 4)
       const size = view.getUint32(offset + 4, true)
-      if (id === "fmt ") byteRate = view.getUint32(offset + 16, true)
+      if (id === "fmt ") {
+        format = {
+          pcm: view.getUint16(offset + 8, true) === 1,
+          byteRate: view.getUint32(offset + 16, true),
+          frameBytes: view.getUint16(offset + 20, true),
+          bits: view.getUint16(offset + 22, true),
+        }
+      }
       if (id === "data") {
-        if (byteRate === 0) return null
-        const dataBytes = Math.min(size, bytes.length - offset - 8)
-        return Math.round((dataBytes / byteRate) * 1000)
+        if (format.byteRate === 0) return null
+        return { ...format, view, start: offset + 8, length: Math.min(size, bytes.length - offset - 8) }
       }
       offset += 8 + size + (size % 2)
     }
@@ -80,4 +86,32 @@ export function audioDurationMs(bytes: Uint8Array, mime: string): number | null 
     // Fewer bytes than the header needs: no answer.
   }
   return null
+}
+
+/** How long a WAV file plays, from its header: null when that cannot be told. */
+export function audioDurationMs(bytes: Uint8Array, mime: string): number | null {
+  const sound = wavSamples(bytes, mime)
+  return sound && Math.round((sound.length / sound.byteRate) * 1000)
+}
+
+/* How loud a WAV file is along its length, for drawing its wave: `count`
+   equal stretches, each from 0 (silence) to 100. They are measured against
+   the file's own loud stretches and not its single loudest, so one sharp
+   sound does not flatten the rest. Null for anything but 16-bit PCM,
+   which is what the voice model answers with. */
+export function audioLevels(bytes: Uint8Array, mime: string, count: number): number[] | null {
+  const sound = wavSamples(bytes, mime)
+  if (!sound || !sound.pcm || sound.bits !== 16 || sound.frameBytes === 0) return null
+  const { view, start, frameBytes } = sound
+  const frames = Math.floor(sound.length / frameBytes)
+  const loudness = Array.from({ length: count }, (_, index) => {
+    const from = Math.floor((index * frames) / count)
+    const to = Math.floor(((index + 1) * frames) / count)
+    let sum = 0
+    // The first channel speaks for them all.
+    for (let frame = from; frame < to; frame++) sum += view.getInt16(start + frame * frameBytes, true) ** 2
+    return to > from ? Math.sqrt(sum / (to - from)) : 0
+  })
+  const loud = [...loudness].sort((a, b) => a - b)[Math.floor((count - 1) * 0.95)]
+  return loudness.map((level) => (loud > 0 ? Math.min(100, Math.round((level / loud) * 100)) : 0))
 }

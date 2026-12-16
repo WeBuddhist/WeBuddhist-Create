@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { refusalFor } from "@/lib/media-rules"
-import { audioDurationMs, imageSize, mimesAgree, sniffMime } from "@/lib/media-sniff"
+import { audioDurationMs, audioLevels, imageSize, mimesAgree, sniffMime } from "@/lib/media-sniff"
 import { wav } from "@/tests/wav"
 
 const png = (width: number, height: number) => {
@@ -50,6 +50,19 @@ describe("reading a file's first bytes", () => {
     expect(audioDurationMs(wav(2_000), "audio/mpeg")).toBeNull()
     expect(audioDurationMs(Buffer.from("RIFF\0\0\0\0WAVE"), "audio/wav")).toBeNull()
     expect(audioDurationMs(Buffer.from("ID3\x04\0\0\0\0\0\0"), "audio/wav")).toBeNull()
+  })
+
+  it("measures how loud a WAV is along its length, and gives no answer for what it cannot measure", () => {
+    // A second of silence, one at full voice, one at half.
+    const bytes = wav(3_000)
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    for (let sample = 24_000; sample < 72_000; sample++) {
+      view.setInt16(44 + sample * 2, (sample % 2 ? 1 : -1) * (sample < 48_000 ? 20_000 : 10_000), true)
+    }
+    expect(audioLevels(bytes, "audio/wav", 6)).toEqual([0, 0, 100, 100, 50, 50])
+    expect(audioLevels(wav(1_000), "audio/wav", 3)).toEqual([0, 0, 0])
+    expect(audioLevels(wav(0), "audio/wav", 2)).toEqual([0, 0])
+    expect(audioLevels(bytes, "audio/mpeg", 6)).toBeNull()
   })
 
   it("refuses what the studio does not store", () => {
