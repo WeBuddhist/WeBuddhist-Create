@@ -342,30 +342,32 @@ describe("a run that fails", () => {
 })
 
 describe("choosing the model", () => {
-  const settings = ["SCRIPT_MODEL", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"]
+  const settings = ["SCRIPT_MODEL", "OPENROUTER_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"]
   beforeEach(() => settings.forEach((name) => delete process.env[name]))
   afterEach(() => settings.forEach((name) => delete process.env[name]))
 
-  it("is Claude unless set otherwise, and needs that provider's key", () => {
+  it("is Gemini Flash-Lite through OpenRouter unless set otherwise, and needs that key", () => {
     expect(() => scriptModel()).toThrow(ModelNotConfigured)
-    expect(() => scriptModel()).toThrow(/ANTHROPIC_API_KEY is not set/)
-    process.env.ANTHROPIC_API_KEY = "key"
-    expect(scriptModel().name).toBe("anthropic:claude-sonnet-5-5")
+    expect(() => scriptModel()).toThrow(/OPENROUTER_API_KEY is not set/)
+    process.env.OPENROUTER_API_KEY = "key"
+    expect(scriptModel()).toMatchObject({
+      name: "openrouter:google/gemini-3.1-flash-lite",
+      model: { provider: "openrouter", modelId: "google/gemini-3.1-flash-lite" },
+    })
   })
 
-  it("follows SCRIPT_MODEL to another provider", () => {
-    process.env.SCRIPT_MODEL = "openai:some-model"
-    process.env.ANTHROPIC_API_KEY = "key"
-    expect(() => scriptModel()).toThrow(/OPENAI_API_KEY is not set/)
-    process.env.OPENAI_API_KEY = "key"
-    expect(scriptModel()).toMatchObject({ name: "openai:some-model", model: { modelId: "some-model" } })
+  it("follows SCRIPT_MODEL to another model or to Google directly", () => {
+    process.env.SCRIPT_MODEL = "openrouter:deepseek/deepseek-v4.1-flash"
+    process.env.OPENROUTER_API_KEY = "key"
+    expect(scriptModel()).toMatchObject({ model: { modelId: "deepseek/deepseek-v4.1-flash" } })
     process.env.SCRIPT_MODEL = "google:another"
+    expect(() => scriptModel()).toThrow(/GOOGLE_GENERATIVE_AI_API_KEY is not set/)
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = "key"
-    expect(scriptModel()).toMatchObject({ model: { modelId: "another" } })
+    expect(scriptModel()).toMatchObject({ name: "google:another", model: { modelId: "another" } })
   })
 
   it("refuses a setting it cannot read", () => {
-    for (const wrong of ["claude-opus-5-5", "mistral:large", "anthropic:", ":model"]) {
+    for (const wrong of ["gemini-3.1-flash-lite", "anthropic:claude-sonnet-5-5", "openai:gpt-5-mini", "openrouter:", ":model"]) {
       process.env.SCRIPT_MODEL = wrong
       expect(() => scriptModel()).toThrow(/should be a provider and a model/)
     }

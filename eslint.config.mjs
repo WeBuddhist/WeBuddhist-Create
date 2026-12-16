@@ -97,7 +97,7 @@ const eslintConfig = defineConfig([
               "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts, or for scripts in lib/scripts.ts or lib/script/agents/.",
           },
           {
-            from: "^ai(/|$)|^@ai-sdk/",
+            from: "^ai(/|$)|^@ai-sdk/|^@openrouter/ai-sdk-provider$",
             onlyIn: ["^lib/script/agents/[^/]+\\.ts$", "^lib/script/model\\.ts$", ...TEST_FILES],
             message:
               "Only the agents (lib/script/agents/) and lib/script/model.ts know the AI SDK: its API changes with every major version, and those files are what a change should cost.",

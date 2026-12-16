@@ -340,7 +340,7 @@ describe("POST /api/scripts/generate", () => {
   })
 
   it("opens no script where no model is set up", async () => {
-    model = new ModelNotConfigured("ANTHROPIC_API_KEY is not set on this deployment.")
+    model = new ModelNotConfigured("OPENROUTER_API_KEY is not set on this deployment.")
     const response = await ask({ stage: "brief", prompt: "a story about a fox", durationSeconds: 60 })
     expect(response.status).toBe(503)
     expect((await response.json()).error).toBe("model_off")

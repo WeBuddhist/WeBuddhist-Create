@@ -348,7 +348,7 @@ export const scripts = pgTable(
     copiedFromId: uuid("copied_from_id").references((): AnyPgColumn => scripts.id, { onDelete: "set null" }),
     /** The creator's own script this one revised, after its review, while that one exists. */
     revisedFromId: uuid("revised_from_id").references((): AnyPgColumn => scripts.id, { onDelete: "set null" }),
-    /** Which model wrote it ("anthropic:claude-opus-5-5"), and what the run used. */
+    /** Which model wrote it ("openrouter:google/gemini-3.1-flash-lite"), and what the run used. */
     model: text("model"),
     usage: jsonb("usage").$type<Record<string, number>>(),
     ...timestamps,

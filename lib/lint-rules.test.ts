@@ -185,13 +185,16 @@ describe("what may be imported where", () => {
     await refuses("app/api/scripts/generate/route.ts", sdk, /know the AI SDK/)
     await refuses(
       "lib/scripts.ts",
-      `import { createAnthropic } from "@ai-sdk/anthropic"\nexport const x = createAnthropic\n`,
+      `import { createOpenRouter } from "@openrouter/ai-sdk-provider"\nexport const x = createOpenRouter\n`,
       /know the AI SDK/,
     )
     await allows("lib/script/agents/script.ts", sdk)
     await allows("lib/script/agents/review.ts", sdk)
     await refuses("lib/script/agents/deeper/file.ts", sdk, /know the AI SDK/)
-    await allows("lib/script/model.ts", `import { createOpenAI } from "@ai-sdk/openai"\nexport const x = createOpenAI\n`)
+    await allows(
+      "lib/script/model.ts",
+      `import { createOpenRouter } from "@openrouter/ai-sdk-provider"\nexport const x = createOpenRouter\n`,
+    )
     await allows("components/script/generate-form.tsx", `import { wordsFor } from "@/lib/script/rules"\nexport const x = wordsFor\n`)
   })
 

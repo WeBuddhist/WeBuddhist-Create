@@ -1,30 +1,34 @@
 import "server-only"
-import { createAnthropic } from "@ai-sdk/anthropic"
 import { createGoogle } from "@ai-sdk/google"
-import { createOpenAI } from "@ai-sdk/openai"
+import { createOpenRouter } from "@openrouter/ai-sdk-provider"
 import type { ImageModel, LanguageModel, SpeechModel } from "ai"
 
 /* Which model writes scripts, which draws, and which reads aloud.
 
+   The studio holds two keys. OPENROUTER_API_KEY is the one point of
+   access for writing and drawing: OpenRouter fronts every provider's
+   models behind one key, and the studio picks a cheap one from Google.
+   GOOGLE_GENERATIVE_AI_API_KEY reads the voice-over, because OpenRouter
+   carries no speech model from Google (see docs/operations.md).
+
    One setting chooses the writer, SCRIPT_MODEL, as "provider:model":
-   "anthropic:claude-sonnet-5-5", "openai:…", "google:…". Another chooses
-   the picture model, IMAGE_MODEL, and a third the voice model,
-   SPEECH_MODEL, both on Google alone (the only provider the studio draws
-   and speaks with: see docs/operations.md). Each provider's key is read
-   here and handed over by name, so the settings the studio reads are all
-   in .env.example and none is picked up from the environment behind its
-   back. Everything is written and drawn on the studio's keys: creators
-   bring none of their own.
+   "openrouter:google/gemini-3.1-flash-lite" or "google:…". Another
+   chooses the picture model, IMAGE_MODEL, on the same two providers, and
+   a third the voice model, SPEECH_MODEL, on Google alone. Each provider's
+   key is read here and handed over by name, so the settings the studio
+   reads are all in .env.example and none is picked up from the
+   environment behind its back. Everything is written and drawn on the
+   studio's keys: creators bring none of their own.
 
    This file and the agents under lib/script/agents/ are the only ones that know the AI
    SDK. Changing provider is a change of setting; changing SDK is a change
    of these files. */
 
-export const DEFAULT_SCRIPT_MODEL = "anthropic:claude-sonnet-5-5"
-export const DEFAULT_IMAGE_MODEL = "google:gemini-3.1-flash-image-preview"
+export const DEFAULT_SCRIPT_MODEL = "openrouter:google/gemini-3.1-flash-lite"
+export const DEFAULT_IMAGE_MODEL = "openrouter:google/gemini-3.1-flash-lite-image"
 export const DEFAULT_SPEECH_MODEL = "google:gemini-2.5-flash-preview-tts"
 
-export const PROVIDERS = ["anthropic", "openai", "google"] as const
+export const PROVIDERS = ["openrouter", "google"] as const
 export type Provider = (typeof PROVIDERS)[number]
 
 export class ModelNotConfigured extends Error {
@@ -35,48 +39,52 @@ export class ModelNotConfigured extends Error {
 }
 
 const STUDIO_KEYS = {
-  anthropic: { key: () => process.env.ANTHROPIC_API_KEY, setting: "ANTHROPIC_API_KEY" },
-  openai: { key: () => process.env.OPENAI_API_KEY, setting: "OPENAI_API_KEY" },
+  openrouter: { key: () => process.env.OPENROUTER_API_KEY, setting: "OPENROUTER_API_KEY" },
   google: { key: () => process.env.GOOGLE_GENERATIVE_AI_API_KEY, setting: "GOOGLE_GENERATIVE_AI_API_KEY" },
 } as const satisfies Record<Provider, unknown>
 
+type Chosen = { name: string; provider: Provider; id: string; key: string | undefined }
+
+/** Reads a "provider:model" setting; the model's own id may hold a slash ("google/gemini-…"). */
+function choose(setting: string, value: string | undefined, fallback: string, allowed: readonly Provider[], shape: string): Chosen {
+  const name = value?.trim() || fallback
+  const colon = name.indexOf(":")
+  const provider = name.slice(0, colon)
+  const id = name.slice(colon + 1)
+  if (colon < 1 || !id || !(allowed as readonly string[]).includes(provider)) {
+    throw new ModelNotConfigured(`${setting} is "${name}". It should be ${shape}, like "${fallback}" (providers: ${allowed.join(", ")}).`)
+  }
+  return { name, provider: provider as Provider, id, key: STUDIO_KEYS[provider as Provider].key() }
+}
+
+function configured(pick: () => Chosen): boolean {
+  try {
+    return !!pick().key
+  } catch {
+    return false
+  }
+}
+
 export type ScriptModel = {
-  /** As set: "anthropic:claude-sonnet-5-5". Saved with each script it writes. */
+  /** As set: "openrouter:google/gemini-3.1-flash-lite". Saved with each script it writes. */
   name: string
   model: LanguageModel
 }
 
 function build(provider: Provider, id: string, apiKey: string): LanguageModel {
   switch (provider) {
-    case "anthropic":
-      return createAnthropic({ apiKey })(id)
-    case "openai":
-      return createOpenAI({ apiKey })(id)
+    case "openrouter":
+      return createOpenRouter({ apiKey })(id)
     case "google":
       return createGoogle({ apiKey })(id)
   }
 }
 
-function chosen(): { name: string; provider: Provider; id: string; key: string | undefined } {
-  const name = process.env.SCRIPT_MODEL?.trim() || DEFAULT_SCRIPT_MODEL
-  const colon = name.indexOf(":")
-  const provider = name.slice(0, colon)
-  const id = name.slice(colon + 1)
-  if (colon < 1 || !id || !(provider in STUDIO_KEYS)) {
-    throw new ModelNotConfigured(
-      `SCRIPT_MODEL is "${name}". It should be a provider and a model, like "${DEFAULT_SCRIPT_MODEL}" (providers: ${PROVIDERS.join(", ")}).`,
-    )
-  }
-  return { name, provider: provider as Provider, id, key: STUDIO_KEYS[provider as Provider].key() }
-}
+const chosen = () => choose("SCRIPT_MODEL", process.env.SCRIPT_MODEL, DEFAULT_SCRIPT_MODEL, PROVIDERS, "a provider and a model")
 
 /** Whether scripts can be written on this deployment. */
 export function isModelConfigured(): boolean {
-  try {
-    return !!chosen().key
-  } catch {
-    return false
-  }
+  return configured(chosen)
 }
 
 /** The studio's model. Throws ModelNotConfigured when the setting is wrong or its provider has no key. */
@@ -89,38 +97,26 @@ export function scriptModel(): ScriptModel {
 }
 
 export type PictureModel = {
-  /** As set: "google:gemini-3.1-flash-image-preview". */
+  /** As set: "openrouter:google/gemini-3.1-flash-lite-image". */
   name: string
   model: ImageModel
 }
 
-function chosenImage(): { name: string; id: string; key: string | undefined } {
-  const name = process.env.IMAGE_MODEL?.trim() || DEFAULT_IMAGE_MODEL
-  const colon = name.indexOf(":")
-  const provider = name.slice(0, colon)
-  const id = name.slice(colon + 1)
-  if (colon < 1 || !id || provider !== "google") {
-    throw new ModelNotConfigured(`IMAGE_MODEL is "${name}". It should be a Google picture model, like "${DEFAULT_IMAGE_MODEL}".`)
-  }
-  return { name, id, key: STUDIO_KEYS.google.key() }
-}
+const chosenImage = () => choose("IMAGE_MODEL", process.env.IMAGE_MODEL, DEFAULT_IMAGE_MODEL, PROVIDERS, "a provider and a picture model")
 
 /** Whether pictures can be drawn on this deployment. */
 export function isImageConfigured(): boolean {
-  try {
-    return !!chosenImage().key
-  } catch {
-    return false
-  }
+  return configured(chosenImage)
 }
 
-/** The studio's picture model. Throws ModelNotConfigured when the setting is wrong or Google's key is missing. */
+/** The studio's picture model. Throws ModelNotConfigured when the setting is wrong or its provider's key is missing. */
 export function imageModel(): PictureModel {
-  const { name, id, key: apiKey } = chosenImage()
+  const { name, provider, id, key: apiKey } = chosenImage()
   if (!apiKey) {
-    throw new ModelNotConfigured(`Pictures are drawn by ${name}, and ${STUDIO_KEYS.google.setting} is not set on this deployment.`)
+    throw new ModelNotConfigured(`Pictures are drawn by ${name}, and ${STUDIO_KEYS[provider].setting} is not set on this deployment.`)
   }
-  return { name, model: createGoogle({ apiKey }).image(id) }
+  const model = provider === "openrouter" ? createOpenRouter({ apiKey }).imageModel(id) : createGoogle({ apiKey }).image(id)
+  return { name, model }
 }
 
 export type VoiceModel = {
@@ -129,24 +125,11 @@ export type VoiceModel = {
   model: SpeechModel
 }
 
-function chosenSpeech(): { name: string; id: string; key: string | undefined } {
-  const name = process.env.SPEECH_MODEL?.trim() || DEFAULT_SPEECH_MODEL
-  const colon = name.indexOf(":")
-  const provider = name.slice(0, colon)
-  const id = name.slice(colon + 1)
-  if (colon < 1 || !id || provider !== "google") {
-    throw new ModelNotConfigured(`SPEECH_MODEL is "${name}". It should be a Google speech model, like "${DEFAULT_SPEECH_MODEL}".`)
-  }
-  return { name, id, key: STUDIO_KEYS.google.key() }
-}
+const chosenSpeech = () => choose("SPEECH_MODEL", process.env.SPEECH_MODEL, DEFAULT_SPEECH_MODEL, ["google"], "a Google speech model")
 
 /** Whether a voice-over can be recorded on this deployment. */
 export function isSpeechConfigured(): boolean {
-  try {
-    return !!chosenSpeech().key
-  } catch {
-    return false
-  }
+  return configured(chosenSpeech)
 }
 
 /** The studio's voice model. Throws ModelNotConfigured when the setting is wrong or Google's key is missing. */
