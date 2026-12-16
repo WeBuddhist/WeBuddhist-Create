@@ -3,15 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
-import type { Brief, GenerateInput, Review, Stage } from "@/lib/script/rules"
+import type { Brief, GenerateInput, Stage } from "@/lib/script/rules"
 
 /* The Write page's thread, as the page sees it: each turn is one request
    to /api/scripts/generate, for one stage of a story (GenerateInput in
    lib/script/rules.ts), and the lines that come back (GenerateLine),
    folded into what to show. A `brief` turn ends with the story's plan, a
-   `script` turn with the script, a `review` turn with what a fresh
-   reader made of a finished script, a `revise` turn with a new script
-   written from the review and the creator's notes.
+   `script` turn with the script, a `revise` turn with a new script
+   written from a finished one and the creator's notes.
 
    The run itself is the server's. If this page goes away, or the
    connection drops, the stage is still finished and saved, so `lost`
@@ -46,10 +45,10 @@ export type Turn = {
   key: string
   /** Which stage was asked for. */
   stage: Stage
-  /** What the creator wrote for this turn: the request, or the notes for a revision. Empty for "write the script" and for a review. */
+  /** What the creator wrote for this turn: the request, or the notes for a revision. Empty for "write the script". */
   prompt: string
   durationSeconds: number
-  phase: "starting" | "searching" | "writing" | "reviewing" | "done" | "lost" | "failed"
+  phase: "starting" | "searching" | "writing" | "done" | "lost" | "failed"
   /** The script's id, once the server has said it. For every stage but `brief` it is known from the start. */
   id: string | null
   /** What has been written so far. Emptied when a search starts: words before a search are not the script. */
@@ -58,15 +57,12 @@ export type Turn = {
   searches: Search[]
   /** The story's plan, once a `brief` turn has it. */
   brief: Brief | null
-  /** What the reviewer said, once a `review` turn has it. */
-  review: Review | null
   /** Why it failed. */
   message: string | null
 }
 
 /** Whether a turn is still being listened to. */
-export const isRunning = (turn: Turn) =>
-  turn.phase === "starting" || turn.phase === "searching" || turn.phase === "writing" || turn.phase === "reviewing"
+export const isRunning = (turn: Turn) => turn.phase === "starting" || turn.phase === "searching" || turn.phase === "writing"
 
 const CONNECTION = "The connection was lost before anything was started. Check that you are online and try again."
 
@@ -92,10 +88,6 @@ export function takeLine(turn: Turn, line: GenerateLine): Turn {
       return { ...turn, phase: "writing", text: turn.text + line.delta }
     case "brief":
       return { ...turn, brief: line.brief }
-    case "reviewing":
-      return { ...turn, phase: "reviewing" }
-    case "review":
-      return { ...turn, review: line.review }
     case "done":
       return { ...turn, phase: "done", id: line.id }
     case "failed":
@@ -138,7 +130,6 @@ export function openTurn(key: string, input: GenerateInput, durationSeconds: num
     text: "",
     searches: [],
     brief: input.stage === "script" ? input.brief : null,
-    review: null,
     message: null,
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { isOver, isRunning, openTurn, readLines, takeLine, type Turn } from "@/components/script/use-generate"
-import type { Brief, Review } from "@/lib/script/rules"
+import type { Brief } from "@/lib/script/rules"
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
 
 /** An answer that arrives in these pieces, cut wherever the test says. */
@@ -64,7 +64,6 @@ describe("a turn, line by line", () => {
     text: "",
     searches: [],
     brief: null,
-    review: null,
     message: null,
   }
   const after = (lines: GenerateLine[], from = asked) => lines.reduce(takeLine, from)
@@ -147,34 +146,18 @@ describe("a turn, line by line", () => {
     },
     teaching: "Generosity.",
   }
-  const review: Review = { understood: "A fox waits and is fed.", verdict: "pass", notes: [] }
-
-  it("keeps the plan when it arrives, and the review while and after the script is read", () => {
+  it("keeps the plan when it arrives", () => {
     const planned = after([
       { type: "started", id: "s1" },
       { type: "brief", brief },
       { type: "done", id: "s1" },
     ])
-    expect(planned).toMatchObject({ phase: "done", brief, review: null })
-
-    const reading = after([{ type: "started", id: "s1" }, { type: "reviewing" }], { ...asked, stage: "review", prompt: "", id: "s1" })
-    expect(reading.phase).toBe("reviewing")
-    expect(isRunning(reading)).toBe(true)
-    const read = takeLine(reading, { type: "review", review })
-    expect(read).toMatchObject({ phase: "reviewing", review })
-    expect(takeLine(read, { type: "done", id: "s1" })).toMatchObject({ phase: "done", review })
+    expect(planned).toMatchObject({ phase: "done", brief })
   })
 
   it("opens a turn for each stage with what the page knows of it", () => {
     expect(openTurn("turn-1", { stage: "brief", prompt: "On anger", durationSeconds: 60 }, 60)).toEqual(asked)
     expect(openTurn("turn-2", { stage: "script", id: "s1", brief }, 60)).toMatchObject({ stage: "script", id: "s1", brief, prompt: "" })
-    expect(openTurn("turn-4", { stage: "review", id: "s1" }, 60)).toMatchObject({
-      stage: "review",
-      id: "s1",
-      brief: null,
-      prompt: "",
-      review: null,
-    })
     expect(openTurn("turn-3", { stage: "revise", id: "s1", notes: "Shorter." }, 60)).toMatchObject({
       stage: "revise",
       id: "s1",

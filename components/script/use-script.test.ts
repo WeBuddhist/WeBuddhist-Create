@@ -39,7 +39,6 @@ const script = (frames: FrameView[], over: Partial<ScriptView> = {}): ScriptView
   errorMessage: null,
   sources: [],
   brief: null,
-  review: null,
   revisedFromId: null,
   revisedIntoIds: [],
   look: { style: "watercolour", palette: "soft", format: "16:9", approvedAt: "2026-12-16T05:00:00.000Z", drawn: false, characters: [] },

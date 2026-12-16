@@ -56,7 +56,7 @@ async function story(userId: string, text = body) {
   await finishScript(
     db(),
     id,
-    { title: "The fox who waited", body: text, language: "en", sources: [], tags: [], review: null, model: "test:model", usage: {} },
+    { title: "The fox who waited", body: text, language: "en", sources: [], tags: [], model: "test:model", usage: {} },
     now,
   )
   return id

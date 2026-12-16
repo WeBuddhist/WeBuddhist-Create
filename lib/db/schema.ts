@@ -15,7 +15,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core"
 
-import type { Brief, Review, ScriptSource } from "../script/rules"
+import type { Brief, ScriptSource } from "../script/rules"
 
 /* The studio's own database. It follows the main site's conventions (uuid
    keys, timestamptz, `<table>_<columns>_idx`) but shares no tables with it:
@@ -290,8 +290,8 @@ export const postTargetEvents = pgTable(
 /* A script the Script tool wrote for a creator (lib/scripts.ts). A row
    begins as a story being planned: `generating` while the brief is
    written, `briefed` once it is, `generating` again while the script is
-   written from it, then `ready` or `failed`. A script revised after its
-   review is a new row that names the one it revised.
+   written from it, then `ready` or `failed`. A revised script is a new
+   row that names the one it revised.
    generating → ready | failed. The row is made when the run starts, so a
    run that is cut off leaves a trace: one still `generating` long after it
    began is read as failed (RUN_TIMEOUT_MS in lib/script/rules.ts).
@@ -316,8 +316,6 @@ export const scripts = pgTable(
     body: text("body").default("").notNull(),
     /** The story's plan, as the story agent wrote it and the creator edited it. Null until it is written. */
     brief: jsonb("brief").$type<Brief>(),
-    /** What the fresh-eyes reviewer made of the finished script. Null until it has read it, or where it could not. */
-    review: jsonb("review").$type<Review>(),
     /** The language it is written in, as a code ("en", "bo", "hi"). Null until the run has finished. */
     language: text("language"),
     /** The look of the story's pictures, as the cast agent proposed it and the creator edited it. Null until proposed. */
@@ -346,7 +344,7 @@ export const scripts = pgTable(
     sharedAt: timestamp("shared_at", { withTimezone: true }),
     /** The shared script this one was started from, while that one exists. */
     copiedFromId: uuid("copied_from_id").references((): AnyPgColumn => scripts.id, { onDelete: "set null" }),
-    /** The creator's own script this one revised, after its review, while that one exists. */
+    /** The creator's own script this one revised, while that one exists. */
     revisedFromId: uuid("revised_from_id").references((): AnyPgColumn => scripts.id, { onDelete: "set null" }),
     /** Which model wrote it ("openrouter:google/gemini-3.1-flash-lite"), and what the run used. */
     model: text("model"),

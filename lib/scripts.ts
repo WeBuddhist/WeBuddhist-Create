@@ -24,7 +24,6 @@ import {
   type Brief,
   type CharacterRole,
   type Format,
-  type Review,
   type ScriptSource,
   type SheetStatus,
   DEFAULT_VOICE,
@@ -75,8 +74,6 @@ export type ScriptView = {
   sources: ScriptSource[]
   /** The story's plan, where it was planned first. */
   brief: Brief | null
-  /** What the fresh-eyes reviewer said of the script. */
-  review: Review | null
   /** The creator's own script this one revised, and the ones that revised this. Empty for anyone else's. */
   revisedFromId: string | null
   revisedIntoIds: string[]
@@ -246,7 +243,7 @@ export type Writing = {
   durationSeconds: number
   brief: Brief | null
   passages: ScriptSource[]
-  revision: { body: string; review: Review | null; notes: string } | null
+  revision: { body: string; notes: string } | null
 }
 
 /** Opens the writing stage of the creator's own planned script, with the
@@ -269,9 +266,10 @@ export async function startFromBrief(db: Db, userId: string, id: string, brief: 
 
 /** Opens a revision of the creator's own finished script: a new row and a
     new run, with the same request, length and brief, that names the script
-    it revises. `notes` is what the creator asks for, beside the review. */
+    it revises. `notes` is what the creator asks to have changed. */
 export async function reviseScript(db: Db, userId: string, id: string, notes: string, now = new Date()): Promise<Writing> {
   const asked = notes.trim()
+  if (!asked) throw new ScriptError("Say what should change in the script.")
   if (asked.length > MAX_PROMPT_LENGTH) {
     throw new ScriptError(`Keep the notes under ${MAX_PROMPT_LENGTH.toLocaleString("en")} characters.`)
   }
@@ -304,7 +302,7 @@ export async function reviseScript(db: Db, userId: string, id: string, notes: st
       durationSeconds: source.durationSeconds,
       brief: source.brief,
       passages: [],
-      revision: { body: source.body, review: source.review, notes: asked },
+      revision: { body: source.body, notes: asked },
     }
   })
 }
@@ -315,8 +313,6 @@ export type RunResult = {
   language: string | null
   sources: ScriptSource[]
   tags: string[]
-  /** What the fresh-eyes reviewer said. Null as written: a script is reviewed only when the creator asks (startReview). */
-  review: Review | null
   model: string
   usage: Record<string, number>
 }
@@ -331,7 +327,6 @@ export async function finishScript(db: Db, id: string, result: RunResult, now = 
       language: result.language,
       sources: result.sources,
       tags: tidyTags(result.tags),
-      review: result.review,
       model: result.model,
       usage: result.usage,
       status: "ready",
@@ -339,29 +334,6 @@ export async function finishScript(db: Db, id: string, result: RunResult, now = 
       updatedAt: now,
     })
     .where(and(eq(scripts.id, id), eq(scripts.status, "generating")))
-    .returning({ id: scripts.id })
-  return updated.length > 0
-}
-
-/* ---------- the review ---------- */
-
-/** What the reviewer is given: the creator's own finished script, as its words are now. */
-export async function startReview(db: Db, userId: string, id: string): Promise<{ id: string; title: string; body: string }> {
-  const [row] = await db
-    .select({ title: scripts.title, body: scripts.body })
-    .from(scripts)
-    .where(and(eq(scripts.id, id), eq(scripts.userId, userId), eq(scripts.status, "ready")))
-    .limit(1)
-  if (!row) throw new ScriptError("Only a finished script of yours can be reviewed.")
-  return { id, ...row }
-}
-
-/** Keeps what the reviewer said, in place of any earlier review. False when the script is gone or not finished. */
-export async function finishReview(db: Db, id: string, review: Review, now = new Date()): Promise<boolean> {
-  const updated = await db
-    .update(scripts)
-    .set({ review, updatedAt: now })
-    .where(and(eq(scripts.id, id), eq(scripts.status, "ready")))
     .returning({ id: scripts.id })
   return updated.length > 0
 }
@@ -410,7 +382,6 @@ export async function getScript(db: Db, userId: string, id: string, now = new Da
     errorMessage: status === "failed" && mine ? (row.errorMessage ?? INTERRUPTED) : null,
     sources: row.sources,
     brief: row.brief,
-    review: mine ? row.review : null,
     revisedFromId: mine ? row.revisedFromId : null,
     revisedIntoIds: revisions.map((revision) => revision.id),
     look,

@@ -189,7 +189,6 @@ describe("what may be imported where", () => {
       /know the AI SDK/,
     )
     await allows("lib/script/agents/script.ts", sdk)
-    await allows("lib/script/agents/review.ts", sdk)
     await refuses("lib/script/agents/deeper/file.ts", sdk, /know the AI SDK/)
     await allows(
       "lib/script/model.ts",

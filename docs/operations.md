@@ -115,7 +115,7 @@ a clip is a file in the bucket under `media/<user>/<asset>/generated.<ext>`,
 and a `media_assets` row with `source = 'generated'` (kind `audio` for a
 clip; nothing else in the studio makes or takes sound).
 
-- **Cost.** One story is one run of the day's allowance but up to three agents: planning (up to eight calls), writing (up to eight, plus a short one to name the script) and the review (one). Each row keeps the tokens it used (`scripts.usage`, the writing's figures overwriting the planning's). A creator can start 30 runs in 24 hours and one at a time; a revision is a run; both limits are in `lib/script/rules.ts` and `lib/scripts.ts`. Set a spending limit on the OpenRouter key as well (each key has its own, in OpenRouter's settings).
+- **Cost.** One story is one run of the day's allowance but two agents: planning (up to eight calls) and writing (up to eight, plus a short one to name the script). Each row keeps the tokens it used (`scripts.usage`, the writing's figures overwriting the planning's). A creator can start 30 runs in 24 hours and one at a time; a revision is a run; both limits are in `lib/script/rules.ts` and `lib/scripts.ts`. Set a spending limit on the OpenRouter key as well (each key has its own, in OpenRouter's settings).
 - **Pictures.** Proposing the look is one more call of the writing model (`lib/script/agents/cast.ts`). Each design sheet is one call of the picture model; each frame of the storyboard is one short call of the writing model (`lib/script/agents/frames.ts`, the prompt) and one of the picture model, with the sheets of the cast in the scene sent along as images. "Draw all scenes" is one request that draws every scene in turn, so a twenty-scene story is twenty pictures. A creator can have 60 pictures drawn in 24 hours (`MAX_IMAGES_PER_DAY` in `lib/script/rules.ts`, counted from the `generated` rows of `media_assets` plus the frames being drawn). A sheet or a frame drawn again keeps the earlier one, and all of them count against the creator's storage quota until the member, the frame or the story is deleted. The OpenRouter key's spending limit covers these too.
 - **The voice-over.** Each clip is one call of the speech model with one scene's words (5,000 characters at most), answered as a WAV of about 48 KB a second, which is kept in the bucket. "Record all scenes" is one request that reads every scene in turn. A creator can have 60 clips recorded in 24 hours (`MAX_CLIPS_PER_DAY`, counted from the `generated` rows of `media_assets` of kind `audio` plus the clips being recorded). A clip recorded again keeps the earlier one, and all of them count against the creator's storage quota until the clip or the story is deleted. Set a spending limit on the Google key in Google's console.
 - **The library key.** The same header would be accepted by the library's write routes. The studio only ever sends GET (`lib/library/client.ts`); ask the library's team for a read-only key all the same.
@@ -125,8 +125,7 @@ clip; nothing else in the studio makes or takes sound).
 
 Log lines begin with `script:`. `script: the run failed` is followed by
 the provider's error; `script: the library search failed` means a search
-did, and the script was written with what the other searches found;
-`script: the review failed` means the script was kept without its review.
+did, and the script was written with what the other searches found.
 A drawing that fails is recorded on the member or the frame for the
 creator to read; `cast: could not record a failed drawing` or `frames:
 could not record a failed drawing` means even that failed, and the member

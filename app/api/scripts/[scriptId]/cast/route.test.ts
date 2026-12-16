@@ -68,7 +68,6 @@ async function story(userId: string, planned = true) {
     language: "en",
     sources: [],
     tags: [],
-    review: null,
     model: "test:model",
     usage: {},
   })

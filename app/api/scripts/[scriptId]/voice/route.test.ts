@@ -71,7 +71,6 @@ async function story(userId: string) {
     language: "bo",
     sources: [],
     tags: [],
-    review: null,
     model: "test:model",
     usage: {},
   })

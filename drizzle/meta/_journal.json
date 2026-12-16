@@ -85,6 +85,13 @@
       "when": 1797334508429,
       "tag": "0011_voice_over",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797404223805,
+      "tag": "0012_drop_script_review",
+      "breakpoints": true
     }
   ]
 }

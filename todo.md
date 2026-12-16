@@ -80,7 +80,7 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
 - [ ] **`LIBRARY_API_KEY` in `.env.local`**, and ask the library's team
       whether they can issue a read-only key: the one in use is accepted
       by the API's write routes too.
-- [ ] **Run migrations 0007 to 0011** (`npm run db:migrate`). 0007
+- [ ] **Run migrations 0007 to 0012** (`npm run db:migrate`). 0007
       drops the `model_keys` table and `users.script_model`, which 0006
       added on 15 December for the own-key feature that was taken out
       the same day. 0008 adds `briefed` to the script status, and the
@@ -90,7 +90,9 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       table for the cast and its sheets. 0010 adds the `script_frames`
       table for the storyboard. 0011 adds `audio` to the media kinds,
       `voice` to `scripts` and the `script_audio` table for the
-      voice-over. Nothing on `main` reads any of it.
+      voice-over. 0012 drops `review` from `scripts`, with any review
+      saved there: the reviewer was taken out on 16 December. Nothing on
+      `main` reads any of it.
 - [ ] **`GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local`** for the
       voice-over (a Gemini API key from Google AI Studio; OpenRouter has
       no Google speech model), with a spending limit in Google's console.
@@ -99,9 +101,8 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
 - [ ] **Try it signed in**, on the branch: ask for a story at 2 minutes;
       a plan with six beats should come first; edit a beat; Write the
       script; does the script follow the beats in order, and is the word
-      count near the target; the review card arrives under it with pass
-      or fail and notes that name scenes; write a note and Revise the
-      script, then check both scripts are under My scripts and link to
+      count near the target; press Revise under it, say what should
+      change and Revise the script, then check both scripts are under My scripts and link to
       each other; Try another story from the same request; leave a
       planned story and come back to it from My scripts ("Planned, not
       written", then "Go on with this story"). Then as before: open each
@@ -110,7 +111,7 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       scene have a Visual and an Audio line, and only some a Text line;
       does Scenes show a start and an end for each; a request in Hindi
       or Tibetan; edit and save; share with tags, open the directory
-      from a second account (the plan shows, the review does not), and
+      from a second account (the plan shows), and
       use the script as a starting point there; stop sharing; delete.
 - [ ] **Try the look**, on a finished script: the page is five columns
       (Story, Script, Characters, Storyboard, Voice); Propose the look; are the style and

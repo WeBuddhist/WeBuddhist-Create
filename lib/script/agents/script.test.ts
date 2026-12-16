@@ -151,7 +151,6 @@ describe("writing a script", () => {
         },
       ],
       tags: ["Anger", "patience"],
-      review: null,
       model: "test:model",
       usage: { inputTokens: 210, outputTokens: 85, searches: 1, passagesFound: 2 },
     })

@@ -7,15 +7,14 @@ import { libraryTool, LIBRARY_INSTRUCTIONS, openShelf, shelfAsText } from "@/lib
 import { counted, MAX_SEARCHES, MAX_STEPS, RUN_LIMIT_MS, RunError, SEARCH_LIMIT_MS, type RunEvent } from "@/lib/script/agents/run"
 import { settleCitations } from "@/lib/script/citations"
 import { scriptModel, type ScriptModel } from "@/lib/script/model"
-import { BEATS, durationLabel, MAX_TITLE_LENGTH, wordsFor, type Brief, type Review, type ScriptSource } from "@/lib/script/rules"
+import { BEATS, durationLabel, MAX_TITLE_LENGTH, wordsFor, type Brief, type ScriptSource } from "@/lib/script/rules"
 import type { RunResult } from "@/lib/scripts"
 
 /* The script agent: the writer. It takes the story's brief (or, when a
    creator asks for words without planning first, the request alone) and
    the length, may search the library, and writes the script scene by
    scene, each scene its notes and its paragraph. For a revision it is
-   also given the earlier draft, the reviewer's notes and what the creator
-   asked for, and writes the script anew.
+   also given the earlier draft and what the creator asked for, and writes the script anew.
 
    It is one model in a loop with one tool (search_library). Nothing here
    tells it when to search: it is told what the library is for and how its
@@ -69,7 +68,7 @@ Someone cuts in front of you in traffic, and the heat rises before you have deci
 
 # A revision
 
-When you are given an earlier draft with a reviewer's notes and the creator's words, write the whole script again: keep what works, do what the notes and the creator ask, and leave the plan as it is unless the creator changes it. The reviewer read the draft knowing nothing of the plan, so where the notes say the story was not understood, the words did not carry it.`
+When you are given an earlier draft with the creator's notes on it, write the whole script again: keep what works, do what the notes ask, and leave the plan as it is unless the notes change it.`
 
 const DETAILS_INSTRUCTIONS = `You label scripts written for Buddhist content creators so that they can be filed and found. You are given the creator's request and the script. Answer with the script's title, its tags and its language.`
 
@@ -92,8 +91,8 @@ export type RunInput = {
   brief?: Brief | null
   /** Passages found while the story was planned, for the writer to start with. */
   passages?: ScriptSource[]
-  /** For a revision: the draft being revised, what its reviewer said, and what the creator asks. */
-  revision?: { body: string; review: Review | null; notes: string } | null
+  /** For a revision: the draft being revised, and what the creator asks. */
+  revision?: { body: string; notes: string } | null
 }
 
 /** The brief as the model is told it. */
@@ -104,18 +103,6 @@ export function briefAsText(brief: Brief): string {
     `Setting: ${brief.setting}`,
     ...BEATS.map((beat) => `${beat.label}: ${brief.beats[beat.key]}`),
     `Teaching: ${brief.teaching}`,
-  ].join("\n")
-}
-
-/** The review as the model is told it. */
-function reviewAsText(review: Review): string {
-  return [
-    `What the reviewer understood: ${review.understood}`,
-    `Verdict: ${review.verdict}`,
-    ...review.notes.map(
-      (note) =>
-        `- ${note.scene === null ? "Whole script" : `Scene ${note.scene}`}${note.sure ? "" : " (not sure)"}: ${note.problem} Fix: ${note.fix}`,
-    ),
   ].join("\n")
 }
 
@@ -140,11 +127,8 @@ export async function writeScript(
     input.revision
       ? [
           `This is a revision. The earlier draft:\n\n${input.revision.body}`,
-          input.revision.review ? `The reviewer's notes on it:\n${reviewAsText(input.revision.review)}` : "",
-          `What the creator asks for in this revision:\n${input.revision.notes || "Do what the reviewer's notes say."}`,
-        ]
-          .filter(Boolean)
-          .join("\n\n")
+          `What the creator asks for in this revision:\n${input.revision.notes}`,
+        ].join("\n\n")
       : "",
     `Spoken length: ${durationLabel(input.durationSeconds)}, which is about ${words} words of English at an unhurried pace. In a language written without spaces between words, write what takes as long to say.`,
     library ? "" : "The library cannot be searched today, so write this script without quoting scripture.",
@@ -187,7 +171,6 @@ export async function writeScript(
     language: labels.language,
     sources,
     tags: labels.tags,
-    review: null,
     model: using.name,
     usage: counted({
       inputTokens: (usage.inputTokens ?? 0) + labels.inputTokens,

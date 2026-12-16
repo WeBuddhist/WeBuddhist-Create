@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from "@/components/ui/spinner"
 import { unwrap } from "@/components/publish/unwrap"
 import { SceneTimes } from "@/components/script/scenes"
+import type { StageState } from "@/components/script/stage-mark"
 import { chooseVoiceAction, removeClipAction } from "@/app/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
 import { scenes as scenesOf, timeLabel, VOICES, type Scene, type Voice } from "@/lib/script/rules"
@@ -49,13 +50,13 @@ const current = (clips: ClipView[]): ClipView | null =>
 /** Whether a scene has a clip of the words it has now. */
 const voiced = ({ clips }: SceneClips) => clips.some((clip) => clip.status === "recorded" && !clip.stale && clip.sound !== null)
 
-/** Where the voice-over stands, for the column's heading. */
-export function voiceState(script: ScriptView): { label: string; variant: "outline" | "secondary" | "destructive" } {
-  if (script.audio.some((clip) => clip.status === "recording")) return { label: "Recording", variant: "secondary" }
-  if (script.audio.length === 0) return { label: "Not yet", variant: "outline" }
+/** Where the voice-over stands, for its tab. */
+export function voiceState(script: ScriptView): StageState {
+  if (script.audio.some((clip) => clip.status === "recording")) return { label: "Recording", tone: "under-way" }
+  if (script.audio.length === 0) return { label: "Not yet", tone: "not-begun" }
   const list = byScene(script, [])
-  if (list.length > 0 && list.every(voiced)) return { label: "Recorded", variant: "secondary" }
-  return { label: "Partly recorded", variant: "outline" }
+  if (list.length > 0 && list.every(voiced)) return { label: "Recorded", tone: "done" }
+  return { label: "Partly recorded", tone: "under-way" }
 }
 
 async function post(url: string, body?: unknown): Promise<void> {

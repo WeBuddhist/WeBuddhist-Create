@@ -54,6 +54,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-peak: var(--peak);
+  --color-done: var(--done);
+  --color-under-way: var(--under-way);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -139,6 +141,11 @@ body {
   /* Saffron: what the red of a slider's fill warms into at its top stop
      (components/ui/step-slider.tsx), and nothing else. Inside sRGB. */
   --peak: oklch(0.78 0.16 70);
+  /* Where a stage of a story stands (components/script/stage-mark.tsx), as
+     small text: green for done, 5.6:1 on the page, and blue for under way,
+     6:1. One not begun is muted text. */
+  --done: oklch(0.5 0.13 150);
+  --under-way: oklch(0.5 0.16 255);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
@@ -196,6 +203,9 @@ body {
   --primary: #e94043;
   --primary-foreground: oklch(1 0 0);
   --peak: oklch(0.78 0.16 70);
+  /* Lighter than in the light appearance: 9.9:1 and 9:1 on the page. */
+  --done: oklch(0.78 0.15 150);
+  --under-way: oklch(0.77 0.11 255);
   --secondary: oklch(0.29 0.0026 67.7);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.29 0.0026 67.7);

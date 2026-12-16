@@ -63,7 +63,7 @@ import {
      go on with it;
    - not written: why, what was asked for, and a way to ask again;
    - written: the board (components/script/board.tsx): the plan, the
-     script with its review and sources, the look and the cast with their
+     script with its sources, the look and the cast with their
      sheets, the storyboard with the scenes, and the voice-over; and for
      its owner the means to share, edit, copy and delete it. Anyone else
      reading a shared script sees the same board without the buttons,

@@ -3,13 +3,12 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { db } from "@/lib/db"
 import { scripts, users } from "@/lib/db/schema"
-import { MAX_RUNS_PER_DAY, type Brief, type Review, type ScriptSource } from "@/lib/script/rules"
+import { MAX_RUNS_PER_DAY, type Brief, type ScriptSource } from "@/lib/script/rules"
 import {
   copyScript,
   deleteScript,
   failScript,
   finishBrief,
-  finishReview,
   finishScript,
   getScript,
   listDirectory,
@@ -20,7 +19,6 @@ import {
   ScriptError,
   shareScript,
   startFromBrief,
-  startReview,
   startScript,
   unshareScript,
   type RunResult,
@@ -47,7 +45,6 @@ const written = (over: Partial<RunResult> = {}): RunResult => ({
   language: "en",
   sources: [source],
   tags: ["Anger", "patience"],
-  review: null,
   model: "test:model",
   usage: { inputTokens: 1200, outputTokens: 300 },
   ...over,
@@ -67,12 +64,6 @@ const brief: Brief = {
   },
   teaching: "Generosity (dana), the first of the perfections.",
 }
-const review: Review = {
-  understood: "A fox promises a hen to wait, and is fed in the end by waiting.",
-  verdict: "pass",
-  notes: [{ scene: 2, problem: "The other foxes appear with no introduction.", fix: "Give them a line in the first scene.", sure: true }],
-}
-
 /** A planned script of `userId`'s, `briefed`. */
 async function planned(userId: string, at = now) {
   const id = await startScript(db(), userId, { prompt: "a story about a fox and a promise", durationSeconds: 120 }, at)
@@ -200,7 +191,6 @@ describe("a story in stages", () => {
       brief,
       body: "",
       sources: [source],
-      review: null,
       revisedFromId: null,
       revisedIntoIds: [],
     })
@@ -212,8 +202,7 @@ describe("a story in stages", () => {
     expect((await listScripts(db(), tenzin, 10, later(2)))[1]).toMatchObject({ status: "briefed", excerpt: brief.meaning })
   })
 
-  it("writes from the plan as the creator edited it, with the passages, and keeps the review", async () => {
-    // (The review is kept where the writer hands one over; the route hands none, since a script is reviewed only on request.)
+  it("writes from the plan as the creator edited it, with the passages", async () => {
     const id = await planned(tenzin)
     const edited = { ...brief, meaning: "A fox learns that patience feeds." }
     const writing = await startFromBrief(db(), tenzin, id, edited, later(1))
@@ -229,41 +218,12 @@ describe("a story in stages", () => {
     // The writing is the same run: one row, so one of the day's runs.
     await expect(startScript(db(), tenzin, { prompt: "another", durationSeconds: 120 }, later(2))).rejects.toThrow(/still being written/)
 
-    await finishScript(db(), id, written({ review }), later(3))
-    expect(await getScript(db(), tenzin, id, later(3))).toMatchObject({ status: "ready", brief: edited, review })
+    await finishScript(db(), id, written(), later(3))
+    expect(await getScript(db(), tenzin, id, later(3))).toMatchObject({ status: "ready", brief: edited })
     // A failed planning keeps the plan it never got.
     const otherId = await startScript(db(), pema, { prompt: "a story", durationSeconds: 120 }, now)
     await failScript(db(), otherId, "The model stopped answering.", later(1))
     expect(await getScript(db(), pema, otherId, later(1))).toMatchObject({ status: "failed", brief: null })
-  })
-
-  it("reviews a finished script of the creator's own, on request, and keeps the latest review", async () => {
-    const id = await planned(tenzin)
-    // Not finished: nothing to review yet.
-    await expect(startReview(db(), tenzin, id)).rejects.toThrow(/Only a finished script of yours/)
-    await startFromBrief(db(), tenzin, id, brief, later(1))
-    await finishScript(db(), id, written(), later(2))
-    expect((await getScript(db(), tenzin, id, later(2)))?.review).toBeNull()
-
-    // The reviewer is given the words as they are now, and the review is kept.
-    await saveScript(db(), tenzin, id, { title: "The fox who waited", body: "The fox waited, and the hen kept her word." }, later(3))
-    expect(await startReview(db(), tenzin, id)).toEqual({
-      id,
-      title: "The fox who waited",
-      body: "The fox waited, and the hen kept her word.",
-    })
-    expect(await finishReview(db(), id, review, later(4))).toBe(true)
-    expect((await getScript(db(), tenzin, id, later(4)))?.review).toEqual(review)
-    // The next review takes its place.
-    const again = { ...review, verdict: "fail" as const }
-    await finishReview(db(), id, again, later(5))
-    expect((await getScript(db(), tenzin, id, later(5)))?.review).toEqual(again)
-    // Someone else's script, shared or not, is not theirs to review.
-    await shareScript(db(), tenzin, id, ["generosity"], later(6))
-    await expect(startReview(db(), pema, id)).rejects.toThrow(/Only a finished script of yours/)
-    // A review of a script that is gone is not kept anywhere.
-    await deleteScript(db(), tenzin, id)
-    expect(await finishReview(db(), id, review, later(7))).toBe(false)
   })
 
   it("writes again from a plan whose writing failed, and from nothing else", async () => {
@@ -287,7 +247,7 @@ describe("a story in stages", () => {
   it("revises a finished script as a new script, with the same plan, that names the one it revised", async () => {
     const id = await planned(tenzin)
     await startFromBrief(db(), tenzin, id, brief, later(1))
-    await finishScript(db(), id, written({ review }), later(2))
+    await finishScript(db(), id, written(), later(2))
 
     const writing = await reviseScript(db(), tenzin, id, "  Let the hen keep her word on screen.  ", later(3))
     expect(writing).toMatchObject({
@@ -295,7 +255,7 @@ describe("a story in stages", () => {
       durationSeconds: 120,
       brief,
       passages: [],
-      revision: { body: written().body, review, notes: "Let the hen keep her word on screen." },
+      revision: { body: written().body, notes: "Let the hen keep her word on screen." },
     })
     expect(writing.id).not.toBe(id)
     await finishScript(db(), writing.id, written({ body: "The fox waited, and the hen kept her word." }), later(4))
@@ -317,34 +277,35 @@ describe("a story in stages", () => {
 
   it("revises only a finished script of one's own, and counts a revision as a run", async () => {
     const unfinished = await planned(tenzin)
-    await expect(reviseScript(db(), tenzin, unfinished, "", later(1))).rejects.toThrow(/Only a finished script/)
+    await expect(reviseScript(db(), tenzin, unfinished, "Shorter.", later(1))).rejects.toThrow(/Only a finished script/)
     const theirs = await ready(pema)
     await shareScript(db(), pema, theirs, ["anger"], now)
-    await expect(reviseScript(db(), tenzin, theirs, "", later(1))).rejects.toThrow(/Only a finished script/)
+    await expect(reviseScript(db(), tenzin, theirs, "Shorter.", later(1))).rejects.toThrow(/Only a finished script/)
     const own = await ready(tenzin, later(2))
+    await expect(reviseScript(db(), tenzin, own, "  ", later(3))).rejects.toThrow(/Say what should change/)
     await expect(reviseScript(db(), tenzin, own, "x".repeat(2_001), later(3))).rejects.toThrow(/under 2,000/)
 
     for (let run = 0; run < MAX_RUNS_PER_DAY - 2; run++) await ready(tenzin, later(10 + run))
-    await expect(reviseScript(db(), tenzin, own, "", later(60))).rejects.toThrow(/in 24 hours/)
+    await expect(reviseScript(db(), tenzin, own, "Shorter.", later(60))).rejects.toThrow(/in 24 hours/)
   })
 
   it("a revision that failed or is being written is listed from the earlier script as it stands", async () => {
     const id = await ready(tenzin)
-    const going = await reviseScript(db(), tenzin, id, "", later(1))
+    const going = await reviseScript(db(), tenzin, id, "Shorter.", later(1))
     expect((await getScript(db(), tenzin, id, later(1)))?.revisedIntoIds).toEqual([going.id])
     await failScript(db(), going.id, "The model stopped answering.", later(2))
     expect((await getScript(db(), tenzin, id, later(2)))?.revisedIntoIds).toEqual([])
   })
 
-  it("keeps the review and the plan to the owner, and the plan with a copy", async () => {
+  it("shows the plan with a shared script but not its revisions, and keeps the plan with a copy", async () => {
     const id = await planned(tenzin)
     await startFromBrief(db(), tenzin, id, brief, later(1))
-    await finishScript(db(), id, written({ review }), later(2))
+    await finishScript(db(), id, written(), later(2))
     await shareScript(db(), tenzin, id, ["generosity"], later(3))
 
-    expect(await getScript(db(), pema, id, later(3))).toMatchObject({ brief, review: null, revisedFromId: null, revisedIntoIds: [] })
+    expect(await getScript(db(), pema, id, later(3))).toMatchObject({ brief, revisedFromId: null, revisedIntoIds: [] })
     const copy = await copyScript(db(), pema, id, later(4))
-    expect(await getScript(db(), pema, copy, later(4))).toMatchObject({ brief, review: null, status: "ready" })
+    expect(await getScript(db(), pema, copy, later(4))).toMatchObject({ brief, status: "ready" })
   })
 })
 

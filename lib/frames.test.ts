@@ -71,7 +71,7 @@ async function story(userId: string, { approve = true, sheets = 0 } = {}) {
   await finishScript(
     db(),
     id,
-    { title: "The fox who waited", body, language: "en", sources: [], tags: [], review: null, model: "test:model", usage: {} },
+    { title: "The fox who waited", body, language: "en", sources: [], tags: [], model: "test:model", usage: {} },
     now,
   )
   await proposeCast(db(), userId, id, proposal, now)

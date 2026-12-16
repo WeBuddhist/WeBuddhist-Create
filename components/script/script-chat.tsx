@@ -5,11 +5,11 @@ import Link from "next/link"
 import {
   ArrowCounterClockwiseIcon,
   ArrowRightIcon,
+  ArrowsClockwiseIcon,
   BookOpenTextIcon,
   BooksIcon,
   ChatTextIcon,
   CopyIcon,
-  EyeIcon,
   FunnelIcon,
   MagnifyingGlassIcon,
   MapTrifoldIcon,
@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/trace"
 import { BriefCard } from "@/components/script/brief-card"
 import { PromptInput } from "@/components/script/prompt-input"
-import { ReviewCard } from "@/components/script/review-card"
+import { ReviseForm } from "@/components/script/revise-form"
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
 import { isOver, isRunning, openTurn, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
@@ -56,10 +56,8 @@ import {
   DEFAULT_DURATION,
   durationLabel,
   isDuration,
-  isReviewCommand,
   MAX_PROMPT_LENGTH,
   plainText,
-  REVIEW_COMMAND,
   spokenSeconds,
   wordsFor,
   type Brief,
@@ -112,12 +110,8 @@ const count = (number: number, one: string) => `${number.toLocaleString("en")} $
       arriving as it is written. A finished script stays in the thread,
       with the way to its own page, where it is edited, shared and checked
       against its sources.
-   3. "/review" in the box asks for fresh eyes on the latest finished
-      script of the thread, and only then: nothing is reviewed unasked.
-      Against it, what a reviewer who saw only the script made of it, as a
-      card with a box for the creator's own notes.
-   4. "Revise the script" under a review sends the review and the
-      creator's notes; the script is written again as a new script, and
+   3. "Revise" under a finished script opens a box for what should change;
+      the script is written again with those notes as a new script, and
       the earlier one stays.
 
    Any other message in the box is a new story. To change a finished
@@ -147,18 +141,8 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
     box.current?.focus()
   }
   const ask = (input: GenerateInput, seconds: number) => void start(input, seconds)
-  // The latest script of the thread that is written, or was being written when the page lost touch: the one "/review" reads.
-  const latest = [...turns].reverse().find((turn) => turn.stage !== "brief" && turn.id && (turn.phase === "done" || turn.phase === "lost"))
   const send = () => {
-    if (isReviewCommand(prompt)) {
-      if (!latest?.id) {
-        toast.add({ type: "error", title: "Nothing to review yet", description: `Write a script first, then send ${REVIEW_COMMAND}.` })
-        return
-      }
-      ask({ stage: "review", id: latest.id }, latest.durationSeconds)
-    } else {
-      ask({ stage: "brief", prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration }, duration)
-    }
+    ask({ stage: "brief", prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration }, duration)
     setPrompt("")
   }
 
@@ -217,9 +201,7 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
         <p id={HELP} className="text-xs text-pretty text-muted-foreground">
           {empty
             ? "Enter sends, Shift+Enter starts a new line. Write in the language you want the story in."
-            : prompt.trimStart().startsWith("/")
-              ? `${REVIEW_COMMAND} has the latest script read with fresh eyes: what a listener would understand, and notes to revise it by.`
-              : `Each message plans a new story. Send ${REVIEW_COMMAND} to have the latest script read with fresh eyes, or open a script to edit it.`}
+            : "Each message plans a new story. To change a script, revise it with your notes, or open it to edit it yourself."}
         </p>
       </div>
 
@@ -295,14 +277,7 @@ export function ScriptThread({ turns, busy, closed, onAgain, onAnother, onWrite,
 
 /** The creator's side of a turn: the idea, or what they pressed, and at what length. */
 function Asked({ turn }: { turn: Turn }) {
-  const said =
-    turn.stage === "brief"
-      ? turn.prompt
-      : turn.stage === "script"
-        ? "Write the script from this plan."
-        : turn.stage === "review"
-          ? REVIEW_COMMAND
-          : turn.prompt || "Revise the script with the reviewer's notes."
+  const said = turn.stage === "script" ? "Write the script from this plan." : turn.prompt
   return (
     <Message align="end">
       <MessageContent>
@@ -331,44 +306,36 @@ type AnswerProps = {
 }
 
 /* The agents' side of a turn. While the run is heard it is what the lines
-   say: the searches, then the plan or the words, or the review. Once the
+   say: the searches, then the plan or the words. Once the
    run has ended, or gone out of hearing, it is the story as it was saved,
    which is the one to trust: a script's title is written after its text,
-   and a mark that names no passage the library gave has been taken out.
-   A review is shown under the turn that asked for it, and nowhere else:
-   the plan's turn and the script's turn read the same saved script, and
-   its review is not theirs to repeat. */
+   and a mark that names no passage the library gave has been taken out. */
 function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: AnswerProps) {
   const { script, unread } = useSavedScript(turn.id, turn.phase === "done" || turn.phase === "lost")
-  const reviewing = turn.stage === "review"
-  // A review that fails leaves the script as it was: its row's failure, if any, is an older story.
-  const failure = turn.phase === "failed" ? turn.message : !reviewing && script?.status === "failed" ? script.errorMessage : null
+  const [revising, setRevising] = useState(false)
+  const failure = turn.phase === "failed" ? turn.message : script?.status === "failed" ? script.errorMessage : null
   const written = script?.status === "ready" ? script : null
   const planned = turn.stage === "brief" ? (turn.brief ?? script?.brief ?? null) : null
-  const review = reviewing ? (turn.review ?? written?.review ?? null) : null
   // Out of hearing and not yet saved: there is nothing sure to show but that it goes on.
   const away = turn.phase === "lost" && !written && !planned && failure === null
-  // Turned away before anything was done: over the day's limit, a run already going, no connection, nothing finished to review.
-  // A review that failed while it was read is the same: its one line has nothing to add to the reason.
+  // Turned away before anything was done: over the day's limit, a run already going, no connection.
   const refused = turn.phase === "failed" && turn.searches.length === 0 && turn.text === ""
 
   return (
     <Message>
       <MessageContent className="gap-4">
-        {refused ? null : <Run turn={turn} planned={planned !== null} review={review !== null} />}
+        {refused ? null : <Run turn={turn} planned={planned !== null} />}
 
         {/* A note, not a line of the run: it has more to say than a line holds. */}
-        {away || (reviewing && turn.phase === "lost" && !review) ? (
+        {away ? (
           <Marker role="status">
             <MarkerIcon>
               <WifiSlashIcon />
             </MarkerIcon>
             <MarkerContent>
-              {reviewing
-                ? "The connection was lost while the script was being read. The review is kept with the script when it is done: open the script to see it."
-                : unread
-                  ? "The connection was lost, and this page cannot reach the script. It is still being written: look for it in My scripts."
-                  : "The connection was lost, but the script is still being written. It will appear here when it is ready, and it will be in My scripts."}
+              {unread
+                ? "The connection was lost, and this page cannot reach the script. It is still being written: look for it in My scripts."
+                : "The connection was lost, but the script is still being written. It will appear here when it is ready, and it will be in My scripts."}
             </MarkerContent>
           </Marker>
         ) : null}
@@ -387,7 +354,7 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
               />
             </BubbleContent>
           </Bubble>
-        ) : reviewing ? null : written ? (
+        ) : written ? (
           <Written script={written} />
         ) : failure === null && !away && turn.text ? (
           <Bubble variant="ghost">
@@ -397,24 +364,10 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
           </Bubble>
         ) : null}
 
-        {review ? (
-          <Bubble variant="ghost">
-            <BubbleContent>
-              <ReviewCard review={review} onRevise={onRevise} busy={busy} className={MEASURE} />
-            </BubbleContent>
-          </Bubble>
-        ) : null}
-
         {failure !== null ? (
           <Alert variant="destructive">
             <WarningCircleIcon />
-            <AlertTitle>
-              {turn.stage === "brief"
-                ? "The story was not planned"
-                : reviewing
-                  ? "The script was not reviewed"
-                  : "The script was not written"}
-            </AlertTitle>
+            <AlertTitle>{turn.stage === "brief" ? "The story was not planned" : "The script was not written"}</AlertTitle>
             <AlertDescription>{failure}</AlertDescription>
           </Alert>
         ) : null}
@@ -428,19 +381,37 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
               </Button>
             </MessageFooter>
           ) : null
-        ) : turn.id && turn.stage !== "brief" && !reviewing && (written || turn.phase === "done" || unread) ? (
+        ) : turn.id && turn.stage !== "brief" && (written || turn.phase === "done" || unread) ? (
           <MessageFooter className="flex-wrap gap-2">
             <Button variant="outline" size="sm" render={<Link href={`/studio/script/${turn.id}`} />} nativeButton={false}>
               Open the script
               <ArrowRightIcon data-icon="inline-end" />
             </Button>
             {written ? (
-              <Button variant="ghost" size="sm" onClick={() => copy(written)}>
-                <CopyIcon data-icon="inline-start" />
-                Copy text
-              </Button>
+              <>
+                <Button variant="ghost" size="sm" aria-expanded={revising} onClick={() => setRevising(!revising)}>
+                  <ArrowsClockwiseIcon data-icon="inline-start" />
+                  Revise
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => copy(written)}>
+                  <CopyIcon data-icon="inline-start" />
+                  Copy text
+                </Button>
+              </>
             ) : null}
           </MessageFooter>
+        ) : null}
+
+        {revising && written && turn.stage !== "brief" ? (
+          <ReviseForm
+            busy={busy}
+            onRevise={(notes) => {
+              setRevising(false)
+              onRevise(notes)
+            }}
+            onCancel={() => setRevising(false)}
+            className={MEASURE}
+          />
         ) : null}
       </MessageContent>
     </Message>
@@ -462,21 +433,8 @@ type Line = {
    detail behind it. The steps are in the page whether or not they are
    shown, so that opening them is instant and what they say is there for
    whoever reads the page without eyes. */
-function Run({ turn, planned, review }: { turn: Turn; planned: boolean; review: boolean }) {
+function Run({ turn, planned }: { turn: Turn; planned: boolean }) {
   const running = isRunning(turn)
-  // A review is one step, with no request to read and nothing to search.
-  if (turn.stage === "review") {
-    const line: Line = {
-      icon: <EyeIcon />,
-      status: running ? "running" : undefined,
-      title: review ? "Read it with fresh eyes" : running ? "Reading it with fresh eyes" : "Lost touch while it was being read",
-    }
-    return (
-      <Trace>
-        <Step {...line} />
-      </Trace>
-    )
-  }
   const lines: Line[] = [
     {
       icon: <ChatTextIcon />,

@@ -13,7 +13,7 @@ import type { Search, Turn } from "@/components/script/use-generate"
 import type { FrameView } from "@/lib/frames"
 import type { CharacterView, LookView, ScriptCard, ScriptView } from "@/lib/scripts"
 import type { ClipView } from "@/lib/voice"
-import { durationLabel, scenes as scenesOf, type Brief, type Review, type ScriptSource } from "@/lib/script/rules"
+import { durationLabel, scenes as scenesOf, type Brief, type ScriptSource } from "@/lib/script/rules"
 
 /* A smoke test: each of the Script tool's screens renders to HTML from
    plausible data without throwing, and says what it should. It does not
@@ -83,7 +83,6 @@ const script = (over: Partial<ScriptView>): ScriptView => ({
   errorMessage: null,
   sources,
   brief: null,
-  review: null,
   revisedFromId: null,
   revisedIntoIds: [],
   look: { style: null, palette: null, format: "16:9", approvedAt: null, drawn: false, characters: [] },
@@ -200,15 +199,6 @@ const brief: Brief = {
   teaching: "Generosity (dana), the first of the perfections.",
 }
 
-const review: Review = {
-  understood: "A fox promises a hen to wait, and is fed in the end by waiting.",
-  verdict: "pass",
-  notes: [
-    { scene: 2, problem: "The other foxes appear with no introduction.", fix: "Give them a line in the first scene.", sure: true },
-    { scene: null, problem: "The lesson is said twice.", fix: "Say it once, at the end.", sure: false },
-  ],
-}
-
 const turn = (over: Partial<Turn>): Turn => ({
   key: "turn-1",
   stage: "script",
@@ -219,7 +209,6 @@ const turn = (over: Partial<Turn>): Turn => ({
   text: "",
   searches: [],
   brief: null,
-  review: null,
   message: null,
   ...over,
 })
@@ -470,43 +459,22 @@ describe("the Script tool's screens render", () => {
     expect(closed).toContain("A fox learns that a kept promise")
   })
 
-  it("thread: a writing turn says what was pressed and shows the saved script, with no review under it, even one the script has", () => {
-    const saved = script({ review })
+  it("thread: a writing turn says what was pressed and shows the saved script, with the way to revise it", () => {
+    const saved = script({})
     const html = thread({ stage: "script", phase: "done", brief }, saved)
     expect(html).toContain("Write the script from this plan.")
     expect(html).not.toContain("about 280 words")
     expect(html).toContain("When someone is rude to you")
     expect(html).toContain("Open the script")
-    expect(html).not.toContain("fresh eyes")
-    expect(html).not.toContain("A listener would follow this story.")
-    expect(html).not.toContain("Revise the script")
+    // The box for what should change opens when asked for.
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>(?:(?!<\/button>)[\s\S])*Revise<\/button>/)
+    expect(html).not.toContain("What should change?")
     // Nor under the plan's turn, which reads the same saved script.
     const plan = thread({ stage: "brief", phase: "done", brief }, saved)
     expect(plan).toContain("Planned the story")
-    expect(plan).not.toContain("A listener would follow this story.")
+    expect(plan).not.toContain("Revise")
     // A revision turn carries the creator's notes.
     expect(thread({ stage: "revise", phase: "writing", prompt: "Make the hen kinder." })).toContain("Make the hen kinder.")
-    expect(thread({ stage: "revise", phase: "writing", prompt: "" })).toContain("Revise the script with the reviewer")
-  })
-
-  it("thread: a review turn is the command, the reviewer's line, and then its card with the way to revise", () => {
-    const reading = thread({ stage: "review", phase: "reviewing", prompt: "" })
-    expect(reading).toContain("/review")
-    expect(reading).toContain("Reading it with fresh eyes")
-    expect(reading).not.toContain("Read your request")
-
-    const read = thread({ stage: "review", phase: "done", prompt: "", review }, script({ review }))
-    expect(read).toContain("Read it with fresh eyes")
-    expect(read).toContain("A listener would follow this story.")
-    expect(read).toContain("A fox promises a hen")
-    expect(read).toContain("Revise the script")
-    // The script itself is not repeated under the review, and the review is not the script's page.
-    expect(read).not.toContain("When someone is rude to you")
-    expect(read).not.toContain("Open the script")
-
-    const failed = thread({ stage: "review", phase: "failed", prompt: "", message: "The reviewer finished without a review. Try again." })
-    expect(failed).toContain("The script was not reviewed")
-    expect(failed).toContain("The reviewer finished without a review.")
   })
 
   it("thread: a run out of hearing says the script is still being written, then shows it", () => {
@@ -713,8 +681,8 @@ describe("the Script tool's screens render", () => {
     expect(html).not.toContain("Copy text")
   })
 
-  it("board: a finished script is five tabs, Story, Script, Characters, Storyboard and Voice, each saying where it stands", () => {
-    const html = render(<ScriptReader script={script({ brief, review, revisedFromId: "earlier-id", revisedIntoIds: ["later-id"] })} />)
+  it("board: a finished script is five tabs, Story, Script, Characters, Storyboard and Voice, each but the Script saying where it stands", () => {
+    const html = render(<ScriptReader script={script({ brief, revisedFromId: "earlier-id", revisedIntoIds: ["later-id"] })} />)
     // The five tabs are the stages, and there are no others.
     const tabs = html.match(/<button[^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g) ?? []
     expect(tabs).toHaveLength(5)
@@ -725,24 +693,21 @@ describe("the Script tool's screens render", () => {
           .replace(/\s+/g, " ")
           .trim(),
       ),
-    ).toEqual(["Story Planned", "Script Passed review", "Characters Not yet", "Storyboard Not yet", "Voice Not yet"])
+    ).toEqual(["Story Planned", "Script", "Characters Not yet", "Storyboard Not yet", "Voice Not yet"])
     // The Script is the tab shown; the other stages are in the page, hidden.
     expect(tabs[1]).toContain('aria-selected="true"')
     expect(html.match(/<div[^>]*hidden=""[^>]*role="tabpanel"/g)?.length).toBe(4)
     // The plan is in the open in its tab.
     expect(html).toContain("A fox learns that a kept promise is worth more than a quick meal.")
     expect(html).toContain("Turning point")
-    expect(html).toContain("Review")
-    expect(html).toContain("A listener would follow this story.")
-    expect(html).toContain("Scene 2")
-    expect(html).not.toContain("Revise the script")
+    // Done and not begun are told apart by colour, and by the mark beside the word.
+    expect(tabs[0]).toContain("text-done")
+    expect(tabs[2]).not.toContain("text-done")
     expect(html).toContain('href="/studio/script/earlier-id"')
     expect(html).toContain('href="/studio/script/later-id"')
-    // Someone else's shared script: the plan, but not the review, and no look to propose.
-    const theirs = render(<ScriptReader script={script({ brief, review: null, mine: false, shared: true })} />)
+    // Someone else's shared script: the plan, and no look to propose.
+    const theirs = render(<ScriptReader script={script({ brief, mine: false, shared: true })} />)
     expect(theirs).toContain("A fox learns that a kept promise")
-    expect(theirs).toContain("Not reviewed")
-    expect(theirs).not.toContain("A listener would")
     expect(theirs).not.toContain("Propose the look")
     expect(theirs).toContain("No cast yet.")
   })
@@ -751,15 +716,8 @@ describe("the Script tool's screens render", () => {
     const html = render(<ScriptReader script={script({})} />)
     expect(html).toContain("No plan")
     expect(html).toContain("written from the request alone")
-    expect(html).toContain("Not reviewed")
     expect(html).toContain("no plan to propose from")
     expect(html).toContain("Add to the cast")
-  })
-
-  it("board: a failed review says the script needs work", () => {
-    const html = render(<ScriptReader script={script({ review: { ...review, verdict: "fail" } })} />)
-    expect(html).toContain("Needs work")
-    expect(html).toContain("A listener would lose this story.")
   })
 
   it("characters: before the look is proposed, its owner is offered the proposal", () => {
