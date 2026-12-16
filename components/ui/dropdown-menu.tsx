@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
-import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react"
+import { CaretRightIcon, CheckIcon, type Icon } from "@phosphor-icons/react"
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
@@ -100,11 +100,26 @@ function DropdownMenuLinkItem({ className, closeOnClick = true, ...props }: Menu
       data-slot="dropdown-menu-link-item"
       closeOnClick={closeOnClick}
       className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-none px-2 py-2 text-xs outline-hidden select-none focus:bg-accent focus:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex cursor-default items-center gap-2 rounded-none px-2 py-2 text-xs outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
     />
+  )
+}
+
+/* What an item holds when its name alone does not say enough: an icon, the
+   name, and a line under it. The item itself takes `items-start gap-3 px-3`,
+   and the menu a width of its own. */
+function DropdownMenuItemText({ icon: ItemIcon, name, note }: { icon: Icon; name: string; note: string }) {
+  return (
+    <>
+      <ItemIcon aria-hidden className="mt-0.5" />
+      <span data-slot="dropdown-menu-item-text" className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm">{name}</span>
+        <span className="text-xs font-normal text-pretty text-muted-foreground">{note}</span>
+      </span>
+    </>
   )
 }
 
@@ -254,6 +269,7 @@ export {
   DropdownMenuLabel,
   DropdownMenuItem,
   DropdownMenuLinkItem,
+  DropdownMenuItemText,
   DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,

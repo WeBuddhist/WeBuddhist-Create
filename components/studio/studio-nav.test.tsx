@@ -61,6 +61,8 @@ describe("the pages in Script's menu", () => {
 
   it("are Write, My scripts and Directory", () => {
     expect(places.map((place) => place.name)).toEqual(["Write", "My scripts", "Directory"])
+    // Each says in a line what is there.
+    for (const place of places) expect(place.description).not.toBe("")
   })
 
   it("mark the one you are on", () => {

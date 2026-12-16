@@ -1,5 +1,13 @@
 import type { Icon } from "@phosphor-icons/react"
-import { BooksIcon, CompassIcon, PaperPlaneTiltIcon, TextAlignLeftIcon } from "@phosphor-icons/react/dist/ssr"
+import {
+  BooksIcon,
+  CompassIcon,
+  FilesIcon,
+  PaperPlaneTiltIcon,
+  PenNibIcon,
+  TextAlignLeftIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react/dist/ssr"
 
 /* The studio's four tools, in the order a piece of work moves through
    them. The header's links and the studio's home page both read this list.
@@ -7,6 +15,9 @@ import { BooksIcon, CompassIcon, PaperPlaneTiltIcon, TextAlignLeftIcon } from "@
 /** A place inside a tool: one of its own pages, listed in the menu the tool's name opens in the header. */
 export type StudioPlace = {
   name: string
+  /** What is there, in a line under the name. */
+  description: string
+  icon: Icon
   href: string
   /** Current at its own address only, not on the pages under it: for a front page whose address begins pages that are not its own. */
   exact?: boolean
@@ -43,9 +54,9 @@ export const studioTools: StudioTool[] = [
     href: "/studio/script",
     // "Write" is only its own address: a script's page is under it, and is none of the three.
     places: [
-      { name: "Write", href: "/studio/script", exact: true },
-      { name: "My scripts", href: "/studio/script/scripts" },
-      { name: "Directory", href: "/studio/script/directory" },
+      { name: "Write", description: "Plan a story and have it written", icon: PenNibIcon, href: "/studio/script", exact: true },
+      { name: "My scripts", description: "Every story you have started", icon: FilesIcon, href: "/studio/script/scripts" },
+      { name: "Directory", description: "Scripts other creators have shared", icon: UsersThreeIcon, href: "/studio/script/directory" },
     ],
   },
   {

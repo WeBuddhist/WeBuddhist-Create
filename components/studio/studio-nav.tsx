@@ -6,7 +6,13 @@ import { usePathname } from "next/navigation"
 import { CaretDownIcon } from "@phosphor-icons/react"
 
 import { studioTools, type StudioPlace } from "@/components/studio/tools"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLinkItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItemText,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
 /* The studio's way around: the four tools in the header, in the order a
@@ -19,7 +25,8 @@ import { cn } from "@/lib/utils"
    The tool you are in has the tint. A tool that is not built yet is dimmed
    and says so when pointed at. A tool with pages of its own (Script: where
    a script is asked for, a creator's scripts, and those others have shared)
-   is not a link but a button, which opens a menu of those pages.
+   is not a link but a button, which opens a menu of those pages, each with
+   a line on what is there.
 
    Which tool is current comes from the URL, which under Cache Components is
    not known while the shell is prerendered for a page with a dynamic
@@ -64,21 +71,24 @@ export function StudioNavItems({ pathname, className }: { pathname: string | nul
                     className={cn(
                       cell,
                       live,
-                      "data-current:bg-foreground/10 data-current:text-foreground data-popup-open:bg-muted data-popup-open:text-foreground",
+                      "group/tool data-current:bg-foreground/10 data-current:text-foreground data-popup-open:bg-muted data-popup-open:text-foreground",
                     )}
                   >
                     {tool.name}
-                    <CaretDownIcon aria-hidden className="size-3 shrink-0" />
+                    <CaretDownIcon
+                      aria-hidden
+                      className="size-3 shrink-0 transition-transform group-aria-expanded/tool:rotate-180 motion-reduce:transition-none"
+                    />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-auto min-w-36">
+                  <DropdownMenuContent className="w-72 max-w-(--available-width)">
                     {tool.places.map((place) => (
                       <DropdownMenuLinkItem
                         key={place.href}
                         render={<Link href={place.href} />}
                         aria-current={place === currentPlace(tool.places ?? [], pathname) ? "page" : undefined}
-                        className="px-3 text-sm aria-[current=page]:font-medium aria-[current=page]:shadow-[inset_2px_0_0_var(--primary)]"
+                        className="items-start gap-3 px-3 aria-[current=page]:font-medium aria-[current=page]:shadow-[inset_2px_0_0_var(--primary)]"
                       >
-                        {place.name}
+                        <DropdownMenuItemText icon={place.icon} name={place.name} note={place.description} />
                       </DropdownMenuLinkItem>
                     ))}
                   </DropdownMenuContent>
