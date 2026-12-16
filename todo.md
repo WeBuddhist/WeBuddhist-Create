@@ -73,9 +73,10 @@ script with a real model, and nobody has seen its pages signed in. How it
 works: `docs/architecture.md`, "The Script tool"; how to run it:
 `docs/operations.md`, "The Script tool".
 
-- [ ] **A key for the model.** Put `ANTHROPIC_API_KEY` in `.env.local`
-      (or set `SCRIPT_MODEL` and another provider's key). Set a spending
-      limit in the provider's console.
+- [x] **A key for the model.** `OPENROUTER_API_KEY` is in `.env.local`
+      (16 December; the writer and the pictures both go through it, on
+      Gemini Flash-Lite). Set a spending limit on the key in OpenRouter's
+      settings, and put the key on Render too.
 - [ ] **`LIBRARY_API_KEY` in `.env.local`**, and ask the library's team
       whether they can issue a read-only key: the one in use is accepted
       by the API's write routes too.
@@ -90,11 +91,11 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       table for the storyboard. 0011 adds `audio` to the media kinds,
       `voice` to `scripts` and the `script_audio` table for the
       voice-over. Nothing on `main` reads any of it.
-- [ ] **`GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local`** for the pictures
-      and the voice-over (both on Google only; `IMAGE_MODEL` and
-      `SPEECH_MODEL` pick the models), with a spending limit in Google's
-      console. Storage (`AWS_*`) must be set too: a sheet, a frame or a
-      clip is a file in the bucket.
+- [ ] **`GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local`** for the
+      voice-over (a Gemini API key from Google AI Studio; OpenRouter has
+      no Google speech model), with a spending limit in Google's console.
+      Storage (`AWS_*`) must be set too: a sheet, a frame or a clip is a
+      file in the bucket.
 - [ ] **Try it signed in**, on the branch: ask for a story at 2 minutes;
       a plan with six beats should come first; edit a beat; Write the
       script; does the script follow the beats in order, and is the word

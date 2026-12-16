@@ -374,7 +374,7 @@ is a new story.
 
 A **design sheet** is one picture of one member: a character three times
 (front, side, smiling), a place or an object from three sides, on a plain
-ground, drawn by the Google picture model (`IMAGE_MODEL`,
+ground, drawn by the picture model (`IMAGE_MODEL`,
 `imageModel()` in `lib/script/model.ts`) from the prompt `sheetPrompt`
 builds in `lib/script/agents/draw.ts`: style and palette first, then the
 member's words as the creator left them, following the rules pictures are
@@ -539,11 +539,17 @@ directory; copies stay.
 
 ### Changing the model
 
-The model is `SCRIPT_MODEL`, `provider:model` (`anthropic`, `openai` or
-`google`), read by `lib/script/model.ts`; the default is in that file.
-The picture model is `IMAGE_MODEL` and the speech model `SPEECH_MODEL`,
-both on Google only, with the same Google key. Everything is written,
-drawn and read on the studio's keys. (For a day in
+The model is `SCRIPT_MODEL`, `provider:model` (`openrouter`, whose model
+ids carry the maker's name, "google/gemini-3.1-flash-lite", or `google`
+directly), read by `lib/script/model.ts`; the default is in that file.
+The picture model is `IMAGE_MODEL`, on the same two providers, and the
+speech model `SPEECH_MODEL`, on Google only, since OpenRouter has no
+Google speech model. Everything is written, drawn and read on the
+studio's two keys: OpenRouter's for the words and the pictures, Google's
+for the voice. The defaults are the cheap Gemini Flash-Lite models, chosen
+on 16 December 2026 over Claude Sonnet for price (about twenty times
+less a story) once the agents' structured outputs were known to hold on
+them. (For a day in
 December 2026 creators could bring a key of their own; it was taken out
 because creators are not people who hold API keys, and migration 0007
 drops its table.) Tests never call a model: they use the SDK's mocks (the
