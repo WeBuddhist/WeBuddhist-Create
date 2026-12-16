@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import type { ComponentProps, ReactNode } from "react"
 import { renderToString } from "react-dom/server"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -13,7 +14,7 @@ import type { Search, Turn } from "@/components/script/use-generate"
 import type { FrameView } from "@/lib/frames"
 import type { CharacterView, LookView, ScriptCard, ScriptView } from "@/lib/scripts"
 import type { ClipView } from "@/lib/voice"
-import { durationLabel, scenes as scenesOf, type Brief, type ScriptSource } from "@/lib/script/rules"
+import { durationLabel, scenes as scenesOf, VOICES, type Brief, type ScriptSource } from "@/lib/script/rules"
 
 /* A smoke test: each of the Script tool's screens renders to HTML from
    plausible data without throwing, and says what it should. It does not
@@ -578,23 +579,25 @@ describe("the Script tool's screens render", () => {
     expect(html).not.toContain("<a")
   })
 
-  it("sources: the cited passages in order, each closed, with a link to it on WeBuddhist", () => {
-    const html = render(<Sources body={body} sources={sources} />)
+  it("sources: the cited passages in order, each cut to its first lines, with a link to it on WeBuddhist", () => {
+    const html = render(<Sources body={body} sources={sources} open={[]} onOpenChange={() => {}} marked={null} />)
     expect(html.indexOf("The Dhammapada")).toBeLessThan(html.indexOf("The Way of the Bodhisattva"))
     // Under a title, the passage's number within its text; a passage that has none has only the link.
     expect(html).toMatch(/>1-5<\/span>/)
-    // Every one begins closed: its passage is behind its row.
-    expect(html.match(/aria-expanded="false"/g)).toHaveLength(3)
-    expect(html).not.toContain("By non-hatred alone is hatred appeased.")
-    // The link shows without opening the row, and is not inside the button that opens it.
+    // Every one shows the start of its passage, and only an opened one shows it whole.
+    expect(html).toContain("By non-hatred alone is hatred appeased.")
+    expect(html.match(/line-clamp-3/g)).toHaveLength(3)
+    const opened = render(<Sources body={body} sources={sources} open={["p1"]} onOpenChange={() => {}} marked={null} />)
+    expect(opened.match(/line-clamp-3/g)).toHaveLength(2)
     expect(html.match(/Read on WeBuddhist/g)).toHaveLength(3)
     expect(html).toContain('href="https://webuddhist.com/chapter?text_id=e1&amp;segment_id=s1"')
-    expect(html.split("</button>").every((upTo) => !upTo.slice(upTo.lastIndexOf("<button")).includes("<a "))).toBe(true)
     expect(html).not.toContain("A text nobody cites")
   })
 
   it("sources: says so when the script cites nothing", () => {
-    expect(render(<Sources body="No scripture here." sources={[]} />)).toContain("cites no passage from the WeBuddhist library")
+    expect(render(<Sources body="No scripture here." sources={[]} open={[]} onOpenChange={() => {}} marked={null} />)).toContain(
+      "cites no passage from the WeBuddhist library",
+    )
   })
 
   it("script: its owner reads it with its length, its sources and what was asked, and can edit, copy and delete", () => {
@@ -681,7 +684,7 @@ describe("the Script tool's screens render", () => {
     expect(html).not.toContain("Copy text")
   })
 
-  it("board: a finished script is five tabs, Story, Script, Characters, Storyboard and Voice, each but the Script saying where it stands", () => {
+  it("board: a finished script is five tabs, Story, Script, Characters, Storyboard and Voice, each its name alone", () => {
     const html = render(<ScriptReader script={script({ brief, revisedFromId: "earlier-id", revisedIntoIds: ["later-id"] })} />)
     // The five tabs are the stages, and there are no others.
     const tabs = html.match(/<button[^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g) ?? []
@@ -693,16 +696,13 @@ describe("the Script tool's screens render", () => {
           .replace(/\s+/g, " ")
           .trim(),
       ),
-    ).toEqual(["Story Planned", "Script", "Characters Not yet", "Storyboard Not yet", "Voice Not yet"])
+    ).toEqual(["Story", "Script", "Characters", "Storyboard", "Voice"])
     // The Script is the tab shown; the other stages are in the page, hidden.
     expect(tabs[1]).toContain('aria-selected="true"')
     expect(html.match(/<div[^>]*hidden=""[^>]*role="tabpanel"/g)?.length).toBe(4)
     // The plan is in the open in its tab.
     expect(html).toContain("A fox learns that a kept promise is worth more than a quick meal.")
     expect(html).toContain("Turning point")
-    // Done and not begun are told apart by colour, and by the mark beside the word.
-    expect(tabs[0]).toContain("text-done")
-    expect(tabs[2]).not.toContain("text-done")
     expect(html).toContain('href="/studio/script/earlier-id"')
     expect(html).toContain('href="/studio/script/later-id"')
     // Someone else's shared script: the plan, and no look to propose.
@@ -714,7 +714,6 @@ describe("the Script tool's screens render", () => {
 
   it("board: a script without a plan says so, and the look cannot be proposed from one", () => {
     const html = render(<ScriptReader script={script({})} />)
-    expect(html).toContain("No plan")
     expect(html).toContain("written from the request alone")
     expect(html).toContain("no plan to propose from")
     expect(html).toContain("Add to the cast")
@@ -722,14 +721,12 @@ describe("the Script tool's screens render", () => {
 
   it("characters: before the look is proposed, its owner is offered the proposal", () => {
     const html = render(<ScriptReader script={script({ brief })} drawing />)
-    expect(html).toContain("Not yet")
     expect(html).toContain("Propose the look")
     expect(html).not.toContain("Approve the look</button>")
   })
 
   it("characters: an open look shows its style, its cast, and the way to edit, approve or propose again", () => {
     const html = render(<ScriptReader script={script({ brief, look: look({}) })} drawing />)
-    expect(html).toContain("Open")
     expect(html).toContain("Gouache on rough paper")
     expect(html).toContain("Ochre, rust, deep indigo")
     expect(html).toContain("Wide (16:9)")
@@ -798,7 +795,6 @@ describe("the Script tool's screens render", () => {
     ]
     const approvedLook = look({ approvedAt: "2026-12-15T10:00:00.000Z", drawn: true })
     const html = render(<ScriptReader script={script({ brief, look: approvedLook, frames })} drawing />)
-    expect(html).toContain("Drawing")
     expect(html).toContain('src="https://bucket.example/scene-1.png"')
     expect(html).toContain("Frame of scene 1")
     expect(html).toContain("One earlier frame")
@@ -826,11 +822,14 @@ describe("the Script tool's screens render", () => {
   it("voice: the owner chooses a voice and records the scenes, one or all; without the model the column says so", () => {
     const html = render(<ScriptReader script={script({ brief })} speaking />)
     expect(html).toContain("Voice")
-    expect(html).toContain("Not yet")
     expect(html).toContain("Record all scenes")
     expect(html).toContain("Record the scene")
     expect(html).toContain("Clips already recorded keep theirs")
-    expect(html).toContain("Kore")
+    // Every voice can be heard before it is chosen, from a file in the app.
+    for (const voice of VOICES) {
+      expect(html).toContain(`aria-label="Listen to ${voice.label}"`)
+      expect(existsSync(`public/voices/${voice.key}.mp3`), `no sample of ${voice.key}: run scripts/record-voice-samples.mjs`).toBe(true)
+    }
     expect(html).not.toContain("Copy the storyboard")
     // A deployment without a voice model says so instead.
     const without = render(<ScriptReader script={script({ brief })} />)
@@ -876,7 +875,6 @@ describe("the Script tool's screens render", () => {
       }),
     ]
     const html = render(<ScriptReader script={script({ brief, audio, voice: "Puck" })} speaking />)
-    expect(html).toContain("Recording")
     expect(html).toContain('<audio controls="" preload="none" src="https://bucket.example/scene-1.wav"')
     expect(html).toContain("Clip of scene 1")
     expect(html).toContain("Read by Kore")

@@ -1,18 +1,24 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useMutation } from "@tanstack/react-query"
-import { ArrowClockwiseIcon, DownloadSimpleIcon, MicrophoneIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import {
+  ArrowClockwiseIcon,
+  DownloadSimpleIcon,
+  MicrophoneIcon,
+  PlayIcon,
+  StopIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { unwrap } from "@/components/publish/unwrap"
 import { SceneTimes } from "@/components/script/scenes"
-import type { StageState } from "@/components/script/stage-mark"
 import { chooseVoiceAction, removeClipAction } from "@/app/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
 import { scenes as scenesOf, timeLabel, VOICES, type Scene, type Voice } from "@/lib/script/rules"
@@ -49,15 +55,6 @@ const current = (clips: ClipView[]): ClipView | null =>
 
 /** Whether a scene has a clip of the words it has now. */
 const voiced = ({ clips }: SceneClips) => clips.some((clip) => clip.status === "recorded" && !clip.stale && clip.sound !== null)
-
-/** Where the voice-over stands, for its tab. */
-export function voiceState(script: ScriptView): StageState {
-  if (script.audio.some((clip) => clip.status === "recording")) return { label: "Recording", tone: "under-way" }
-  if (script.audio.length === 0) return { label: "Not yet", tone: "not-begun" }
-  const list = byScene(script, [])
-  if (list.length > 0 && list.every(voiced)) return { label: "Recorded", tone: "done" }
-  return { label: "Partly recorded", tone: "under-way" }
-}
 
 async function post(url: string, body?: unknown): Promise<void> {
   const response = await fetch(url, {
@@ -170,34 +167,77 @@ export function VoiceColumn({ script, speaking, durations, onError }: Props) {
 }
 
 /* The voice the story is read in, for the clips recorded from now on.
-   Clips already recorded keep the voice they were read in. */
+   Clips already recorded keep the voice they were read in. Each voice can
+   be heard before it is chosen: its sample is a file recorded once
+   (scripts/record-voice-samples.mjs), so listening calls no model. */
 function VoiceChoice({ script, disabled, onError }: { script: ScriptView; disabled: boolean; onError: (message: string | null) => void }) {
   const choose = useMutation({
+    // One at a time, in order: arrow keys can pass over several voices quickly.
+    scope: { id: `voice-${script.id}` },
     mutationFn: (voice: Voice) => unwrap(chooseVoiceAction(script.id, voice)),
     onMutate: () => onError(null),
     onError: (failure) => onError(failure.message),
   })
-  const id = `voice-${script.id}`
+  const chosen = choose.isPending ? choose.variables : script.voice
+
+  const sample = useRef<HTMLAudioElement>(null)
+  const [playing, setPlaying] = useState<Voice | null>(null)
+  const listen = (voice: Voice) => {
+    const audio = sample.current
+    if (!audio) return
+    if (playing === voice) {
+      audio.pause()
+      setPlaying(null)
+      return
+    }
+    onError(null)
+    audio.src = `/voices/${voice}.mp3`
+    setPlaying(voice)
+    audio.play().catch((failure: unknown) => {
+      // Another sample was started, or this one stopped, before it began.
+      if (failure instanceof DOMException && failure.name === "AbortError") return
+      setPlaying(null)
+      onError("The sample could not be played. Try again.")
+    })
+  }
+
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>Voice</FieldLabel>
-      <Select value={script.voice} onValueChange={(value) => choose.mutate(value as Voice)} disabled={disabled || choose.isPending}>
-        <SelectTrigger id={id} className="w-full sm:w-56">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {VOICES.map((voice) => (
-              <SelectItem key={voice.key} value={voice.key}>
+    <FieldSet className="gap-2">
+      <FieldLegend variant="label">Voice</FieldLegend>
+      <FieldDescription>
+        Listen to a voice, then choose one. The story is read in it from now on. Clips already recorded keep theirs.
+      </FieldDescription>
+      <audio ref={sample} preload="none" onEnded={() => setPlaying(null)} className="hidden" />
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {VOICES.map((voice) => (
+          <li key={voice.key} className="flex items-center border pr-1 text-sm has-checked:border-primary">
+            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 pl-3 has-disabled:cursor-not-allowed has-disabled:opacity-50">
+              <input
+                type="radio"
+                name={`voice-${script.id}`}
+                value={voice.key}
+                checked={chosen === voice.key}
+                disabled={disabled}
+                onChange={() => choose.mutate(voice.key)}
+                className="shrink-0 accent-primary"
+              />
+              <span>
                 {voice.label}
                 <span className="text-muted-foreground"> · {voice.note}</span>
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      <FieldDescription>The story is read in this voice from now on. Clips already recorded keep theirs.</FieldDescription>
-    </Field>
+              </span>
+            </label>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              onClick={() => listen(voice.key)}
+              aria-label={playing === voice.key ? `Stop ${voice.label}` : `Listen to ${voice.label}`}
+            >
+              {playing === voice.key ? <StopIcon weight="fill" /> : <PlayIcon weight="fill" />}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </FieldSet>
   )
 }
 

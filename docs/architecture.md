@@ -339,12 +339,10 @@ call fails the script is kept, without tags.
 A finished script's page is a **board** (`components/script/board.tsx`):
 five tabs, left to right as the story was made. **Story** holds the plan;
 **Script** holds the words, as a script or as scenes, with the sources
-under them; **Characters** holds the look and the cast;
+beside them in a panel that scrolls on its own (below them on a narrow
+screen; `components/script/script-with-sources.tsx`); **Characters** holds the look and the cast;
 **Storyboard** holds a frame per scene; **Voice** holds a clip per scene.
-Each tab but the Script's says where its stage stands
-(`components/script/stage-mark.tsx`): done in green (planned, approved,
-drawn, recorded), under way in blue (open, drawing, partly drawn,
-recording, partly recorded), not begun in grey. One stage
+Each tab is the stage's name alone. One stage
 is shown at a time, the Script first; the others stay in the page while
 hidden, so a sheet being drawn or a scene being recorded goes on when
 the creator looks elsewhere. The stages are fixed, and what varies is
@@ -499,7 +497,10 @@ scene. The board computes the durations once and hands them to the
 storyboard's cards and the Voice column, so the same times are
 everywhere; "Copy scenes" and "Copy the storyboard" use them too, and the
 storyboard's table gains a column of signed links to the clips. The Voice
-column (`components/script/voice-column.tsx`) is the voice to read in,
+column (`components/script/voice-column.tsx`) is the voice to read in, each
+with a sample to hear first (a committed file, `public/voices/<key>.mp3`,
+recorded once by `scripts/record-voice-samples.mjs`, so listening costs
+nothing; a new voice needs one),
 "Record all scenes" and then "Record the missing", and a card per scene:
 a player, the clip's length and voice, a link to save the sound, and for
 the owner Record, Record again or Record the new words, Remove, and the

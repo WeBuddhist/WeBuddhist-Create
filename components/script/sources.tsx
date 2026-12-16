@@ -1,105 +1,146 @@
 "use client"
 
-import { useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { cn } from "cn"
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr"
 
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { sourceAnchor } from "@/components/script/script-text"
 import { citedKeys, readerLink, type ScriptSource } from "@/lib/script/rules"
 
 /* The passages a script cites, in the order it first cites them, each
-   under the number its marks carry in the text. They are an accordion: a
-   row is the title of the passage's text, and under it the passage's
-   number within that text and a link to it on WeBuddhist, the library's
-   own site (readerLink). Opened, a row is the passage whole, as the
-   library gave it when the script was written.
+   under the number its marks carry in the text: the title of the
+   passage's text, the passage's number within that text with a link to it
+   on WeBuddhist, the library's own site (readerLink), and the passage as
+   the library gave it when the script was written.
 
-   A row has two edges and no more. The numbers stand on the first, which
-   is the edge of the heading above the list. The title, the line under it
-   and the passage all start on the second, a number's width in (INSET),
-   so a title that runs to a second line still reads as one name and the
-   numbers can be run down on their own. Rows are told apart by the space
-   around them and a hairline, and nothing boxes the list.
+   A passage shows its first lines without being asked, so that a creator
+   can run down the list and check each against the script. One that is
+   longer has a button for the rest, which opens in place and at once:
+   passages run from a line to a page, and a page unrolling is slower to
+   read and no clearer. Any number can be open, since opening one must not
+   move another that is being read.
 
-   The link is under the row's name and not inside it: a row's name is the
-   button that opens it, and a link cannot sit in a button.
+   A row has two edges and no more. The numbers stand on the first, and
+   everything else starts on the second, so the numbers can be run down on
+   their own. Nothing boxes the list; a hairline tells its rows apart. */
 
-   Every row begins closed, and one is open at a time. A mark in the
-   script links to its source by the address's fragment, and the source
-   the address names is the one opened. */
-
-/** Past the column the numbers stand in: its width (w-5) and the gap after it (gap-2). */
-const INSET = "ps-7"
+/** How many lines of a passage show before it is opened: the 3 of line-clamp-3. */
+const FIRST_LINES = 3
 
 type Props = {
   body: string
   sources: ScriptSource[]
+  /** The keys of the sources whose passages are shown whole. */
+  open: string[]
+  onOpenChange: (key: string, open: boolean) => void
+  /** The source a mark in the script was last followed to, which is picked out from the rest. */
+  marked: string | null
 }
 
-const onFragment = (changed: () => void) => {
-  window.addEventListener("hashchange", changed)
-  return () => window.removeEventListener("hashchange", changed)
-}
-
-export function Sources({ body, sources }: Props) {
+export function Sources({ body, sources, open, onOpenChange, marked }: Props) {
   const cited = citedKeys(body).flatMap((key) => sources.filter((source) => source.key === key))
-  const [open, setOpen] = useState<string[]>([])
-
-  // The source the address names, if it names one. Opening it is an answer
-  // to the address changing, so it is done while rendering and not in an effect.
-  const fragment = useSyncExternalStore(
-    onFragment,
-    () => window.location.hash,
-    () => "",
-  )
-  const named = cited.find((source) => fragment === `#${sourceAnchor(source.key)}`)?.key ?? null
-  const [shown, setShown] = useState<string | null>(null)
-  if (named !== shown) {
-    setShown(named)
-    if (named) setOpen([named])
-  }
-
   if (cited.length === 0) {
     return (
-      <p className="pt-2 text-sm text-pretty text-muted-foreground">
+      <p className="text-sm text-pretty text-muted-foreground">
         This script cites no passage from the WeBuddhist library, so anything it says about a text is in its own words. Check those before
         you publish.
       </p>
     )
   }
   return (
-    <Accordion value={open} onValueChange={setOpen}>
+    <ol className="flex flex-col divide-y">
       {cited.map((source, index) => (
-        <AccordionItem key={source.key} value={source.key} id={sourceAnchor(source.key)} className="scroll-mt-24 lg:scroll-mt-6">
-          <AccordionTrigger className="gap-3 pt-3 pb-0 text-sm hover:no-underline">
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="w-5 shrink-0 text-primary tabular-nums">{index + 1}</span>
-              <span className="min-w-0 text-pretty break-words group-hover/accordion-trigger:underline">{source.title}</span>
-            </span>
-          </AccordionTrigger>
-          <p className={cn("flex flex-wrap items-center gap-x-2 pb-2 text-xs text-muted-foreground", INSET)}>
-            {source.reference ? (
-              <>
-                <span className="tabular-nums">{source.reference}</span>
-                <span aria-hidden>·</span>
-              </>
-            ) : null}
-            <a
-              href={readerLink(source)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 py-1 text-primary underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
-            >
-              Read on WeBuddhist
-              <ArrowSquareOutIcon aria-hidden className="size-3.5" />
-            </a>
-          </p>
-          <AccordionContent className={cn("pb-3 text-sm", INSET)}>
-            <p className="leading-relaxed break-words whitespace-pre-line text-muted-foreground">{source.text}</p>
-          </AccordionContent>
-        </AccordionItem>
+        <Source
+          key={source.key}
+          source={source}
+          number={index + 1}
+          open={open.includes(source.key)}
+          onOpenChange={(next) => onOpenChange(source.key, next)}
+          marked={marked === source.key}
+        />
       ))}
-    </Accordion>
+    </ol>
+  )
+}
+
+type SourceProps = {
+  source: ScriptSource
+  number: number
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  marked: boolean
+}
+
+function Source({ source, number, open, onOpenChange, marked }: SourceProps) {
+  const row = useRef<HTMLLIElement>(null)
+  const passage = useRef<HTMLParagraphElement>(null)
+  const [long, setLong] = useState(false)
+
+  // Whether a passage runs past its first lines depends on the width it is set in, and is not known while its tab is hidden.
+  useEffect(() => {
+    const text = passage.current
+    if (!text) return
+    const observer = new ResizeObserver(() => setLong(text.scrollHeight > FIRST_LINES * parseFloat(getComputedStyle(text).lineHeight) + 1))
+    observer.observe(text)
+    return () => observer.disconnect()
+  }, [])
+
+  function toggle() {
+    flushSync(() => onOpenChange(!open))
+    // Closing a long passage from its end would leave the reader among later sources.
+    if (open) row.current?.scrollIntoView({ block: "nearest", behavior: "instant" })
+  }
+
+  const id = sourceAnchor(source.key)
+  return (
+    <li
+      ref={row}
+      id={id}
+      tabIndex={-1}
+      data-marked={marked || undefined}
+      className="flex scroll-mt-6 gap-2 px-2 py-4 text-sm outline-none data-marked:bg-muted/60"
+    >
+      <span className="w-5 shrink-0 font-medium text-primary tabular-nums">{number}</span>
+      <div className="flex min-w-0 flex-1 flex-col items-start">
+        <p className="font-medium text-pretty break-words">{source.title}</p>
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          {source.reference ? (
+            <>
+              <span className="tabular-nums">{source.reference}</span>
+              <span aria-hidden>·</span>
+            </>
+          ) : null}
+          <a
+            href={readerLink(source)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 py-1 text-primary underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
+          >
+            Read on WeBuddhist
+            <ArrowSquareOutIcon aria-hidden className="size-3.5" />
+          </a>
+        </p>
+        <p
+          ref={passage}
+          id={`${id}-passage`}
+          className={cn("mt-1 w-full leading-relaxed break-words whitespace-pre-line text-muted-foreground", !open && "line-clamp-3")}
+        >
+          {source.text}
+        </p>
+        {long ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={`${id}-passage`}
+            onClick={toggle}
+            className="mt-1 py-1 text-xs font-medium underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
+          >
+            {open ? "Show less" : "Show more"}
+            <span className="sr-only"> of source {number}</span>
+          </button>
+        ) : null}
+      </div>
+    </li>
   )
 }

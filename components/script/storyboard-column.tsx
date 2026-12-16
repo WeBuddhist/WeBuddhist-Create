@@ -12,7 +12,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { unwrap } from "@/components/publish/unwrap"
 import { SceneSections, SceneSummary, SceneTimes } from "@/components/script/scenes"
-import type { StageState } from "@/components/script/stage-mark"
 import { removeFrameAction } from "@/app/studio/script/actions"
 import type { FrameView } from "@/lib/frames"
 import type { ScriptView } from "@/lib/scripts"
@@ -61,15 +60,6 @@ const named = (names: string[]) => (names.length <= 1 ? names.join("") : `${name
 
 /** Whether a scene has a picture drawn for the direction it has now. */
 const pictured = ({ frames }: SceneFrames) => frames.some((frame) => frame.status === "drawn" && !frame.stale && frame.picture !== null)
-
-/** Where the storyboard stands, for its tab. */
-export function storyboardState(script: ScriptView): StageState {
-  if (script.frames.some((frame) => frame.status === "drawing")) return { label: "Drawing", tone: "under-way" }
-  if (script.frames.length === 0) return { label: "Not yet", tone: "not-begun" }
-  const list = byScene(script)
-  if (list.length > 0 && list.every(pictured)) return { label: "Drawn", tone: "done" }
-  return { label: "Partly drawn", tone: "under-way" }
-}
 
 async function post(url: string, body?: unknown): Promise<void> {
   const response = await fetch(url, {
