@@ -7,16 +7,15 @@ import { BriefSummary } from "@/components/script/brief-card"
 import { LookColumn } from "@/components/script/look-column"
 import { ScriptWithSources } from "@/components/script/script-with-sources"
 import { StoryboardColumn } from "@/components/script/storyboard-column"
-import { VoiceColumn } from "@/components/script/voice-column"
 import type { ScriptView } from "@/lib/scripts"
 import { measuredDurations, scenes as scenesOf } from "@/lib/script/rules"
 
 /* A finished story as a board: its stages as tabs, left to right, the
    way they were made. Story (the plan), Script (the words, with the
    sources beside them), Characters (the look and the cast, with
-   their sheets), Storyboard (a scene per paragraph with its directions and
-   a frame drawn in the look with the sheets) and Voice (a clip per scene,
-   read aloud). Each tab is the stage's name alone. One stage is shown at
+   their sheets) and Storyboard (a scene per paragraph with its directions,
+   a frame drawn in the look with the sheets, and a clip of its words read
+   aloud). Each tab is the stage's name alone. One stage is shown at
    a time, the Script first. The other stages stay in the page while they
    are hidden, so a sheet being drawn or a scene being recorded goes on
    when the creator looks elsewhere, and so that a reader without eyes has
@@ -41,7 +40,6 @@ export function Board({ script, drawing, speaking, onError }: Props) {
     { value: "script", title: "Script" },
     { value: "characters", title: "Characters" },
     { value: "storyboard", title: "Storyboard" },
-    { value: "voice", title: "Voice" },
   ]
 
   return (
@@ -79,17 +77,13 @@ export function Board({ script, drawing, speaking, onError }: Props) {
       </Panel>
 
       <Panel value="storyboard">
-        <StoryboardColumn script={script} drawing={drawing} durations={durations} onError={onError} />
-      </Panel>
-
-      <Panel value="voice">
-        <VoiceColumn script={script} speaking={speaking} durations={durations} onError={onError} />
+        <StoryboardColumn script={script} drawing={drawing} speaking={speaking} durations={durations} onError={onError} />
       </Panel>
     </Tabs>
   )
 }
 
-const STAGES = ["story", "script", "characters", "storyboard", "voice"] as const
+const STAGES = ["story", "script", "characters", "storyboard"] as const
 type Stage = (typeof STAGES)[number]
 const isStage = (value: unknown): value is Stage => STAGES.includes(value as Stage)
 

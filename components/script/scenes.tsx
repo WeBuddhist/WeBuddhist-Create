@@ -5,17 +5,17 @@ import { durationLabel, spokenSeconds, timeLabel, type Scene } from "@/lib/scrip
 
 /* The parts of a scene as the board shows them, the way the creators who
    make the videos lay a scene out: when it begins and ends, and three
-   sections: the visual direction (what is on screen, from the model's
-   Visual note), the voice-over and audio (the words themselves, with their
-   marks leading to the same list of sources as the script, and the Audio
-   note under them), and the on-screen text, shown only where the scene has
-   some. The times come from the words at 140 a minute
-   (lib/script/rules.ts), or from the recorded voice-over once every scene
-   has a clip; writing without spaces between words and no recording has
-   none. The storyboard's cards (storyboard-column.tsx) are where a scene
-   is read whole, under its frame, and the Voice column's players carry its
-   times; the summary under the storyboard says how many scenes there are
-   and where their times come from. */
+   sections on its two sides. What is seen is the visual direction (from
+   the model's Visual note) and the on-screen text, shown only where the
+   scene has some; what is heard is the voice-over and audio (the words
+   themselves, with their marks leading to the same list of sources as the
+   script, and the Audio note under them). The times come from the words
+   at 140 a minute (lib/script/rules.ts), or from the recorded voice-over
+   once every scene has a clip; writing without spaces between words and no
+   recording has none. The storyboard's cards (storyboard-column.tsx) are
+   where a scene is read whole, each side under its frame or its clip; the
+   summary under them says how many scenes there are and where their times
+   come from. */
 
 /** How many scenes there are, how long they come to, and where their times come from. */
 export function SceneSummary({ scenes }: { scenes: Scene[] }) {
@@ -44,27 +44,33 @@ export function SceneTimes({ scene, className }: { scene: Scene; className?: str
   return <span className={className}>{`${timeLabel(scene.startSeconds)} to ${timeLabel(scene.endSeconds)}`}</span>
 }
 
-/** The three sections of a scene: what is on screen, what is heard, what is written. */
-export function SceneSections({ scene, body, sourcesAt }: { scene: Scene; body: string; sourcesAt?: string | null }) {
+/** What is seen in a scene: what is on screen, and what is written over it. */
+export function SceneSeen({ scene }: { scene: Scene }) {
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <>
       <Section label="Visual direction">
-        <p className="text-sm text-pretty break-words text-muted-foreground">
+        <p className="max-w-prose text-sm text-pretty break-words text-muted-foreground">
           {scene.visual ?? <span className="italic">No visual note</span>}
-        </p>
-      </Section>
-      <Section label="Voice-over and audio">
-        <ScriptText body={scene.narration} numbering={body} sourcesAt={sourcesAt} className="max-w-prose" />
-        <p className="text-sm text-pretty break-words text-muted-foreground">
-          {scene.audio ?? <span className="italic">No audio note</span>}
         </p>
       </Section>
       {scene.text === null ? null : (
         <Section label="On-screen text">
-          <p className="text-sm text-pretty break-words">{scene.text}</p>
+          <p className="max-w-prose text-sm text-pretty break-words">{scene.text}</p>
         </Section>
       )}
-    </div>
+    </>
+  )
+}
+
+/** What is heard in a scene: the words, and the sound under them. */
+export function SceneHeard({ scene, body, sourcesAt }: { scene: Scene; body: string; sourcesAt?: string | null }) {
+  return (
+    <Section label="Voice-over and audio">
+      <ScriptText body={scene.narration} numbering={body} sourcesAt={sourcesAt} className="max-w-prose" />
+      <p className="max-w-prose text-sm text-pretty break-words text-muted-foreground">
+        {scene.audio ?? <span className="italic">No audio note</span>}
+      </p>
+    </Section>
   )
 }
 

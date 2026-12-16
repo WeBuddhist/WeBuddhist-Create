@@ -4,12 +4,14 @@ import { renderToString } from "react-dom/server"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 
-import { SceneSections, SceneSummary, SceneTimes } from "@/components/script/scenes"
+import { storyboardLinks } from "@/components/script/copy-menu"
+import { SceneHeard, SceneSeen, SceneSummary, SceneTimes } from "@/components/script/scenes"
 import { ScriptChat, ScriptThread } from "@/components/script/script-chat"
 import { ScriptList } from "@/components/script/script-list"
 import { ScriptReader } from "@/components/script/script-reader"
 import { ScriptText } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
+import { VoiceChoice } from "@/components/script/voice-choice"
 import type { Search, Turn } from "@/components/script/use-generate"
 import type { FrameView } from "@/lib/frames"
 import type { CharacterView, LookView, ScriptCard, ScriptView } from "@/lib/scripts"
@@ -41,6 +43,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/studio/script",
 }))
+
+/** The button that opens the Copy menu on a script's page. */
+const COPY_MENU = /<button[^>]*aria-haspopup="menu"[^>]*>(<svg.*?<\/svg>)?Copy</
 
 const source = (over: Partial<ScriptSource>): ScriptSource => ({
   key: "p1",
@@ -533,7 +538,8 @@ describe("the Script tool's screens render", () => {
         render(
           <>
             <SceneTimes scene={scene} />
-            <SceneSections scene={scene} body={cued} sourcesAt="/studio/script/abc" />
+            <SceneSeen scene={scene} />
+            <SceneHeard scene={scene} body={cued} sourcesAt="/studio/script/abc" />
           </>,
         ),
       )
@@ -562,7 +568,8 @@ describe("the Script tool's screens render", () => {
     const html = render(
       <>
         <SceneTimes scene={list[0]} />
-        <SceneSections scene={list[0]} body={body} />
+        <SceneSeen scene={list[0]} />
+        <SceneHeard scene={list[0]} body={body} />
         <SceneSummary scenes={list} />
       </>,
     )
@@ -607,9 +614,9 @@ describe("the Script tool's screens render", () => {
     expect(html).toMatch(/\d+ words, about \d+ sec to say/)
     expect(html).toContain("Sources")
     // What was asked is under the title, before the script and its sources.
-    expect(html.indexOf("What you asked for")).toBeLessThan(html.indexOf("Copy text"))
-    expect(html).toContain("Copy text")
-    expect(html).toContain("Copy scenes")
+    expect(html.indexOf("What you asked for")).toBeLessThan(html.search(COPY_MENU))
+    // One button for every copy of it, which opens the choice of what to copy.
+    expect(html).toMatch(COPY_MENU)
     // The script is read as it is; its scenes are the storyboard's.
     expect(html).toMatch(/role="tab"[^>]*>Script</)
     expect(html).not.toMatch(/role="tab"[^>]*>Scenes</)
@@ -633,7 +640,7 @@ describe("the Script tool's screens render", () => {
     const html = render(<ScriptReader script={script({ mine: false, shared: true, prompt: null, authorName: "Pema" })} />)
     expect(html).toContain("By Pema")
     expect(html).toContain("Use as a starting point")
-    expect(html).toContain("Copy text")
+    expect(html).toMatch(COPY_MENU)
     expect(html).not.toMatch(/>Shared?</)
     expect(html).not.toContain("Edit")
     expect(html).not.toContain("Delete")
@@ -653,7 +660,7 @@ describe("the Script tool's screens render", () => {
       "Your script is being written",
     )
     expect(html).toContain("A reflection on patience")
-    expect(html).not.toContain("Copy text")
+    expect(html).not.toMatch(COPY_MENU)
   })
 
   it("script: one that failed says why and offers the request again", () => {
@@ -681,14 +688,14 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("A fox learns that a kept promise is worth more than a quick meal.")
     expect(html).toContain("Turning point")
     expect(html).toContain(`href="/studio/script?resume=${script({}).id}"`)
-    expect(html).not.toContain("Copy text")
+    expect(html).not.toMatch(COPY_MENU)
   })
 
-  it("board: a finished script is five tabs, Story, Script, Characters, Storyboard and Voice, each its name alone", () => {
+  it("board: a finished script is four tabs, Story, Script, Characters and Storyboard, each its name alone", () => {
     const html = render(<ScriptReader script={script({ brief, revisedFromId: "earlier-id", revisedIntoIds: ["later-id"] })} />)
-    // The five tabs are the stages, and there are no others.
+    // The four tabs are the stages, and there are no others.
     const tabs = html.match(/<button[^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g) ?? []
-    expect(tabs).toHaveLength(5)
+    expect(tabs).toHaveLength(4)
     expect(
       tabs.map((tab) =>
         tab
@@ -696,10 +703,10 @@ describe("the Script tool's screens render", () => {
           .replace(/\s+/g, " ")
           .trim(),
       ),
-    ).toEqual(["Story", "Script", "Characters", "Storyboard", "Voice"])
+    ).toEqual(["Story", "Script", "Characters", "Storyboard"])
     // The Script is the tab shown; the other stages are in the page, hidden.
     expect(tabs[1]).toContain('aria-selected="true"')
-    expect(html.match(/<div[^>]*hidden=""[^>]*role="tabpanel"/g)?.length).toBe(4)
+    expect(html.match(/<div[^>]*hidden=""[^>]*role="tabpanel"/g)?.length).toBe(3)
     // The plan is in the open in its tab.
     expect(html).toContain("A fox learns that a kept promise is worth more than a quick meal.")
     expect(html).toContain("Turning point")
@@ -747,7 +754,6 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("Storyboard")
     expect(html).toContain("Approve the look first")
     expect(html).not.toContain("Draw all scenes")
-    expect(html).not.toContain("Copy the storyboard")
   })
 
   it("storyboard: an approved look lets every scene be drawn, one or all", () => {
@@ -757,7 +763,6 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("Draw the frame")
     expect(html).toContain("Scene 1")
     expect(html).toContain("Visual direction")
-    expect(html).not.toContain("Copy the storyboard")
     // No sheet has been drawn, so the frames would not keep the cast the same, and the column says so first.
     expect(html).toContain("will not look the same from scene to scene")
     expect(html).toContain("The fox and The henhouse have no design sheet yet")
@@ -768,7 +773,7 @@ describe("the Script tool's screens render", () => {
     expect(without).toContain("Pictures cannot be drawn on this deployment")
   })
 
-  it("storyboard: the frames are shown where they are, stale ones and gone ones marked, and the table can be copied", () => {
+  it("storyboard: the frames are shown where they are, stale ones and gone ones marked", () => {
     const frames = [
       frame({}),
       frame({
@@ -807,7 +812,6 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("The picture model answered without a picture.")
     expect(html).toContain("Frames of scenes no longer in the script")
     expect(html).toContain("Remove the frame of scene 9")
-    expect(html).toContain("Copy the storyboard")
     // Scenes 2 (stale) and 4 (failed) want a frame; 3 is being drawn.
     expect(html).toContain("Draw the 2 missing scenes")
 
@@ -819,18 +823,40 @@ describe("the Script tool's screens render", () => {
     expect(theirs).not.toContain("Draw the 2 missing")
   })
 
+  it("copy: the storyboard links each scene to its newest picture and clip, and has nothing to link until there is one", () => {
+    const { pictures, sounds } = storyboardLinks(
+      script({
+        frames: [frame({ id: "fr-1", sceneIndex: 2 }), frame({ id: "fr-3", sceneIndex: 3, status: "drawing", picture: null })],
+        audio: [
+          clip({ id: "cl-1" }),
+          clip({ id: "cl-0", sound: { ...clip({}).sound!, id: "asset-c0", url: "https://bucket.example/earlier.wav" } }),
+        ],
+      }),
+    )
+    expect(pictures?.slice(0, 3)).toEqual([null, frame({}).picture!.url, null])
+    expect(sounds?.slice(0, 2)).toEqual([clip({}).sound!.url, null])
+    expect(storyboardLinks(script({}))).toEqual({})
+    // A picture of a scene no longer in the script is not one of the storyboard's.
+    expect(storyboardLinks(script({ frames: [frame({ sceneIndex: 99 })] }))).toEqual({})
+  })
+
   it("voice: the owner chooses a voice and records the scenes, one or all; without the model the column says so", () => {
     const html = render(<ScriptReader script={script({ brief })} speaking />)
-    expect(html).toContain("Voice")
+    // The voice is named on the button that opens the choice of one, which is folded away until then.
+    expect(html.replaceAll("<!-- -->", "")).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Voice: Kore</)
+    expect(html).not.toContain("Listen to")
     expect(html).toContain("Record all scenes")
     expect(html).toContain("Record the scene")
-    expect(html).toContain("Clips already recorded keep theirs")
+    // The look is not approved: the frames wait for it, and the voice-over does not.
+    expect(html).toContain("The voice-over can be recorded without it")
+    const choice = render(<VoiceChoice chosen="Puck" disabled={false} onChoose={() => {}} onError={() => {}} />)
+    expect(choice).toContain("Clips already recorded keep theirs")
+    expect(choice.match(/<input[^>]*checked=""[^>]*>/g)).toEqual([expect.stringContaining('value="Puck"')])
     // Every voice can be heard before it is chosen, from a file in the app.
     for (const voice of VOICES) {
-      expect(html).toContain(`aria-label="Listen to ${voice.label}"`)
+      expect(choice).toContain(`aria-label="Listen to ${voice.label}"`)
       expect(existsSync(`public/voices/${voice.key}.mp3`), `no sample of ${voice.key}: run scripts/record-voice-samples.mjs`).toBe(true)
     }
-    expect(html).not.toContain("Copy the storyboard")
     // A deployment without a voice model says so instead.
     const without = render(<ScriptReader script={script({ brief })} />)
     expect(without).not.toContain("Record all scenes")
@@ -839,6 +865,7 @@ describe("the Script tool's screens render", () => {
     const theirs = render(<ScriptReader script={script({ brief, mine: false, shared: true })} speaking />)
     expect(theirs).not.toContain("Record all scenes")
     expect(theirs).not.toContain("cannot be recorded")
+    expect(theirs).not.toContain("Voice: ")
   })
 
   it("voice: the clips are heard where they are, stale ones and gone ones marked", () => {
@@ -891,7 +918,7 @@ describe("the Script tool's screens render", () => {
     // Scenes 2 (stale) and 4 (failed) want a clip; 3 is being recorded.
     expect(html).toContain("Record the 2 missing scenes")
     // Not every scene is recorded, so the times are still the words'.
-    expect(html).not.toContain("those of the voice-over itself")
+    expect(html).not.toContain("in the recorded voice-over")
 
     // Someone else's shared script: the sounds, and nothing to press.
     const theirs = render(<ScriptReader script={script({ brief, audio, mine: false, shared: true })} speaking />)
@@ -912,9 +939,11 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain(">Recorded<")
     expect(html).not.toContain("Record the ")
     expect(html).toContain("Record again")
-    expect(html).toContain("the times on this page are those of the voice-over itself")
-    // Scene 2 begins where scene 1's ten seconds end, on the storyboard's card and the clip's alike.
-    expect(html.split("0:10 to 0:30").length).toBe(3)
+    // Scene 2 begins where scene 1's ten seconds end, and the scene has one card, with its frame and its clip.
+    expect(html.split("0:10 to 0:30").length).toBe(2)
+    const first = html.slice(html.indexOf('id="scene-1"'), html.indexOf('id="scene-2"'))
+    expect(first).toContain("Frame of scene 1")
+    expect(first).toContain("Clip of scene 1")
     // Under the storyboard, the summary says the times are the recordings', and how long they come to.
     expect(html).toContain("in the recorded voice-over")
     expect(html).toContain(`${durationLabel((10_000 * (n * (n + 1))) / 2 / 1000)} as recorded`)

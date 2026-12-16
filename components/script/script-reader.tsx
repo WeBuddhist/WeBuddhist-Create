@@ -6,9 +6,7 @@ import { useMutation } from "@tanstack/react-query"
 import {
   ArrowClockwiseIcon,
   ArrowRightIcon,
-  CopyIcon,
   CopySimpleIcon,
-  FilmStripIcon,
   PencilSimpleIcon,
   PenNibIcon,
   TrashIcon,
@@ -33,26 +31,16 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { toast } from "@/components/ui/toast"
 import { LocalTime } from "@/components/local-time"
 import { unwrap } from "@/components/publish/unwrap"
 import { Board } from "@/components/script/board"
 import { BriefSummary } from "@/components/script/brief-card"
+import { CopyMenu } from "@/components/script/copy-menu"
 import { ShareDialog } from "@/components/script/share-dialog"
 import { useScript } from "@/components/script/use-script"
 import { copyScriptAction, deleteScriptAction, saveScriptAction } from "@/app/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
-import {
-  countWords,
-  durationLabel,
-  MAX_BODY_LENGTH,
-  MAX_TITLE_LENGTH,
-  measuredDurations,
-  plainText,
-  scenes,
-  scenesAsText,
-  spokenSeconds,
-} from "@/lib/script/rules"
+import { countWords, durationLabel, MAX_BODY_LENGTH, MAX_TITLE_LENGTH, spokenSeconds } from "@/lib/script/rules"
 
 /* One script, as its page shows it. What that is depends on where the
    script stands:
@@ -64,7 +52,7 @@ import {
    - not written: why, what was asked for, and a way to ask again;
    - written: the board (components/script/board.tsx): the plan, the
      script with its sources, the look and the cast with their
-     sheets, the storyboard with the scenes, and the voice-over; and for
+     sheets, and the storyboard with the scenes and their voice-over; and for
      its owner the means to share, edit, copy and delete it. Anyone else
      reading a shared script sees the same board without the buttons,
      and can take a copy of their own to work on. */
@@ -191,14 +179,7 @@ export function ScriptReader({
         {editing ? null : (
           <div className="flex flex-wrap gap-2">
             {script.mine ? <ShareDialog script={script} /> : <StartFromButton scriptId={script.id} onError={setError} />}
-            <Button variant="outline" onClick={() => copy(script)}>
-              <CopyIcon data-icon="inline-start" />
-              Copy text
-            </Button>
-            <Button variant="outline" onClick={() => copyScenes(script)}>
-              <FilmStripIcon data-icon="inline-start" />
-              Copy scenes
-            </Button>
+            <CopyMenu script={script} />
             {script.mine ? (
               <>
                 <Button
@@ -277,35 +258,6 @@ function Asked({ script }: { script: ScriptView }) {
       {script.status === "ready" ? null : <p className="text-xs text-muted-foreground">Length: {durationLabel(script.durationSeconds)}</p>}
     </section>
   )
-}
-
-async function copy(script: ScriptView) {
-  try {
-    await navigator.clipboard.writeText(`${script.title}\n\n${plainText(script.body)}`)
-    toast.add({ type: "success", title: "Copied", description: "The script is on your clipboard as plain text, without its source marks." })
-  } catch {
-    toast.add({ type: "error", title: "Could not copy", description: "The browser did not allow it. Select the text and copy it by hand." })
-  }
-}
-
-/** The scenes as a table, for a spreadsheet or a video tool that takes one. */
-async function copyScenes(script: ScriptView) {
-  try {
-    const list = scenes(script.body)
-    await navigator.clipboard.writeText(scenesAsText(script.title, scenes(script.body, measuredDurations(script.audio, list.length))))
-    toast.add({
-      type: "success",
-      title: "Copied",
-      description:
-        "The scenes are on your clipboard as a table: scene, start, end, visual, audio, text, words. Paste it into a spreadsheet or a video tool.",
-    })
-  } catch {
-    toast.add({
-      type: "error",
-      title: "Could not copy",
-      description: "The browser did not allow it. Open the storyboard and copy them by hand.",
-    })
-  }
 }
 
 /* The script as its owner edits it: the title and the Markdown itself,
