@@ -126,6 +126,11 @@ export default function PrivacyPage() {
         you. It does not read your other videos, your viewing history, your subscriptions, your comments or your channel’s statistics.
       </p>
       <p>
+        <strong>Only you publish to YouTube.</strong> The studio uploads a video only after you have composed the post, chosen its title,
+        description and privacy level, and pressed Publish now or Schedule. No AI feature, MCP server, API or outside agent can read your
+        YouTube information or upload, post or reply on YouTube through the studio.
+      </p>
+      <p>
         The studio does not keep this information for more than 30 calendar days without refreshing it. Once a day it asks Google whether
         its access to each connected channel still stands, and reads the channel information and the uploaded videos again. What has changed
         is updated; what YouTube no longer has, such as a video you deleted there, is deleted from the studio. If the studio has not been

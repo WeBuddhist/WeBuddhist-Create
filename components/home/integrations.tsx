@@ -119,6 +119,12 @@ export function Integrations() {
           </li>
         ))}
       </ul>
+      {/* Google's reviewers asked whether these reach YouTube: said here,
+         where the two are offered, and in the privacy policy's YouTube
+         section. */}
+      <p className="mx-auto max-w-2xl px-5 pb-20 text-center text-base leading-relaxed text-pretty text-muted-foreground sm:px-8 sm:pb-28">
+        Both reach only the WeBuddhist library. Neither connects to YouTube or to any other account you link in the studio.
+      </p>
     </section>
   )
 }

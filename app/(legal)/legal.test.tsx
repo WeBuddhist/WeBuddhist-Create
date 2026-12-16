@@ -26,6 +26,11 @@ describe("the privacy policy", () => {
     expect(privacy).toContain("YouTube API Services")
   })
 
+  it("says that only the user publishes to YouTube, and nothing automated does", () => {
+    expect(privacy).toContain("Only you publish to YouTube")
+    expect(privacy).toContain("No AI feature, MCP server, API or outside agent")
+  })
+
   it("links to Google's privacy policy", () => {
     expect(privacy).toContain('href="https://www.google.com/policies/privacy"')
   })
