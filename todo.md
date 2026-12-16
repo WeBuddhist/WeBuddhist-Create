@@ -113,8 +113,8 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       or Tibetan; edit and save; share with tags, open the directory
       from a second account (the plan shows), and
       use the script as a starting point there; stop sharing; delete.
-- [ ] **Try the look**, on a finished script: the page is five columns
-      (Story, Script, Characters, Storyboard, Voice); Propose the look; are the style and
+- [ ] **Try the look**, on a finished script: the page is four tabs
+      (Story, Script, Characters, Storyboard); Propose the look; are the style and
       palette words a painter would use, and is every character of the
       script in the cast with placed features; edit a member and the
       shape; Approve the look; Draw the sheet for one character and
@@ -129,22 +129,23 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       by one (the column says Drawing, then Drawn); edit a scene's Visual
       line and see its frame marked as drawn for an earlier direction,
       then Redraw; remove a paragraph and see the frames after it marked
-      too; Copy the storyboard and paste it into a spreadsheet, and open
+      too; Copy, then Storyboard, and paste it into a spreadsheet, and open
       a picture link; Remove a frame; delete the story and check the
       bucket is rid of its frames. Watch the Google console for the cost
       of a full storyboard.
-- [ ] **Try the voice-over**, on a finished script: choose a voice;
+- [ ] **Try the voice-over**, on a finished script, in the Storyboard
+      tab: open Voice and choose one;
       Record the scene for one scene and play it: does it read as a
       storyteller, in the script's language, without the directions or
       the marks; is the length shown the clip's; Record all scenes and
-      watch the column go from Recording to Recorded; do the times in
-      Scenes and on the storyboard's cards change to the recordings'
-      (the Scenes footer says "as recorded"); edit a scene's words and
+      watch the cards go from Being recorded to Recorded; do the times
+      on the storyboard's cards change to the recordings' (the line
+      under the cards says "as recorded"); edit a scene's words and
       see its clip marked as recorded for earlier words, and the times
       go back to the word count, then Record the new words; Save the
       sound and play the file; change the voice and Record again, and
-      see both clips kept with their voices; Copy the storyboard and
-      open a clip link; a Tibetan script gets times once recorded;
+      see both clips kept with their voices; Copy, then Storyboard,
+      and open a clip link; a Tibetan script gets times once recorded;
       Remove a clip; delete the story and check the bucket is rid of its
       clips. Watch the Google console for the cost of a full voice-over.
 - [ ] **Close the tab mid-run** and open My scripts a minute later: the

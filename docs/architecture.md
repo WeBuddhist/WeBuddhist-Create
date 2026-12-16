@@ -246,8 +246,8 @@ with `?resume=<id>` and the plan card open).
 The four tools are links in the studio's header
 (`components/studio/studio-nav.tsx`, from the list in
 `components/studio/tools.ts`). This tool's own pages (Write, My scripts
-and Directory) are `places` on the tool in that list, and its name in the
-header opens a menu of them. Publish's (Post, Gallery and Accounts) are a
+and Directory) are `places` on the tool in that list, each with an icon and
+a line on what is there, and its name in the header opens a menu of them. Publish's (Post, Gallery and Accounts) are a
 row of tabs under the header, which its layout draws with
 `components/studio/tool-nav.tsx`. The header's height is the CSS variable
 `--studio-header` (`components/studio/studio-shell.tsx`), and the Write
@@ -323,8 +323,8 @@ into scenes, each with its three notes, its words and when it begins and
 ends at 140 words a minute; that is what the storyboard's cards
 (`components/script/storyboard-column.tsx`, with the scene's parts from
 `components/script/scenes.tsx`) show, in the three sections the
-creators who make videos asked for (visual direction, voice-over and
-audio, on-screen text), and what a video tool will read. The Script tab
+creators who make videos asked for (visual direction, on-screen text,
+voice-over and audio), and what a video tool will read. The Script tab
 shows the words alone. The Script view,
 the word count and every copy of the words leave the notes out
 (`withoutCues`). Why this shape, from what the script-to-video
@@ -337,11 +337,11 @@ call fails the script is kept, without tags.
 ### The look and the cast
 
 A finished script's page is a **board** (`components/script/board.tsx`):
-five tabs, left to right as the story was made. **Story** holds the plan;
+four tabs, left to right as the story was made. **Story** holds the plan;
 **Script** holds the words, as a script or as scenes, with the sources
 beside them in a panel that scrolls on its own (below them on a narrow
 screen; `components/script/script-with-sources.tsx`); **Characters** holds the look and the cast;
-**Storyboard** holds a frame per scene; **Voice** holds a clip per scene.
+**Storyboard** holds a card per scene, with its frame and its clip.
 Each tab is the stage's name alone. One stage
 is shown at a time, the Script first; the others stay in the page while
 hidden, so a sheet being drawn or a scene being recorded goes on when
@@ -433,19 +433,25 @@ failed after five minutes, as a sheet does. The page polls while any
 frame is drawing.
 
 The script's view carries every frame (`frames` in `ScriptView`,
-`FrameView` in `lib/frames.ts`), each with `stale`: true when the scene's
-visual direction no longer equals the frame's cue, or the scene is no
-longer there (scenes are matched by index, so a paragraph added or
+`FrameView` in `lib/frames.ts`), each with `stale`: true when the
+scene's visual direction no longer equals the frame's cue, or the scene
+is no longer there (scenes are matched by index, so a paragraph added or
 removed shifts the ones after it). The Storyboard column
-(`components/script/storyboard-column.tsx`) is a card per scene: the
-frame, when the scene begins and ends, its three sections, and for the
-owner Draw, Redraw or Draw again, Remove, the prompt and the earlier
-frames; "Draw all scenes" and then "Draw the missing" send the route one
+(`components/script/storyboard-column.tsx`) is a card per scene, with
+when the scene begins and ends and two sides, beside each other where
+the card is wide enough: what is seen (`scene-frame.tsx`) and what is
+heard (`scene-clip.tsx`, under The voice-over below). The seen side is
+the frame, the visual direction, the on-screen text, and for the owner
+Draw, Redraw or Draw again, Remove, the prompt and the earlier frames;
+"Draw all scenes" and then "Draw the missing" send the route one
 request; frames of scenes the script no longer has are listed apart.
-"Copy the storyboard" puts the scenes table on the clipboard with a
-column of signed links to the pictures (`scenesAsText` with pictures),
-good for an hour. The format of the frames is the look's, fixed when the
-look is approved, because the sheets are drawn in it too.
+The script is copied from one Copy menu at the top of its page
+(`components/script/copy-menu.tsx`): Text, Scenes or Storyboard.
+Storyboard is the scenes table with a column of signed links to the
+pictures, where there are any (`scenesAsText` with pictures), good for
+an hour; it cannot be chosen until a scene has a picture or a clip. The format of the
+frames is the look's, fixed when the look is approved, because the
+sheets are drawn in it too.
 
 A story's frames go with the story, and the media clean-up spares any
 asset a frame names.
@@ -467,7 +473,10 @@ The voice is a column of `scripts` (`voice`, one of `VOICES` in
 `lib/script/rules.ts`: Gemini's prebuilt voices by name, Kore by default),
 written by `chooseVoice` in `lib/scripts.ts` and read into every clip
 opened from then on; clips already recorded keep the voice they were read
-in, which is on their row. `POST /api/scripts/[id]/voice` takes
+in, which is on their row. The page shows a choice at once and keeps
+showing it until its refreshed copy of the script arrives (`useVoice` in
+`storyboard-column.tsx`, with `useOptimistic`), and a recording asked for
+meanwhile waits for the choice to be saved. `POST /api/scripts/[id]/voice` takes
 `{ scenes: [index, ...] }`, or nothing for every scene. `startClips`
 refuses a scene longer than 5,000 characters of plain words, skips a scene
 already being recorded, and counts the scenes asked for, with the clips
@@ -476,8 +485,9 @@ being recorded now, against the creator's 60 clips a day
 `media_assets` rows of kind `audio`). The route answers 202 and reads
 after the answer with `after()`, one scene at a time: the voice agent
 (`lib/script/agents/voice.ts`, `speakScene`) asks the speech model for a
-WAV of the words in the script's language, told to read as a storyteller
-to children; the clip's length is read from the WAV's header
+WAV of the words in the script's language, with no instruction on
+how to read, since a description of the reader pulls the model away from
+the chosen voice; the clip's length is read from the WAV's header
 (`audioDurationMs` in `lib/media-sniff.ts`); `finishClip` keeps the sound
 as a `generated` asset of kind `audio`, the first such kind: uploads still
 refuse sound, and a sound is never on a post (`postable` in
@@ -486,25 +496,29 @@ worker). A reading that fails is recorded on its clip, and one that never
 reports back reads as failed after five minutes, as a frame does. The
 page polls while any clip is recording.
 
-The script's view carries every clip (`audio` in `ScriptView`, `ClipView`
-in `lib/voice.ts`), each with `stale`: true when the scene's words are no
-longer the ones it read, or the scene is gone. **The times become real:**
-`scenes(body, measuredMs)` in `lib/script/rules.ts` takes how long each
-scene's newest clip of its present words plays (`measuredDurations`), and
-when every scene has one the start and end of each scene are the
-recordings' instead of the word count's, with `measured` set on each
-scene. The board computes the durations once and hands them to the
-storyboard's cards and the Voice column, so the same times are
-everywhere; "Copy scenes" and "Copy the storyboard" use them too, and the
-storyboard's table gains a column of signed links to the clips. The Voice
-column (`components/script/voice-column.tsx`) is the voice to read in, each
-with a sample to hear first (a committed file, `public/voices/<key>.mp3`,
-recorded once by `scripts/record-voice-samples.mjs`, so listening costs
-nothing; a new voice needs one),
-"Record all scenes" and then "Record the missing", and a card per scene:
-a player, the clip's length and voice, a link to save the sound, and for
+The script's view carries every clip (`audio` in `ScriptView`,
+`ClipView` in `lib/voice.ts`), each with `stale`: true when the scene's
+words are no longer the ones it read, or the scene is gone. **The times
+become real:** `scenes(body, measuredMs)` in `lib/script/rules.ts` takes
+how long each scene's newest clip of its present words plays
+(`measuredDurations`), and when every scene has one the start and end of
+each scene are the recordings' instead of the word count's, with
+`measured` set on each scene. The board computes the durations once and
+hands them to the storyboard's cards, so the same times are everywhere;
+the Copy menu's Scenes and Storyboard use them too, and the
+storyboard's table gains a column of signed links to the clips. The
+clips are on the storyboard's cards, not in a tab of their own. Above
+the cards are "Record all scenes" and then "Record the missing", and a
+button that names the voice and opens the choice of one
+(`components/script/voice-choice.tsx`), each voice with a sample to hear
+first (a committed file, `public/voices/<key>.mp3`, recorded once by
+`scripts/record-voice-samples.mjs`, so listening costs nothing; a new
+voice needs one). The heard side of a card
+(`components/script/scene-clip.tsx`) is a player, the clip's length and
+voice, a link to save the sound, the words and the audio note, and for
 the owner Record, Record again or Record the new words, Remove, and the
-earlier clips; clips of scenes the script no longer has are listed apart.
+earlier clips; clips of scenes the script no longer has are listed
+apart.
 
 A story's clips go with the story, and the media clean-up spares any
 asset a clip names.
