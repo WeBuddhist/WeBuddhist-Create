@@ -1,11 +1,11 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { queryOptions, useQuery } from "@tanstack/react-query"
 
 import type { ScriptResponse } from "@/app/api/scripts/[scriptId]/route"
 import type { ScriptView } from "@/lib/scripts"
 
-const POLL_MS = 3_000
+export const POLL_MS = 3_000
 
 async function fetchScript(id: string, signal: AbortSignal): Promise<ScriptResponse> {
   const response = await fetch(`/api/scripts/${id}`, { signal, cache: "no-store" })
@@ -13,25 +13,24 @@ async function fetchScript(id: string, signal: AbortSignal): Promise<ScriptRespo
   return response.json()
 }
 
-/** Whether something is going on that the page should keep asking after: the run, a sheet or a frame being drawn, or a clip being recorded. */
-const busy = (script: ScriptView) =>
-  script.status === "generating" ||
-  script.look.characters.some((member) => member.sheetStatus === "drawing") ||
-  script.frames.some((frame) => frame.status === "drawing") ||
-  script.audio.some((clip) => clip.status === "recording")
+/** What is going on that the page should keep asking after: the run, each sheet or frame being drawn, each clip being recorded. */
+export const pending = (script: ScriptView): string[] => [
+  ...(script.status === "generating" ? ["run"] : []),
+  ...script.look.characters.filter((member) => member.sheetStatus === "drawing").map((member) => `sheet:${member.id}`),
+  ...script.frames.filter((frame) => frame.status === "drawing").map((frame) => `frame:${frame.id}`),
+  ...script.audio.filter((clip) => clip.status === "recording").map((clip) => `clip:${clip.id}`),
+]
 
-/* A script as the server rendered it, kept current while it is being
-   written or drawn: a run goes on without any page (app/api/scripts/
-   generate, and each sheet's drawing), so a page opened on a script that
-   is not finished asks after it every few seconds until it is, then stops.
+const busy = (script: ScriptView) => pending(script).length > 0
 
-   The answer replaces the page's own copy only where it is news: it shows
-   the run has ended, or it is newer. Otherwise the page wins, so an edit
-   just saved (which re-renders the page) is not undone by an older answer
-   the tab still holds. */
-export function useScript(initial: ScriptView): ScriptView {
-  const query = useQuery({
-    queryKey: ["script", initial.id],
+/* The asking after a script, as the page was given it. Keyed on what is
+   in progress, so that when the page is given a newer copy with more going
+   on (the frames just asked for, say, while an earlier drawing's answer is
+   still held) it is a new question, asked at once, and not the old one,
+   already answered, left as it was. */
+export const scriptQuery = (initial: ScriptView) =>
+  queryOptions({
+    queryKey: ["script", initial.id, pending(initial)],
     queryFn: ({ signal }) => fetchScript(initial.id, signal),
     enabled: busy(initial),
     refetchInterval: (current) => {
@@ -39,7 +38,13 @@ export function useScript(initial: ScriptView): ScriptView {
       return !script || busy(script) ? POLL_MS : false
     },
   })
-  const live = query.data?.script
+
+/* Which copy the page shows: the answer replaces the page's own copy only
+   where it is news: it shows the run has ended, or something the page's
+   copy had in progress is done, or it is newer. Otherwise the page wins,
+   so an edit just saved (which re-renders the page) is not undone by an
+   older answer the tab still holds. */
+export function newer(initial: ScriptView, live: ScriptView | undefined): ScriptView {
   if (!live) return initial
   const ended = initial.status === "generating" && live.status !== "generating"
   // A sheet or a frame is drawn, or a clip recorded, or failed, without the script's own row changing.
@@ -57,6 +62,17 @@ export function useScript(initial: ScriptView): ScriptView {
       return clip.status === "recording" && now && now.status !== "recording"
     })
   return ended || drawn || live.updatedAt > initial.updatedAt ? live : initial
+}
+
+/* A script as the server rendered it, kept current while it is being
+   written or drawn: a run goes on without any page (app/api/scripts/
+   generate, and each sheet's and frame's drawing), so a page opened on a
+   script that is not finished asks after it every few seconds until it
+   is, then stops; and asks again when the page is given a copy with
+   something new in progress. */
+export function useScript(initial: ScriptView): ScriptView {
+  const query = useQuery(scriptQuery(initial))
+  return newer(initial, query.data?.script)
 }
 
 /* A script the Write page has just asked for, read once its run has ended

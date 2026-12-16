@@ -277,8 +277,13 @@ which every stage touches when it begins.
 The run belongs to the server, not to the page: the route hands it to
 `after()`, so closing the tab does not stop it. A page opened on a script
 that is still `generating` asks `/api/scripts/<id>` every three seconds
-(`components/script/use-script.ts`). A run cut off by a deploy never
-reports back; a row still `generating` after ten minutes reads as failed.
+(`components/script/use-script.ts`), as does one with a sheet or a frame
+being drawn or a clip being recorded. The asking is keyed on what is in
+progress, so when the page is rendered again with more begun (the frames
+just asked for, say, after an earlier drawing on the same page) it asks
+at once rather than keeping the earlier, finished answer. A run cut off
+by a deploy never reports back; a row still `generating` after ten
+minutes reads as failed.
 
 ### The agents
 
