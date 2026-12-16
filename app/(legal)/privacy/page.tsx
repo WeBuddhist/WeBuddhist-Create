@@ -15,7 +15,12 @@ export const metadata: Metadata = {
    lib/media.ts and lib/posts.ts (deleting, disconnecting), lib/session.ts (the cookie),
    lib/publish/networks/youtube/adapter.ts (what is asked of YouTube),
    lib/publish/recheck.ts (the daily check of each channel, and the times
-   promised here: a day, 30 days).
+   promised here: a day, 30 days), lib/script/agents/ (what is sent to the
+   AI providers and to the library: the request, the passages and the
+   script's own words, never who asked), lib/script/model.ts (which
+   providers there are: OpenRouter for the writer and the pictures, Google
+   for the voice), lib/scripts.ts
+   (what of a shared script others see).
 
    The YouTube section is read by Google's reviewers. These things in it
    are required by the YouTube API Services policies and are tested for in
@@ -31,8 +36,8 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       lead={
         <>
-          {site.name} is a studio for writing posts and publishing them to your own social accounts. This page says what it keeps about you,
-          why, and how to have it removed.
+          {site.name} is a studio for writing scripts and posts, and for publishing posts to your own social accounts. This page says what
+          it keeps about you, why, and how to have it removed.
         </>
       }
     >
@@ -71,6 +76,10 @@ export default function PrivacyPage() {
       <h3>What you make</h3>
       <ul>
         <li>
+          Your scripts: what you asked for, the length you chose, the script that was written and any changes you make to it, the passages
+          from the WeBuddhist library it cites, its tags, and whether you have shared it.
+        </li>
+        <li>
           Your posts: the text, the settings for each network (for example a YouTube title and privacy level) and the time you scheduled
           them for.
         </li>
@@ -90,6 +99,7 @@ export default function PrivacyPage() {
       <h2 id="how-we-use-it">How we use it</h2>
       <ul>
         <li>To sign you in and keep your work with your account.</li>
+        <li>To write the scripts you ask for, and to show a script you shared to other creators.</li>
         <li>To publish your posts to the accounts you chose, at the time you chose.</li>
         <li>To show you what was published and what failed.</li>
         <li>To keep the studio secure and to find and fix faults.</li>
@@ -116,6 +126,11 @@ export default function PrivacyPage() {
       <p>
         From YouTube the studio keeps that channel information, the encrypted access keys, and the id and link of each video it uploaded for
         you. It does not read your other videos, your viewing history, your subscriptions, your comments or your channel’s statistics.
+      </p>
+      <p>
+        <strong>Only you publish to YouTube.</strong> The studio uploads a video only after you have composed the post, chosen its title,
+        description and privacy level, and pressed Publish now or Schedule. No AI feature, MCP server, API or outside agent can read your
+        YouTube information or upload, post or reply on YouTube through the studio.
       </p>
       <p>
         The studio does not keep this information for more than 30 calendar days without refreshing it. Once a day it asks Google whether
@@ -153,6 +168,29 @@ export default function PrivacyPage() {
         anything stored by YouTube: your channel and your videos stay as they are.
       </p>
 
+      <h2 id="scripts">Scripts and AI</h2>
+      <p>
+        A script is written by an AI model run by other companies: the studio sends the request through OpenRouter, which passes it to
+        Google’s Gemini models. When you ask for a script, the studio sends what you typed and the length you chose, and, when the script
+        draws on the WeBuddhist library, the passages found there. It does not send your name, your email address or anything else about
+        your account. Those companies handle what they receive under their own terms and privacy policies, so do not put anything in a
+        request that you would not want to leave the studio.
+      </p>
+      <p>
+        The pictures of a story’s characters and scenes are drawn the same way, through OpenRouter on Google’s models, from the script’s
+        descriptions of them. The voice-over is read by Google’s speech model, which receives the words of each scene. Nothing about you
+        goes with either.
+      </p>
+      <p>
+        To find passages, the search words the AI model chooses for your topic are sent to the WeBuddhist library. Nothing about you goes
+        with them.
+      </p>
+      <p>
+        A script is private until you share it. When you share one, every signed-in creator can read it in the directory, with the passages
+        it cites, its tags and your name, and can make a copy of their own to work on. What you asked for is not shown to them. You can stop
+        sharing at any time, which takes the script out of the directory; copies other creators already made stay with them.
+      </p>
+
       <h2 id="other-networks">Other networks</h2>
       <p>
         When you publish, the studio sends your post and its files to the networks you chose. From then on each network handles them under
@@ -165,6 +203,11 @@ export default function PrivacyPage() {
         <li>Google (Firebase Authentication), and Apple if you choose it, for signing in;</li>
         <li>Render, which hosts the studio and its database;</li>
         <li>Amazon Web Services, which stores the files you upload;</li>
+        <li>
+          OpenRouter and Google, whose AI models write your scripts, draw their pictures and read their voice-over; they receive what you
+          asked for, the library passages found for it and the script’s own words, as described under <a href="#scripts">Scripts and AI</a>;
+        </li>
+        <li>other signed-in creators, for a script you chose to share;</li>
         <li>the social networks you connect, when you publish to them.</li>
       </ul>
       <p>
@@ -186,8 +229,8 @@ export default function PrivacyPage() {
       <h2 id="how-long">How long we keep it</h2>
       <ul>
         <li>
-          Your account, your posts and files, and the accounts you connected on networks other than YouTube stay until you delete them or
-          ask us to.
+          Your account, your scripts, your posts and files, and the accounts you connected on networks other than YouTube stay until you
+          delete them or ask us to.
         </li>
         <li>
           What the studio holds from YouTube (the channel information, and the ids and links of the videos it uploaded) is refreshed from
@@ -203,6 +246,10 @@ export default function PrivacyPage() {
           possible, and within {legal.deletionDays} calendar days of your request.
         </li>
         <li>Deleting a post removes it, its history and the files only it used, at once.</li>
+        <li>
+          Deleting a script removes it at once, from the directory too if it was shared. A copy another creator made of a script you shared
+          is theirs, and stays.
+        </li>
         <li>A file you uploaded and then left off every post is removed automatically after a day.</li>
         <li>
           Disconnecting a social account deletes its access keys at once. For a YouTube channel it also deletes, at once, everything YouTube
@@ -223,10 +270,11 @@ export default function PrivacyPage() {
 
       <h2 id="your-choices">Your choices</h2>
       <p>
-        You can delete posts and files and disconnect accounts yourself in the studio. You can also ask us for a copy of what we hold about
-        you, to correct it, or to delete all of it: write to <ContactEmail />. A request to delete is carried out as soon as possible, and
-        within {legal.deletionDays} calendar days. Depending on where you live, the law may give you further rights over your information;
-        we will honour them. The steps are on the <Link href="/data-deletion">data deletion</Link> page.
+        You can delete scripts, posts and files, stop sharing a script, and disconnect accounts yourself in the studio. You can also ask us
+        for a copy of what we hold about you, to correct it, or to delete all of it: write to <ContactEmail />. A request to delete is
+        carried out as soon as possible, and within {legal.deletionDays} calendar days. Depending on where you live, the law may give you
+        further rights over your information; we will honour them. The steps are on the <Link href="/data-deletion">data deletion</Link>{" "}
+        page.
       </p>
 
       <h2 id="children">Children</h2>

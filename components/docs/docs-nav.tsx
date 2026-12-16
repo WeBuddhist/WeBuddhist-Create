@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
    folder further in is its own page with the others under it.
 
    Which page is current comes from the URL, read behind its own boundary
-   as the studio's menus do (components/publish/publish-nav.tsx); the
+   as the studio's menus do (components/studio/tool-nav.tsx); the
    fallback is the menu unmarked. */
 type Props = {
   nodes: DocsNavNode[]

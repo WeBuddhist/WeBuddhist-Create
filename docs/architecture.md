@@ -1,7 +1,8 @@
 # Architecture
 
-How the Publish tool works. Read this before changing anything under
-`lib/publish/`, `lib/posts.ts` or `lib/media.ts`.
+How the studio's tools work. Most of this page is the Publish tool: read
+it before changing anything under `lib/publish/`, `lib/posts.ts` or
+`lib/media.ts`. The Script tool has [its own section](#the-script-tool).
 
 ## The pieces
 
@@ -181,6 +182,386 @@ Files never pass through the web server (`lib/media.ts`):
 
 Width, height and duration for video come from the browser and are used
 for advice only.
+
+## The Script tool
+
+A creator says what story they want to tell and how long it should run.
+An AI agent plans the story, the creator reads and edits the plan, a
+second agent writes the script from it, and a third reads the script with
+fresh eyes and says what a listener would make of it. Any of them may
+search the WeBuddhist library so that what the story says of a text is
+real. After the script, a fourth agent proposes how the story is to be
+drawn and who is in it, and a picture model draws a design sheet for
+each character once the creator has approved the look; then a fifth
+writes the prompt of each scene and the picture model draws a frame per
+scene, with the sheets beside it, into a storyboard; and a speech model
+reads each scene aloud, in a voice the creator chooses, into a voice-over
+whose clips time the scenes. Read this before changing anything under
+`lib/script/`, `lib/library/`, `lib/scripts.ts`, `lib/cast.ts`,
+`lib/frames.ts` or `lib/voice.ts`. Why it is built this way, with what
+was measured on the library's API, is in
+[script-research.md](script-research.md).
+
+```
+browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
+   ▲   lines of JSON: started, searching, found,     │
+   │   brief | text, reviewing, review, done/failed  ▼
+   │                                   lib/script/agents/
+   │                                     story.ts    plans: idea + length ──▶ brief          ┐ search_library
+   │                                     script.ts   writes: brief + passages ──▶ script     ┘ (library-tool.ts)
+   │                                     review.ts   reads the script alone, on request ──▶ review   no tools
+   │                                     cast.ts     brief + script ──▶ style, palette, cast    no tools
+   │                                     draw.ts     look + one member ──▶ a design sheet       Google picture model
+   │                                                 look + a scene's prompt + sheets ──▶ a frame
+   │                                     frames.ts   scene + look + cast in it ──▶ the frame's prompt  no tools
+   │                                     voice.ts    a scene's words + language + voice ──▶ a clip     Google speech model
+   │                                          │
+   │                                   lib/library/search.ts ──▶ lib/library/client.ts ──▶ library API (GET only)
+   │                                          │
+   ├── the script's page ◀── lib/scripts.ts ──▶ Postgres `scripts`  (brief, body, review, revised_from_id, style, palette, format, look_approved_at, voice)
+   │        │                lib/cast.ts    ──▶ Postgres `script_characters` ──▶ `media_assets` (source 'generated') ──▶ the bucket
+   │        │                lib/frames.ts  ──▶ Postgres `script_frames`     ──▶ `media_assets` (source 'generated') ──▶ the bucket
+   │        │                lib/voice.ts   ──▶ Postgres `script_audio`      ──▶ `media_assets` (source 'generated', kind 'audio') ──▶ the bucket
+   │        ├── POST /api/scripts/[id]/cast                         proposes the look
+   │        ├── POST /api/scripts/[id]/characters/[id]/draw         draws one sheet, after the answer
+   │        ├── POST /api/scripts/[id]/frames { scenes? }           draws a frame per scene, one at a time, after the answer
+   │        └── POST /api/scripts/[id]/voice { scenes? }            records a clip per scene, one at a time, after the answer
+```
+
+The Write page (`/studio/script`) is a chat: `components/script/script-chat.tsx`
+draws the thread from shadcn's chat components, and
+`components/script/use-generate.ts` holds it as a list of turns, one per
+stage asked for. A request plans a story and answers with a **plan card**
+(`components/script/brief-card.tsx`): the sentence the story means, its
+character, its setting, the six beats and the teaching, each a box the
+creator can edit. "Write the script" sends the plan back as edited and the
+script streams under the card; "Try another story" plans the same request
+again as a new script. Nothing reviews the script unasked: `/review` in
+the box asks for fresh eyes on the thread's latest finished script, and
+the reviewer's notes arrive as a **review card**
+(`components/script/review-card.tsx`) under that turn alone, with a box
+for the creator's own notes and "Revise the script", which writes a new
+script from the same plan with the review and the notes in front of the
+writer. The thread lives in the page only. What
+lasts is the `scripts` rows, so a finished turn reads its script from
+`/api/scripts/<id>`, and a story planned but not written can be taken up
+again from its page ("Go on with this story", which opens the Write page
+with `?resume=<id>` and the plan card open).
+
+The four tools are links in the studio's header
+(`components/studio/studio-nav.tsx`, from the list in
+`components/studio/tools.ts`). This tool's own pages (Write, My scripts
+and Directory) are `places` on the tool in that list, and its name in the
+header opens a menu of them. Publish's (Post, Gallery and Accounts) are a
+row of tabs under the header, which its layout draws with
+`components/studio/tool-nav.tsx`. The header's height is the CSS variable
+`--studio-header` (`components/studio/studio-shell.tsx`), and the Write
+page reads it to fill what is left of the screen.
+
+### A run, in stages
+
+One `scripts` row is one story, and goes `generating` (planning) →
+`briefed` → `generating` (writing) → `ready` or `failed`. The route takes
+a `stage` (`generateInput` in `lib/script/rules.ts`):
+
+1. **`brief`**: the route checks who is asking and that a model is set up, then `startScript` opens a row as `generating`. It refuses a second run while one is going, and more than 30 runs in 24 hours for one creator. `writeBrief` plans the story; `finishBrief` saves the brief and the passages it read, and the row is `briefed`, waiting.
+2. **`script`**: the creator sends the row's id and the brief as they edited it. `startFromBrief` saves the edited brief and turns the row `generating` again (a `failed` row that still has its brief is taken too, so a writing that failed can be tried again). It is the same run as the planning, not another of the day's 30. `writeScript` writes and `finishScript` saves the script, unreviewed, and turns the row `ready`.
+3. **`review`**: only when the creator sends `/review`. `startReview` reads the creator's own `ready` script as its words are now, `reviewScript` reads it with fresh eyes, and `finishReview` keeps the review on the row in place of any earlier one. The row stays `ready` throughout and the review is not one of the day's runs. A review that fails is said on the stream and changes nothing on the row.
+4. **`revise`**: `reviseScript` opens a new row, a new run, with the same request, length and brief, and `revised_from_id` pointing at the finished script. The writer is given the earlier script, its review if it has one, and the creator's notes. Then as the `script` stage.
+
+A row turns `failed` with a reason the creator can read. Every ending is a
+compare-and-set on `generating`, so a run that ends twice, or after its
+script was deleted, changes nothing. A run is timed from `updated_at`,
+which every stage touches when it begins.
+
+The run belongs to the server, not to the page: the route hands it to
+`after()`, so closing the tab does not stop it. A page opened on a script
+that is still `generating` asks `/api/scripts/<id>` every three seconds
+(`components/script/use-script.ts`), as does one with a sheet or a frame
+being drawn or a clip being recorded. The asking is keyed on what is in
+progress, so when the page is rendered again with more begun (the frames
+just asked for, say, after an earlier drawing on the same page) it asks
+at once rather than keeping the earlier, finished answer. A run cut off
+by a deploy never reports back; a row still `generating` after ten
+minutes reads as failed.
+
+### The agents
+
+Each agent is one file under `lib/script/agents/`, exporting one function
+that takes typed input and returns typed output, and is given only the
+artefacts of the stage before it, never the conversation. What they share
+is in `run.ts` (the events they report, their limits, `explain()` for a
+failure's words) and `library-tool.ts` (the search tool and the shelf the
+passages are kept on).
+
+- **The story agent** (`story.ts`, `writeBrief`) takes the idea and the length and answers with a brief, as a typed object (`briefSchema` in `lib/script/rules.ts`): what the story means in one sentence, the main character and what they want, the setting, the six beats the team's coach taught (hook, conflict, journey, turning point, transformation, lesson) and the teaching behind it. Its instructions carry the story standards: one meaning, a character with a want, every turn following from the last, emotion from events not from telling, a world a picture could hold.
+- **The script agent** (`script.ts`, `writeScript`) takes the brief, the passages the story agent read (under the same keys), and for a revision the earlier script, its review and the creator's notes. It writes the six beats into the scenes in order.
+- **The review agent** (`review.ts`, `reviewScript`) runs only when the creator asks, and is given the script and nothing else, and has no tools: a reader who knows what the story was meant to say cannot tell whether the words say it. It answers with the story as it understood it, notes that each name a scene, a problem and a fix (and say when it is not sure), and pass or fail. It changes nothing; what to do with the notes is the creator's call.
+
+The story and script agents have one tool, `search_library`, and decide
+for themselves whether to call it, with which words, and whether to call
+it again (five searches at most in a run). The tool takes one to six
+queries of a word or two each, because the library's search matches every
+word of a query exactly ([script-research.md](script-research.md)). For
+each call `lib/library/search.ts` runs the queries side by side, merges
+the hits, keeps English texts, at most three passages a text and twelve
+in all, fetches their full words, and answers with passages named `p1`,
+`p2`, … and the number of hits per query, so the model can see which
+words found nothing.
+
+The script cites a passage by writing its name after the words that draw
+on it: `[[p3]]`. The length asked for becomes a number of words at 140 a
+minute (`lib/script/rules.ts`), and the script follows the language of the
+request. The script gives the essence of a passage in its own voice, as a
+speaker would, never its words in quotation marks: a listener is hearing a
+story, and the full passage sits beside the script for the creator to
+check the sense against (decided 15 December 2026, after the first scripts
+read as recitation).
+
+Before each paragraph the model writes the scene's notes, each on a line
+of its own and in any order: `[Visual: a monk sweeping a courtyard at
+dawn, wide shot]` is what is on screen while the paragraph is spoken, in
+English, in one style for the whole script; `[Audio: a single bell, then
+wind]` is the music and sound under the words; `[Text: Patience]` is a
+line written over the picture, and most scenes have none. A paragraph is
+one scene of the video the script may become, and the notes stay in the
+body with the words. `scenes()` in `lib/script/rules.ts` turns the body
+into scenes, each with its three notes, its words and when it begins and
+ends at 140 words a minute; that is what the storyboard's cards
+(`components/script/storyboard-column.tsx`, with the scene's parts from
+`components/script/scenes.tsx`) show, in the three sections the
+creators who make videos asked for (visual direction, voice-over and
+audio, on-screen text), and what a video tool will read. The Script tab
+shows the words alone. The Script view,
+the word count and every copy of the words leave the notes out
+(`withoutCues`). Why this shape, from what the script-to-video
+tools do, is in [script-research.md](script-research.md).
+
+Only the model's last step is the script, and its first line, `# Title`,
+is its title. A second, short call labels it: tags and language. If that
+call fails the script is kept, without tags.
+
+### The look and the cast
+
+A finished script's page is a **board** (`components/script/board.tsx`):
+five tabs, left to right as the story was made. **Story** holds the plan;
+**Script** holds the words, as a script or as scenes, with the review and
+the sources under them; **Characters** holds the look and the cast;
+**Storyboard** holds a frame per scene; **Voice** holds a clip per scene.
+Each tab says where its stage stands (planned, passed review or needs
+work, not yet, open, approved, drawn, partly drawn, recorded). One stage
+is shown at a time, the Script first; the others stay in the page while
+hidden, so a sheet being drawn or a scene being recorded goes on when
+the creator looks elsewhere. The stages are fixed, and what varies is
+what is in them.
+
+The look is how every picture of the story is made: a **style** (the
+medium and its texture, the line, the light, in words a picture model
+follows), a **palette**, and the **format** (`16:9`, `9:16` or `1:1`, the
+video's shape). The cast is every character, and every prop and place
+that recurs, each with a description a picture could be drawn from and
+the **features** that must stay the same in every picture, each placed
+("a mala on the left wrist"). Both are proposed at once by the cast agent
+(`lib/script/agents/cast.ts`, `castStory`): it reads the brief and the
+script, has no tools, and answers a typed object (`castSchema` in
+`lib/script/rules.ts`), writing in English whatever the script's language
+because picture models read English best. `POST /api/scripts/[id]/cast`
+runs it and replaces what the look held (`proposeCast` in `lib/cast.ts`).
+
+The creator edits the look and every member (server actions in
+`app/studio/script/actions.ts`), adds and removes members (twelve at
+most), then **approves the look**: `approveLook` in `lib/scripts.ts`
+stamps `look_approved_at`, which fixes the style and is what lets sheets
+be drawn, because a face fixed in words costs a sentence and the same
+face fixed after the pictures costs every picture again. Until a sheet
+is drawn the look can be reopened; once one is, it stays, and a new look
+is a new story.
+
+A **design sheet** is one picture of one member: a character three times
+(front, side, smiling), a place or an object from three sides, on a plain
+ground, drawn by the picture model (`IMAGE_MODEL`,
+`imageModel()` in `lib/script/model.ts`) from the prompt `sheetPrompt`
+builds in `lib/script/agents/draw.ts`: style and palette first, then the
+member's words as the creator left them, following the rules pictures are
+drawn by (what is there, not what is not; counts and placements; texture,
+not genre; one meaning a sentence). Every later picture of the story will
+be drawn with the sheets beside it, so the character stays the same.
+`POST /api/scripts/[id]/characters/[id]/draw` marks the member `drawing`
+(`startSheet`: the look must be approved, the member not already drawing,
+the creator under 60 pictures in 24 hours), answers, and draws after the
+answer with `after()`. `finishSheet` writes the bytes to the bucket and a
+`media_assets` row with `source = 'generated'` (`createGenerated` in
+`lib/media.ts`), and the member turns `drawn`; the sheet it had before
+joins `earlier_sheet_ids`, so nothing drawn is lost. `failSheet` records
+why there is no sheet. Each move is a compare-and-set on `drawing`, as a
+script's are, and a drawing that never reports back reads as failed after
+five minutes. The page polls `/api/scripts/<id>` while any member is
+drawing, as it does while the script is written: the script's view
+carries the look and the cast, with a signed link to each sheet
+(`LookView` in `lib/scripts.ts`).
+
+A member's sheets go with it when it is removed, and a story's with the
+story; the media clean-up spares any asset a member still names.
+Deleting a user takes all their `media_assets` rows from the bucket,
+sheets included.
+
+### The storyboard
+
+A **frame** is one picture of one scene, drawn in the look with the
+sheets of the cast in the scene shown to the picture model beside the
+prompt, so a character looks in the frame as it does on its sheet. Every
+write of the `script_frames` table is in `lib/frames.ts`: a row per
+drawing, with the scene's index, the visual direction it was drawn for
+(`cue`, a snapshot), the prompt that was sent, the asset, and a status
+`drawing` → `drawn` or `failed`, moved by compare-and-set as a sheet's is.
+Frames are never overwritten: drawing a scene again adds a row, the page
+shows the newest drawn and lists the earlier ones, and a frame is gone
+only when the creator removes it or the story goes.
+
+`POST /api/scripts/[id]/frames` takes `{ scenes: [index, ...] }`, or
+nothing for every scene. `startFrames` refuses before the look is
+approved, skips a scene already being drawn, and counts the scenes asked
+for, with the frames being drawn now, against the creator's 60 pictures a
+day before opening a row per scene. It also finds the cast in each scene
+(`castIn` in `lib/script/rules.ts`: a member whose name, minus its
+article, is in the direction or the words), five at most, with their
+sheets' keys in the bucket. The route answers 202 and draws after the
+answer with `after()`, one scene at a time so the picture model is not
+asked for everything at once: the frames agent
+(`lib/script/agents/frames.ts`, `writeFramePrompt`) reads the scene, the
+look and the cast in it and writes one paragraph under 150 words in
+English, following the rules pictures are drawn by and naming the cast as
+their sheets do; `notePrompt` records it; `referenceSheets` reads the
+sheets' bytes; `drawFrame` in `draw.ts` sends the look, the paragraph and
+which sheet is whose, with the sheets as files beside the prompt; and
+`finishFrame` keeps the picture as a `generated` asset. A drawing that
+fails is recorded on its frame, and one that never reports back reads as
+failed after five minutes, as a sheet does. The page polls while any
+frame is drawing.
+
+The script's view carries every frame (`frames` in `ScriptView`,
+`FrameView` in `lib/frames.ts`), each with `stale`: true when the scene's
+visual direction no longer equals the frame's cue, or the scene is no
+longer there (scenes are matched by index, so a paragraph added or
+removed shifts the ones after it). The Storyboard column
+(`components/script/storyboard-column.tsx`) is a card per scene: the
+frame, when the scene begins and ends, its three sections, and for the
+owner Draw, Redraw or Draw again, Remove, the prompt and the earlier
+frames; "Draw all scenes" and then "Draw the missing" send the route one
+request; frames of scenes the script no longer has are listed apart.
+"Copy the storyboard" puts the scenes table on the clipboard with a
+column of signed links to the pictures (`scenesAsText` with pictures),
+good for an hour. The format of the frames is the look's, fixed when the
+look is approved, because the sheets are drawn in it too.
+
+A story's frames go with the story, and the media clean-up spares any
+asset a frame names.
+
+### The voice-over
+
+A **clip** is one scene read aloud: the scene's words as plain text
+(`narrationOf` in `lib/voice.ts`: no cues, no marks, no Markdown, one
+line), in the voice chosen for the story. Every write of the
+`script_audio` table is in `lib/voice.ts`: a row per recording, with the
+scene's index, the words it read (`narration`, a snapshot), the voice, the
+asset, how long it plays (`duration_ms`) and a status `recording` →
+`recorded` or `failed`, moved by compare-and-set as a frame's is. Clips
+are never overwritten: recording a scene again adds a row, the page plays
+the newest recorded and lists the earlier ones, and a clip is gone only
+when the creator removes it or the story goes.
+
+The voice is a column of `scripts` (`voice`, one of `VOICES` in
+`lib/script/rules.ts`: Gemini's prebuilt voices by name, Kore by default),
+written by `chooseVoice` in `lib/scripts.ts` and read into every clip
+opened from then on; clips already recorded keep the voice they were read
+in, which is on their row. `POST /api/scripts/[id]/voice` takes
+`{ scenes: [index, ...] }`, or nothing for every scene. `startClips`
+refuses a scene longer than 5,000 characters of plain words, skips a scene
+already being recorded, and counts the scenes asked for, with the clips
+being recorded now, against the creator's 60 clips a day
+(`MAX_CLIPS_PER_DAY`, counted as pictures are, from the `generated`
+`media_assets` rows of kind `audio`). The route answers 202 and reads
+after the answer with `after()`, one scene at a time: the voice agent
+(`lib/script/agents/voice.ts`, `speakScene`) asks the speech model for a
+WAV of the words in the script's language, told to read as a storyteller
+to children; the clip's length is read from the WAV's header
+(`audioDurationMs` in `lib/media-sniff.ts`); `finishClip` keeps the sound
+as a `generated` asset of kind `audio`, the first such kind: uploads still
+refuse sound, and a sound is never on a post (`postable` in
+`lib/media-rules.ts` keeps it out of the composer, the drafts and the
+worker). A reading that fails is recorded on its clip, and one that never
+reports back reads as failed after five minutes, as a frame does. The
+page polls while any clip is recording.
+
+The script's view carries every clip (`audio` in `ScriptView`, `ClipView`
+in `lib/voice.ts`), each with `stale`: true when the scene's words are no
+longer the ones it read, or the scene is gone. **The times become real:**
+`scenes(body, measuredMs)` in `lib/script/rules.ts` takes how long each
+scene's newest clip of its present words plays (`measuredDurations`), and
+when every scene has one the start and end of each scene are the
+recordings' instead of the word count's, with `measured` set on each
+scene. The board computes the durations once and hands them to the
+storyboard's cards and the Voice column, so the same times are
+everywhere; "Copy scenes" and "Copy the storyboard" use them too, and the
+storyboard's table gains a column of signed links to the clips. The Voice
+column (`components/script/voice-column.tsx`) is the voice to read in,
+"Record all scenes" and then "Record the missing", and a card per scene:
+a player, the clip's length and voice, a link to save the sound, and for
+the owner Record, Record again or Record the new words, Remove, and the
+earlier clips; clips of scenes the script no longer has are listed apart.
+
+A story's clips go with the story, and the media clean-up spares any
+asset a clip names.
+
+### What is checked afterwards
+
+The model is not trusted to cite correctly. `lib/script/citations.ts`
+keeps a mark only if the tool returned that passage in this run, and
+stores a copy of each cited passage with the script (title, reference,
+words, and its ids in the library), so the script reads the same whatever
+later happens to the library. The link beside a source is made from those
+ids (`readerLink` in `lib/script/rules.ts`) and opens the passage in the
+reader on webuddhist.com. The page lists each source with its passage
+whole, for the creator to read the script's sense of it against; nothing
+on the page judges whether that sense is true. A script that cites nothing says so.
+
+### Sharing
+
+A script is `private` or `public`. Sharing needs at least one tag (lower
+case, eight at most); the model proposes them and the creator has the last
+word. The directory (`/studio/script/directory`) lists public scripts to
+signed-in creators, by tag. Another creator sees the text, its sources,
+its tags and the author's name, never the request, and can take a private
+copy (`copied_from_id`). Unsharing or deleting takes a script out of the
+directory; copies stay.
+
+### Boundaries the lint rules keep
+
+- Only the files directly under `lib/script/agents/` and `lib/script/model.ts` import `ai` and `@ai-sdk/*`. The SDK changes often; its version is pinned exactly in `package.json`.
+- Only `lib/library/` calls the library, and only with GET.
+- Only `lib/scripts.ts` writes the `scripts` table, only `lib/cast.ts` writes `script_characters`, only `lib/frames.ts` writes `script_frames`, and only `lib/voice.ts` writes `script_audio`; every read and write in the four is scoped to the asking user. `lib/frames.ts` and `lib/voice.ts` do not import `lib/scripts.ts`, which reads the frames and the clips into the script's view.
+- `lib/script/rules.ts` is the part the browser may import.
+
+### Changing the model
+
+The model is `SCRIPT_MODEL`, `provider:model` (`openrouter`, whose model
+ids carry the maker's name, "google/gemini-3.1-flash-lite", or `google`
+directly), read by `lib/script/model.ts`; the default is in that file.
+The picture model is `IMAGE_MODEL`, on the same two providers, and the
+speech model `SPEECH_MODEL`, on Google only, since OpenRouter has no
+Google speech model. Everything is written, drawn and read on the
+studio's two keys: OpenRouter's for the words and the pictures, Google's
+for the voice. The defaults are the cheap Gemini Flash-Lite models, chosen
+on 16 December 2026 over Claude Sonnet for price (about twenty times
+less a story) once the agents' structured outputs were known to hold on
+them. (For a day in
+December 2026 creators could bring a key of their own; it was taken out
+because creators are not people who hold API keys, and migration 0007
+drops its table.) Tests never call a model: they use the SDK's mocks (the
+tests beside each agent in `lib/script/agents/`, a mock picture model for
+`draw.ts`, a mock speech model for `voice.ts` answering a WAV made by
+`tests/wav.ts`), a stand-in library (`tests/fake-library.ts`) and a
+stand-in bucket (`tests/fake-s3.ts`).
 
 ## Under Next.js 16 with Cache Components
 

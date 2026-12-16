@@ -53,6 +53,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-peak: var(--peak);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -79,6 +80,18 @@
   /* The footer's procession: a figure rocks from one foot to the other and
      lifts a little between steps. One pass is one step. */
   --animate-walk: walk 0.8s ease-in-out infinite alternate;
+
+  /* A star in a slider at its top stop (components/ui/step-slider.tsx):
+     it dims and shrinks, then comes back. Each star is given its own
+     length and starting point, so no two keep time. */
+  --animate-twinkle: twinkle 1.8s ease-in-out infinite;
+
+  @keyframes twinkle {
+    50% {
+      scale: 0.5;
+      opacity: 0.45;
+    }
+  }
 
   @keyframes walk {
     from {
@@ -123,6 +136,9 @@ body {
   /* The WeBuddhist red, as given. White on it is 4:1. */
   --primary: #e94043;
   --primary-foreground: oklch(1 0 0);
+  /* Saffron: what the red of a slider's fill warms into at its top stop
+     (components/ui/step-slider.tsx), and nothing else. Inside sRGB. */
+  --peak: oklch(0.78 0.16 70);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
@@ -179,6 +195,7 @@ body {
      red text, such as a tool's "Open", still reads. */
   --primary: #e94043;
   --primary-foreground: oklch(1 0 0);
+  --peak: oklch(0.78 0.16 70);
   --secondary: oklch(0.29 0.0026 67.7);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.29 0.0026 67.7);
@@ -215,6 +232,15 @@ body {
   body {
     @apply bg-background text-foreground;
   }
+  /* No scrollbar is drawn anywhere: not the page's, and not that of a box
+     that scrolls inside it. Everything still scrolls, by wheel, touch and
+     keyboard. The second rule is for Safari before 18.2. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -230,12 +256,6 @@ body {
     html {
       scroll-behavior: smooth;
     }
-  }
-  /* The studio's dock floats over the foot of the screen
-     (components/studio/dock.tsx). Whatever the page scrolls to, a link the
-     keyboard reaches or an anchor, stops above it and not underneath. */
-  html:has([data-studio-dock]) {
-    scroll-padding-block-end: 5rem;
   }
   /* The docs' header stays at the top of the screen (app/docs/layout.tsx).
      A heading that is linked to, or a link the keyboard reaches, stops

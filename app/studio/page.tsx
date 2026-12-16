@@ -16,7 +16,7 @@ import { legal, site } from "@/lib/site"
 import { listAccounts } from "@/lib/social-accounts"
 import { cn } from "@/lib/utils"
 
-/* The sixth cell of the tools grid opens an email to whoever answers for
+/* The last cell of the tools grid opens an email to whoever answers for
    the studio, with the subject and a prompt already in place. */
 const suggestHref = `mailto:${legal.email}?${new URLSearchParams({
   subject: `${site.name}: a feature I would like`,
@@ -25,7 +25,7 @@ const suggestHref = `mailto:${legal.email}?${new URLSearchParams({
   .toString()
   .replaceAll("+", "%20")}`
 
-/* The studio's home: where Publish stands, the five tools and which of
+/* The studio's home: where Publish stands, the four tools and which of
    them can be opened, what is coming next, then the desk: the posts in hand. */
 export default function StudioPage() {
   return (
@@ -36,7 +36,7 @@ export default function StudioPage() {
           <Greeting />
         </Suspense>
         <p className="text-sm text-muted-foreground">
-          Five tools take a teaching from the source text to every screen. Publish is the first to open.
+          Four tools take a teaching from the source text to every screen. Publish is the first to open.
         </p>
       </div>
 
@@ -79,7 +79,7 @@ export default function StudioPage() {
             </li>
           )
         })}
-        {/* Five tools leave one cell over in a grid of two or three columns. It asks for the sixth: a
+        {/* Four tools leave one cell over in a grid of two or three columns. It asks for the fifth: a
             dashed outline inside the grid's own lines, the shape of a tool that is not there yet. */}
         <li className="bg-background p-2">
           <a
@@ -87,7 +87,7 @@ export default function StudioPage() {
             className="group flex h-full flex-col gap-2 border border-dashed border-muted-foreground/40 p-3 -outline-offset-2 outline-primary hover:border-primary/60 hover:bg-muted/50 focus-visible:outline-2"
           >
             <LightbulbFilamentIcon className="size-5 text-primary" />
-            <span className="text-sm font-medium">What should the sixth tool be?</span>
+            <span className="text-sm font-medium">What should the fifth tool be?</span>
             <span className="text-sm leading-relaxed text-pretty text-muted-foreground">
               A tool you keep wishing for, a step that still takes too long, a network we are missing. Tell us and we will build what
               creators ask for most.

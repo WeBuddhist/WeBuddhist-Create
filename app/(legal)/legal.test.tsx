@@ -26,6 +26,11 @@ describe("the privacy policy", () => {
     expect(privacy).toContain("YouTube API Services")
   })
 
+  it("says that only the user publishes to YouTube, and nothing automated does", () => {
+    expect(privacy).toContain("Only you publish to YouTube")
+    expect(privacy).toContain("No AI feature, MCP server, API or outside agent")
+  })
+
   it("links to Google's privacy policy", () => {
     expect(privacy).toContain('href="https://www.google.com/policies/privacy"')
   })
@@ -58,6 +63,33 @@ describe("the privacy policy", () => {
     expect(privacy).toContain('href="/data-deletion"')
     expect(privacy).toContain(`mailto:${legal.email}`)
     expect(privacy).toContain(legal.operator)
+  })
+})
+
+describe("what the pages say about scripts", () => {
+  it("names who writes a script, what they are sent, and that it is not who asked", () => {
+    expect(privacy).toMatch(/through OpenRouter, which passes it to\s+Google’s Gemini models/)
+    expect(privacy).toMatch(/the studio sends what you typed and the length you chose/)
+    expect(privacy).toMatch(/voice-over is read by Google’s speech model/)
+    expect(privacy).toMatch(/does not send your name, your email address/)
+  })
+
+  it("says what other creators see of a shared script, and what they do not", () => {
+    expect(privacy).toMatch(/every signed-in creator can read it in the directory, with the passages\s+it cites, its tags and your name/)
+    expect(privacy).toMatch(/What you asked for is not shown to them/)
+    expect(terms).toMatch(
+      /By sharing a script in the directory you also let every signed-in creator read it and make\s+a copy of their own/,
+    )
+  })
+
+  it("warns that a script can be wrong", () => {
+    expect(terms).toMatch(/A script the AI model writes can be wrong/)
+  })
+
+  it("counts scripts among what a deletion request removes, and says a copy someone else made is theirs", () => {
+    expect(deletion).toMatch(/every script, with what you asked for/)
+    expect(deletion).toMatch(/Copies of a script you shared/)
+    expect(deletion).toMatch(/choose Shared, then Stop sharing/)
   })
 })
 

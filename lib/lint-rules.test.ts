@@ -170,6 +170,48 @@ describe("what may be imported where", () => {
     await allows("lib/social-accounts.ts", `import { open, seal } from "@/lib/crypto"\nexport const x = [open, seal]\n`)
   })
 
+  it("reaches the library only through lib/library/", async () => {
+    await refuses(
+      "lib/scripts.ts",
+      `import { searchContent } from "@/lib/library/client"\nexport const x = searchContent\n`,
+      /Only lib\/library\/ calls the library/,
+    )
+    await allows("lib/scripts.ts", `import { searchLibrary } from "@/lib/library/search"\nexport const x = searchLibrary\n`)
+    await allows("lib/library/search.ts", `import { searchContent } from "@/lib/library/client"\nexport const x = searchContent\n`)
+  })
+
+  it("lets only the agent and its model know the AI SDK", async () => {
+    const sdk = `import { streamText } from "ai"\nexport const x = streamText\n`
+    await refuses("app/api/scripts/generate/route.ts", sdk, /know the AI SDK/)
+    await refuses(
+      "lib/scripts.ts",
+      `import { createOpenRouter } from "@openrouter/ai-sdk-provider"\nexport const x = createOpenRouter\n`,
+      /know the AI SDK/,
+    )
+    await allows("lib/script/agents/script.ts", sdk)
+    await allows("lib/script/agents/review.ts", sdk)
+    await refuses("lib/script/agents/deeper/file.ts", sdk, /know the AI SDK/)
+    await allows(
+      "lib/script/model.ts",
+      `import { createOpenRouter } from "@openrouter/ai-sdk-provider"\nexport const x = createOpenRouter\n`,
+    )
+    await allows("components/script/generate-form.tsx", `import { wordsFor } from "@/lib/script/rules"\nexport const x = wordsFor\n`)
+  })
+
+  it("keeps the script rules the browser imports free of server code", async () => {
+    await refuses(
+      "lib/script/rules.ts",
+      `import { getScript } from "@/lib/scripts"\nexport const x = getScript\n`,
+      /imported by the browser/,
+    )
+    await refuses(
+      "lib/script/rules.ts",
+      `import { explain } from "@/lib/script/agents/run"\nexport const x = explain\n`,
+      /imported by the browser/,
+    )
+    await allows("lib/script/rules.ts", `import type { ScriptView } from "@/lib/scripts"\nexport type X = ScriptView\n`)
+  })
+
   it("reads the session only through lib/auth.ts", async () => {
     await refuses(
       "app/studio/page.tsx",
@@ -216,5 +258,44 @@ describe("who sends posts and who writes them", () => {
     await refuses("lib/publish/networks/bluesky/adapter.ts", write, /written only in/)
     await allows("lib/posts.ts", write)
     await allows("lib/publish/worker.ts", write)
+  })
+
+  it("lets only lib/scripts.ts write scripts", async () => {
+    const change = `declare const db: { update(table: unknown): unknown }\ndeclare const scripts: unknown\nexport const x = () => db.update(scripts)\n`
+    await refuses("app/studio/script/actions.ts", change, /written only in lib\/scripts\.ts/)
+    await refuses("lib/posts.ts", change, /written only in lib\/scripts\.ts/)
+    await refuses("lib/script/agents/script.ts", change, /written only in lib\/scripts\.ts/)
+    await allows("lib/scripts.ts", change)
+    await refuses("lib/scripts.ts", write, /written only in/)
+  })
+
+  it("lets only lib/cast.ts write a story's cast", async () => {
+    const change = `declare const db: { update(table: unknown): unknown }\ndeclare const scriptCharacters: unknown\nexport const x = () => db.update(scriptCharacters)\n`
+    await refuses("app/studio/script/actions.ts", change, /written only in lib\/cast\.ts/)
+    await refuses("lib/scripts.ts", change, /written only in lib\/cast\.ts/)
+    await refuses("lib/posts.ts", change, /written only in lib\/cast\.ts/)
+    await allows("lib/cast.ts", change)
+    const script = `declare const db: { update(table: unknown): unknown }\ndeclare const scripts: unknown\nexport const x = () => db.update(scripts)\n`
+    await refuses("lib/cast.ts", script, /written only in lib\/scripts\.ts/)
+  })
+
+  it("lets only lib/frames.ts write a storyboard's frames", async () => {
+    const change = `declare const db: { insert(table: unknown): unknown }\ndeclare const scriptFrames: unknown\nexport const x = () => db.insert(scriptFrames)\n`
+    await refuses("app/api/scripts/[scriptId]/frames/route.ts", change, /written only in lib\/frames\.ts/)
+    await refuses("lib/scripts.ts", change, /written only in lib\/frames\.ts/)
+    await refuses("lib/cast.ts", change, /written only in lib\/frames\.ts/)
+    await allows("lib/frames.ts", change)
+    const cast = `declare const db: { update(table: unknown): unknown }\ndeclare const scriptCharacters: unknown\nexport const x = () => db.update(scriptCharacters)\n`
+    await refuses("lib/frames.ts", cast, /written only in lib\/cast\.ts/)
+  })
+
+  it("lets only lib/voice.ts write a voice-over's clips", async () => {
+    const change = `declare const db: { insert(table: unknown): unknown }\ndeclare const scriptAudio: unknown\nexport const x = () => db.insert(scriptAudio)\n`
+    await refuses("app/api/scripts/[scriptId]/voice/route.ts", change, /written only in lib\/voice\.ts/)
+    await refuses("lib/scripts.ts", change, /written only in lib\/voice\.ts/)
+    await refuses("lib/frames.ts", change, /written only in lib\/voice\.ts/)
+    await allows("lib/voice.ts", change)
+    const frame = `declare const db: { update(table: unknown): unknown }\ndeclare const scriptFrames: unknown\nexport const x = () => db.update(scriptFrames)\n`
+    await refuses("lib/voice.ts", frame, /written only in lib\/frames\.ts/)
   })
 })

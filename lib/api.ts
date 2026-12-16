@@ -2,7 +2,12 @@ import "server-only"
 import { z } from "zod"
 
 import { getCurrentUser, type CurrentUser } from "@/lib/auth"
+import { CastError } from "@/lib/cast"
+import { FrameError } from "@/lib/frames"
+import { VoiceError } from "@/lib/voice"
 import { MediaError } from "@/lib/media"
+import { ModelNotConfigured } from "@/lib/script/model"
+import { ScriptError } from "@/lib/scripts"
 import { StorageNotConfigured } from "@/lib/storage"
 
 /* The shape every JSON route handler under /api shares: find out who is
@@ -20,8 +25,19 @@ export async function withUser(work: (user: CurrentUser) => Promise<Response>): 
   try {
     return await work(user)
   } catch (error) {
-    if (error instanceof MediaError) return answer({ error: "refused", message: error.message }, 422)
+    if (
+      error instanceof MediaError ||
+      error instanceof ScriptError ||
+      error instanceof CastError ||
+      error instanceof FrameError ||
+      error instanceof VoiceError
+    )
+      return answer({ error: "refused", message: error.message }, 422)
     if (error instanceof StorageNotConfigured) return answer({ error: "storage_off", message: error.message }, 503)
+    if (error instanceof ModelNotConfigured) {
+      console.error(error.message)
+      return answer({ error: "model_off", message: "Scripts cannot be written on this deployment yet: no AI model is set up." }, 503)
+    }
     if (error instanceof z.ZodError) return answer({ error: "bad_request", message: "That request was not understood." }, 400)
     throw error
   }

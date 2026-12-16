@@ -22,6 +22,34 @@ const WRITES = {
     "Posts and their targets are written only in lib/posts.ts and lib/publish/worker.ts, which keep a post's status in step with its targets and log every change.",
 }
 
+/* Only lib/scripts.ts changes a script: who may change it, and the one
+   move its status makes, are decided there. */
+const SCRIPT_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name='scripts']",
+  message: "Scripts are written only in lib/scripts.ts, which keeps each to its owner and closes a run once.",
+}
+
+/* Only lib/cast.ts changes a story's cast: a sheet's status makes one
+   move at a time, and a member leaves with its sheets. */
+const CAST_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name='scriptCharacters']",
+  message: "A story's cast is written only in lib/cast.ts, which keeps each sheet's status to one move at a time.",
+}
+
+/* Only lib/frames.ts changes a storyboard: a frame's status makes one
+   move at a time, and a frame leaves with its picture. */
+const FRAME_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name='scriptFrames']",
+  message: "A storyboard's frames are written only in lib/frames.ts, which keeps each frame's status to one move at a time.",
+}
+
+/* Only lib/voice.ts changes a voice-over: a clip's status makes one move
+   at a time, and a clip leaves with its sound. */
+const AUDIO_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name='scriptAudio']",
+  message: "A voice-over's clips are written only in lib/voice.ts, which keeps each clip's status to one move at a time.",
+}
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -57,11 +85,22 @@ const eslintConfig = defineConfig([
               "Only a network's own folder and the two registries (lib/publish/registry.ts, lib/publish/adapters.ts) name a network. Everything else is driven by its rules.",
           },
           {
-            from: "^server-only$|^node:|^pg$|^drizzle-orm|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api)(/|$)|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
-            notIn: ["^lib/publish/networks/[^/]+/rules\\.ts$", "^lib/publish/(registry|types)\\.ts$", "^lib/media-rules\\.ts$"],
+            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts|cast|frames|voice)(/|$)|^@/lib/script/(agents/[^/]+|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
+            notIn: [
+              "^lib/publish/networks/[^/]+/rules\\.ts$",
+              "^lib/publish/(registry|types)\\.ts$",
+              "^lib/media-rules\\.ts$",
+              "^lib/script/rules\\.ts$",
+            ],
             types: true,
             message:
-              "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts.",
+              "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts, or for scripts in lib/scripts.ts or lib/script/agents/.",
+          },
+          {
+            from: "^ai(/|$)|^@ai-sdk/|^@openrouter/ai-sdk-provider$",
+            onlyIn: ["^lib/script/agents/[^/]+\\.ts$", "^lib/script/model\\.ts$", ...TEST_FILES],
+            message:
+              "Only the agents (lib/script/agents/) and lib/script/model.ts know the AI SDK: its API changes with every major version, and those files are what a change should cost.",
           },
           {
             from: "^@/lib/publish/adapters$",
@@ -75,6 +114,12 @@ const eslintConfig = defineConfig([
             ],
             message:
               "An adapter signs in and posts. Only the worker, the token store (lib/social-accounts.ts) and the connect flow hold one.",
+          },
+          {
+            from: "^@/lib/library/client$",
+            onlyIn: ["^lib/library/", ...TEST_FILES],
+            message:
+              "Passages come through searchLibrary (lib/library/search.ts), which asks the library the way its search needs asking. Only lib/library/ calls the library itself.",
           },
           {
             from: "^@/lib/crypto$",
@@ -102,12 +147,19 @@ const eslintConfig = defineConfig([
           },
         ],
       ],
-      "no-restricted-syntax": ["error", SENDS, WRITES],
+      "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES],
     },
   },
-  { files: ["lib/posts.ts"], rules: { "no-restricted-syntax": ["error", SENDS] } },
+  { files: ["lib/posts.ts"], rules: { "no-restricted-syntax": ["error", SENDS, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES] } },
+  { files: ["lib/scripts.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES] } },
+  { files: ["lib/frames.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, AUDIO_WRITES] } },
+  { files: ["lib/voice.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES] } },
+  { files: ["lib/cast.ts"], rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, FRAME_WRITES, AUDIO_WRITES] } },
   // An adapter's own steps may be called publish or checkStatus.
-  { files: ["lib/publish/networks/**"], rules: { "no-restricted-syntax": ["error", WRITES] } },
+  {
+    files: ["lib/publish/networks/**"],
+    rules: { "no-restricted-syntax": ["error", WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES] },
+  },
   { files: ["lib/publish/worker.ts", ...TESTS], rules: { "no-restricted-syntax": "off" } },
 
   // The proxy does not gate /api, so each Route Handler asks who is calling.

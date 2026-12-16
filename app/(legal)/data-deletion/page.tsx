@@ -11,7 +11,8 @@ export const metadata: Metadata = {
 }
 
 /* What you can remove yourself must match what the studio does: deletePost
-   and disconnectAccount (lib/posts.ts). There is no "delete my account"
+   and disconnectAccount (lib/posts.ts), deleteScript and unshareScript
+   (lib/scripts.ts). There is no "delete my account"
    button yet, so that part is a request by email, carried out with
    `npm run user:delete` (docs/operations.md); when a button is built, say
    so here. This is also the address given to Meta as the app's data
@@ -43,6 +44,7 @@ export default function DataDeletionPage() {
         <li>your studio account: name, email address, profile picture and time zone;</li>
         <li>every connected social account, with its access keys, name, id and picture;</li>
         <li>every post, draft and schedule, and the history of each;</li>
+        <li>every script, with what you asked for; a script you shared leaves the directory;</li>
         <li>every image and video you uploaded.</li>
       </ul>
       <p>What is not:</p>
@@ -54,6 +56,10 @@ export default function DataDeletionPage() {
           <strong>Your WeBuddhist sign-in.</strong> It is shared with the WeBuddhist apps and is covered by{" "}
           <Out href="https://webuddhist.com/privacy-policy">WeBuddhist’s policy</Out>. Deleting your studio data does not close it.
         </li>
+        <li>
+          <strong>Copies of a script you shared.</strong> A creator who used your shared script as a starting point has a copy of their own,
+          which stays with them.
+        </li>
         <li>Copies in backups, which are overwritten within a short time.</li>
       </ul>
 
@@ -63,6 +69,12 @@ export default function DataDeletionPage() {
       <p>
         Open the post in Publish and choose Delete. The post, its history and the files only it used are removed at once. A post that is
         being published at that moment can be deleted as soon as it has finished.
+      </p>
+
+      <h3>A script</h3>
+      <p>
+        Open the script in Script and choose Delete. It is removed at once, with its list of sources, and leaves the directory if it was
+        shared. To take a script out of the directory and keep it, open it, choose Shared, then Stop sharing.
       </p>
 
       <h3>A connected social account</h3>

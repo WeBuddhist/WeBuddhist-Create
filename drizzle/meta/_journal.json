@@ -36,6 +36,55 @@
       "when": 1796995753483,
       "tag": "0004_account_checked_at",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797244669137,
+      "tag": "0005_scripts",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797317835769,
+      "tag": "0006_model_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797329747182,
+      "tag": "0007_drop_model_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797330963401,
+      "tag": "0008_story_brief_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797332207285,
+      "tag": "0009_characters_and_look",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797333289631,
+      "tag": "0010_storyboard_frames",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797334508429,
+      "tag": "0011_voice_over",
+      "breakpoints": true
     }
   ]
 }

@@ -65,6 +65,99 @@ Done:
       reviewer instructions and the answers to the last page of the form
       are in `docs/meta-app-review.md`.
 
+## Script tool: on the branch `script-tool`, not merged
+
+Built and tested against stand-ins (a mock model, a stand-in library),
+and the library search against the real API. It has never written a
+script with a real model, and nobody has seen its pages signed in. How it
+works: `docs/architecture.md`, "The Script tool"; how to run it:
+`docs/operations.md`, "The Script tool".
+
+- [x] **A key for the model.** `OPENROUTER_API_KEY` is in `.env.local`
+      (16 December; the writer and the pictures both go through it, on
+      Gemini Flash-Lite). Set a spending limit on the key in OpenRouter's
+      settings, and put the key on Render too.
+- [ ] **`LIBRARY_API_KEY` in `.env.local`**, and ask the library's team
+      whether they can issue a read-only key: the one in use is accepted
+      by the API's write routes too.
+- [ ] **Run migrations 0007 to 0011** (`npm run db:migrate`). 0007
+      drops the `model_keys` table and `users.script_model`, which 0006
+      added on 15 December for the own-key feature that was taken out
+      the same day. 0008 adds `briefed` to the script status, and the
+      columns `brief`, `review` and `revised_from_id` to `scripts`, for
+      the story's stages. 0009 adds the look to `scripts` (`style`,
+      `palette`, `format`, `look_approved_at`) and the `script_characters`
+      table for the cast and its sheets. 0010 adds the `script_frames`
+      table for the storyboard. 0011 adds `audio` to the media kinds,
+      `voice` to `scripts` and the `script_audio` table for the
+      voice-over. Nothing on `main` reads any of it.
+- [ ] **`GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local`** for the
+      voice-over (a Gemini API key from Google AI Studio; OpenRouter has
+      no Google speech model), with a spending limit in Google's console.
+      Storage (`AWS_*`) must be set too: a sheet, a frame or a clip is a
+      file in the bucket.
+- [ ] **Try it signed in**, on the branch: ask for a story at 2 minutes;
+      a plan with six beats should come first; edit a beat; Write the
+      script; does the script follow the beats in order, and is the word
+      count near the target; the review card arrives under it with pass
+      or fail and notes that name scenes; write a note and Revise the
+      script, then check both scripts are under My scripts and link to
+      each other; Try another story from the same request; leave a
+      planned story and come back to it from My scripts ("Planned, not
+      written", then "Go on with this story"). Then as before: open each
+      source link and read a passage against the script's sense of it
+      (it should read as a story told, not a text quoted); does every
+      scene have a Visual and an Audio line, and only some a Text line;
+      does Scenes show a start and an end for each; a request in Hindi
+      or Tibetan; edit and save; share with tags, open the directory
+      from a second account (the plan shows, the review does not), and
+      use the script as a starting point there; stop sharing; delete.
+- [ ] **Try the look**, on a finished script: the page is five columns
+      (Story, Script, Characters, Storyboard, Voice); Propose the look; are the style and
+      palette words a painter would use, and is every character of the
+      script in the cast with placed features; edit a member and the
+      shape; Approve the look; Draw the sheet for one character and
+      watch it arrive (the page polls); Draw again and see the earlier
+      sheet kept under it; Remove a member; Reopen is refused once a
+      sheet is drawn; on a phone the columns stack; delete the story and
+      check the bucket is rid of its sheets.
+- [ ] **Try the storyboard**, with the sheets drawn: Draw the frame for
+      one scene and watch it arrive; does the character look as its
+      sheet has it, and is the frame in the story's shape; open the
+      prompt it was drawn from; Draw all scenes and watch them arrive one
+      by one (the column says Drawing, then Drawn); edit a scene's Visual
+      line and see its frame marked as drawn for an earlier direction,
+      then Redraw; remove a paragraph and see the frames after it marked
+      too; Copy the storyboard and paste it into a spreadsheet, and open
+      a picture link; Remove a frame; delete the story and check the
+      bucket is rid of its frames. Watch the Google console for the cost
+      of a full storyboard.
+- [ ] **Try the voice-over**, on a finished script: choose a voice;
+      Record the scene for one scene and play it: does it read as a
+      storyteller, in the script's language, without the directions or
+      the marks; is the length shown the clip's; Record all scenes and
+      watch the column go from Recording to Recorded; do the times in
+      Scenes and on the storyboard's cards change to the recordings'
+      (the Scenes footer says "as recorded"); edit a scene's words and
+      see its clip marked as recorded for earlier words, and the times
+      go back to the word count, then Record the new words; Save the
+      sound and play the file; change the voice and Record again, and
+      see both clips kept with their voices; Copy the storyboard and
+      open a clip link; a Tibetan script gets times once recorded;
+      Remove a clip; delete the story and check the bucket is rid of its
+      clips. Watch the Google console for the cost of a full voice-over.
+- [ ] **Close the tab mid-run** and open My scripts a minute later: the
+      script should be there, finished.
+- [ ] **Before merging**: Render's Node version is 22 or later; set the
+      three settings on Render; set `legal.updated` in `lib/site.ts` to
+      the day it merges (the privacy, terms and data deletion pages
+      changed); have whoever answers for the terms read the new
+      paragraphs about AI and sharing.
+- [ ] **Merge after Meta has answered** (about 3 January 2027), not
+      before: `main` deploys, and the reviewer is using the live site.
+- [ ] After the first deploy: write a script on the live site and watch
+      that the text arrives as it is written, not all at once at the end.
+
 ## YouTube: reply to Google, then the quota audit
 
 Google's OAuth verification for WeBuddhist Create was submitted on

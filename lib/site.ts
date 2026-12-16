@@ -5,7 +5,7 @@ export const site = {
   url: "https://create.webuddhist.com",
   tagline: "From source text to every screen",
   description:
-    "A creator studio for Buddhist teachings. Search the WeBuddhist library, write the script, generate the video and publish it everywhere, on one canvas.",
+    "A creator studio for Buddhist teachings. Search the WeBuddhist library, write Buddhist stories grounded in it and publish them everywhere, on one canvas.",
   /** Where the primary call to action leads. The studio itself is not built yet. */
   studioHref: "/studio",
   /** Where the docs are (content/docs, read by lib/docs.ts). */
@@ -25,7 +25,7 @@ export const legal = {
   /** Where privacy questions and deletion requests go. Someone must read it. */
   email: "contact@dharmaduta.in",
   /** Shown on each page. Change it when the page's meaning changes. */
-  updated: "11 December 2026",
+  updated: "16 December 2026",
   /** How many calendar days a deletion request may take. YouTube's rules
       allow seven (Developer Policies III.E.4.g). */
   deletionDays: 7,

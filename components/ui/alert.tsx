@@ -9,6 +9,9 @@ const alertVariants = cva(
       variant: {
         default: "bg-card text-card-foreground",
         destructive: "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+        // A caution, in orange: something the creator can go on past, but should know first.
+        warning:
+          "border-orange-300 bg-orange-50 text-orange-950 *:data-[slot=alert-description]:text-orange-900/90 *:[svg]:text-orange-600 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-100 dark:*:data-[slot=alert-description]:text-orange-200/90 dark:*:[svg]:text-orange-400",
       },
     },
     defaultVariants: {

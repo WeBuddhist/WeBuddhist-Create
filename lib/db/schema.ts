@@ -1,5 +1,21 @@
 import { relations, sql } from "drizzle-orm"
-import { bigint, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core"
+
+import type { Brief, Review, ScriptSource } from "../script/rules"
 
 /* The studio's own database. It follows the main site's conventions (uuid
    keys, timestamptz, `<table>_<columns>_idx`) but shares no tables with it:
@@ -96,13 +112,13 @@ export const socialAccounts = pgTable(
   ],
 )
 
-/* A file a creator has put in the studio: uploaded from their computer
-   today, made by the studio's video tool later (`source`). It lives in the
+/* A file a creator has put in the studio, uploaded from their computer
+   (`source` says where it came from). It lives in the
    studio's bucket under `storage_key`; the row is what posts point at.
    uploading → ready | failed. Only the size, the type and (for images) the
    dimensions are checked by the server; a video's dimensions and length
    are what the browser reported, good for advice and nothing more. */
-export const mediaKind = pgEnum("media_kind", ["image", "video"])
+export const mediaKind = pgEnum("media_kind", ["image", "video", "audio"])
 export const mediaStatus = pgEnum("media_status", ["uploading", "ready", "failed"])
 
 export const mediaAssets = pgTable(
@@ -271,6 +287,84 @@ export const postTargetEvents = pgTable(
   (table) => [index("post_target_events_post_target_id_created_at_idx").on(table.postTargetId, table.createdAt)],
 )
 
+/* A script the Script tool wrote for a creator (lib/scripts.ts). A row
+   begins as a story being planned: `generating` while the brief is
+   written, `briefed` once it is, `generating` again while the script is
+   written from it, then `ready` or `failed`. A script revised after its
+   review is a new row that names the one it revised.
+   generating → ready | failed. The row is made when the run starts, so a
+   run that is cut off leaves a trace: one still `generating` long after it
+   began is read as failed (RUN_TIMEOUT_MS in lib/script/rules.ts).
+
+   `private` is seen by its owner alone. `public` is in the directory that
+   every signed-in creator can browse by tag, and only a finished script
+   can be there. */
+export const scriptStatus = pgEnum("script_status", ["generating", "briefed", "ready", "failed"])
+export const scriptVisibility = pgEnum("script_visibility", ["private", "public"])
+
+export const scripts = pgTable(
+  "scripts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").default("").notNull(),
+    /** What the creator asked for, as they typed it. Theirs alone: a shared script does not show it. */
+    prompt: text("prompt").notNull(),
+    /** The script, in Markdown. A passage it draws on is cited as [[p1]], by its key in `sources`. */
+    body: text("body").default("").notNull(),
+    /** The story's plan, as the story agent wrote it and the creator edited it. Null until it is written. */
+    brief: jsonb("brief").$type<Brief>(),
+    /** What the fresh-eyes reviewer made of the finished script. Null until it has read it, or where it could not. */
+    review: jsonb("review").$type<Review>(),
+    /** The language it is written in, as a code ("en", "bo", "hi"). Null until the run has finished. */
+    language: text("language"),
+    /** The look of the story's pictures, as the cast agent proposed it and the creator edited it. Null until proposed. */
+    style: text("style"),
+    /** The colours the pictures keep to. */
+    palette: text("palette"),
+    /** When the creator approved the look. The style is fixed from then, and the cast can be drawn. */
+    lookApprovedAt: timestamp("look_approved_at", { withTimezone: true }),
+    /** The shape of the story's pictures: "16:9", "9:16" or "1:1" (lib/script/rules.ts, Format). */
+    format: text("format").default("16:9").notNull(),
+    /** The voice the story is read in (lib/script/rules.ts, VOICES). Null means the default. */
+    voice: text("voice"),
+    /** How long the creator asked it to take to say. */
+    durationSeconds: integer("duration_seconds").notNull(),
+    status: scriptStatus("status").default("generating").notNull(),
+    /** Why the run failed, in words for the creator. */
+    errorMessage: text("error_message"),
+    /** The library passages the script cites, copied at the time of writing. While the row is `briefed`, the passages the story was planned on. */
+    sources: jsonb("sources").$type<ScriptSource[]>().default([]).notNull(),
+    /** Lower case, at most MAX_TAGS. What a shared script is found by. */
+    tags: text("tags")
+      .array()
+      .default(sql`'{}'::text[]`)
+      .notNull(),
+    visibility: scriptVisibility("visibility").default("private").notNull(),
+    sharedAt: timestamp("shared_at", { withTimezone: true }),
+    /** The shared script this one was started from, while that one exists. */
+    copiedFromId: uuid("copied_from_id").references((): AnyPgColumn => scripts.id, { onDelete: "set null" }),
+    /** The creator's own script this one revised, after its review, while that one exists. */
+    revisedFromId: uuid("revised_from_id").references((): AnyPgColumn => scripts.id, { onDelete: "set null" }),
+    /** Which model wrote it ("openrouter:google/gemini-3.1-flash-lite"), and what the run used. */
+    model: text("model"),
+    usage: jsonb("usage").$type<Record<string, number>>(),
+    ...timestamps,
+  },
+  (table) => [
+    index("scripts_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("scripts_shared_at_idx")
+      .on(table.sharedAt)
+      .where(sql`${table.visibility} = 'public'`),
+    index("scripts_tags_idx")
+      .using("gin", table.tags)
+      .where(sql`${table.visibility} = 'public'`),
+    check("scripts_public_is_ready", sql`${table.visibility} <> 'public' or (${table.status} = 'ready' and ${table.sharedAt} is not null)`),
+  ],
+)
+
 export const postsRelations = relations(posts, ({ many }) => ({
   targets: many(postTargets),
 }))
@@ -284,6 +378,116 @@ export type UserRow = typeof users.$inferSelect
 export type SocialAccountRow = typeof socialAccounts.$inferSelect
 export type PostRow = typeof posts.$inferSelect
 export type PostTargetRow = typeof postTargets.$inferSelect
+export const characterRole = pgEnum("character_role", ["character", "prop", "place"])
+export const sheetStatus = pgEnum("sheet_status", ["none", "drawing", "drawn", "failed"])
+
+/* The cast of a story: its characters, and the props and places that
+   recur, each with its appearance in words and the features every picture
+   must keep. A member has at most one design sheet at a time, an image in
+   `media_assets` drawn by the studio; drawing it again keeps the earlier
+   sheets, listed in order. Written only in lib/cast.ts. */
+export const scriptCharacters = pgTable(
+  "script_characters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scriptId: uuid("script_id")
+      .notNull()
+      .references(() => scripts.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: characterRole("role").default("character").notNull(),
+    /** How it looks, in words a picture could be drawn from. */
+    description: text("description").default("").notNull(),
+    /** What must stay the same in every picture, each feature placed. */
+    features: text("features").default("").notNull(),
+    /** Its place in the list, from 0. */
+    sort: integer("sort").notNull(),
+    /** The current design sheet. */
+    sheetAssetId: uuid("sheet_asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    /** Sheets drawn before the current one, oldest first. */
+    earlierSheetIds: uuid("earlier_sheet_ids")
+      .array()
+      .default(sql`'{}'::uuid[]`)
+      .notNull(),
+    sheetStatus: sheetStatus("sheet_status").default("none").notNull(),
+    /** Why the last drawing failed, in words for the creator. */
+    errorMessage: text("error_message"),
+    ...timestamps,
+  },
+  (table) => [
+    index("script_characters_script_id_sort_idx").on(table.scriptId, table.sort),
+    index("script_characters_sheet_asset_id_idx").on(table.sheetAssetId),
+  ],
+)
+
+export const frameStatus = pgEnum("frame_status", ["drawing", "drawn", "failed"])
+
+/* The storyboard of a story: one picture per scene, drawn from the
+   scene's visual direction with the cast's sheets beside it. A scene can
+   be drawn again; every frame is kept, and the newest drawn is the one
+   shown. The cue is a snapshot: when the script is edited and the scene's
+   cue no longer matches, the frame is stale. Written only in lib/frames.ts. */
+export const scriptFrames = pgTable(
+  "script_frames",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scriptId: uuid("script_id")
+      .notNull()
+      .references(() => scripts.id, { onDelete: "cascade" }),
+    /** The scene it was drawn for, counted from 1 (lib/script/rules.ts, scenes()). */
+    sceneIndex: integer("scene_index").notNull(),
+    /** The scene's visual direction as it was when the frame was drawn. */
+    cue: text("cue").notNull(),
+    /** What was sent to the picture model, once written. */
+    prompt: text("prompt"),
+    assetId: uuid("asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    status: frameStatus("status").default("drawing").notNull(),
+    errorMessage: text("error_message"),
+    ...timestamps,
+  },
+  (table) => [
+    index("script_frames_script_id_scene_idx").on(table.scriptId, table.sceneIndex, table.createdAt),
+    index("script_frames_asset_id_idx").on(table.assetId),
+  ],
+)
+
+export const clipStatus = pgEnum("clip_status", ["recording", "recorded", "failed"])
+
+/* The voice-over of a story: one clip per scene, the scene's words read
+   aloud by the voice model in the chosen voice. A scene can be recorded
+   again; every clip is kept, and the newest recorded is the one heard.
+   The narration is a snapshot: when the script is edited and the scene's
+   words no longer match, the clip is stale. Written only in lib/voice.ts. */
+export const scriptAudio = pgTable(
+  "script_audio",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scriptId: uuid("script_id")
+      .notNull()
+      .references(() => scripts.id, { onDelete: "cascade" }),
+    /** The scene it reads, counted from 1 (lib/script/rules.ts, scenes()). */
+    sceneIndex: integer("scene_index").notNull(),
+    /** The words as they were read, plain. */
+    narration: text("narration").notNull(),
+    /** The voice it was read in. */
+    voice: text("voice").notNull(),
+    assetId: uuid("asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    /** How long it plays, measured from the recording. */
+    durationMs: integer("duration_ms"),
+    status: clipStatus("status").default("recording").notNull(),
+    errorMessage: text("error_message"),
+    ...timestamps,
+  },
+  (table) => [
+    index("script_audio_script_id_scene_idx").on(table.scriptId, table.sceneIndex, table.createdAt),
+    index("script_audio_asset_id_idx").on(table.assetId),
+  ],
+)
+
 export type MediaAssetRow = typeof mediaAssets.$inferSelect
+export type ScriptAudioRow = typeof scriptAudio.$inferSelect
+export type ScriptCharacterRow = typeof scriptCharacters.$inferSelect
+export type ScriptFrameRow = typeof scriptFrames.$inferSelect
+export type ScriptRow = typeof scripts.$inferSelect
+export type ScriptStatus = ScriptRow["status"]
 export type PostStatus = PostRow["status"]
 export type PostTargetStatus = PostTargetRow["status"]

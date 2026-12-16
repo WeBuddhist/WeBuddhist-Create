@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { refusalFor } from "@/lib/media-rules"
-import { imageSize, mimesAgree, sniffMime } from "@/lib/media-sniff"
+import { audioDurationMs, imageSize, mimesAgree, sniffMime } from "@/lib/media-sniff"
+import { wav } from "@/tests/wav"
 
 const png = (width: number, height: number) => {
   const bytes = Buffer.alloc(32)
@@ -39,6 +40,16 @@ describe("reading a file's first bytes", () => {
     ])
     expect(imageSize(jpeg, "image/jpeg")).toEqual({ width: 800, height: 600 })
     expect(imageSize(Buffer.from([0xff, 0xd8, 0xff]), "image/jpeg")).toBeNull()
+  })
+
+  it("reads how long a WAV plays from its header, and gives no answer for anything else", () => {
+    expect(audioDurationMs(wav(2_500), "audio/wav")).toBe(2_500)
+    expect(audioDurationMs(wav(0), "audio/wav")).toBe(0)
+    // A file cut short plays for as long as the bytes it has.
+    expect(audioDurationMs(wav(2_000).slice(0, 44 + 48_000), "audio/wav")).toBe(1_000)
+    expect(audioDurationMs(wav(2_000), "audio/mpeg")).toBeNull()
+    expect(audioDurationMs(Buffer.from("RIFF\0\0\0\0WAVE"), "audio/wav")).toBeNull()
+    expect(audioDurationMs(Buffer.from("ID3\x04\0\0\0\0\0\0"), "audio/wav")).toBeNull()
   })
 
   it("refuses what the studio does not store", () => {

@@ -1,37 +1,61 @@
 "use client"
 
 import { useRef, type ReactNode } from "react"
-import { CaretDownIcon, SignOutIcon } from "@phosphor-icons/react"
+import { SignOutIcon } from "@phosphor-icons/react"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { LOGOUT_PATH } from "@/lib/sign-in"
 
-/* The account in the studio's header is a button: it opens a menu, and the
-   way out is in it. What the button shows (the picture, the name, the
-   address) is the server's, handed in as children
-   (components/studio/account.tsx).
+/* The account in the studio's header is a button, and all it shows is the
+   picture, handed in as children by the server
+   (components/studio/account.tsx). It opens a menu that says who is signed
+   in, by name and address, and has the way out.
 
    Signing out changes something, so it is a form and a POST, which a
    prefetch or a stray visit can never trigger. The form is beside the menu,
    not in it: the menu's items leave the page when it closes, and a form
    that has left the page cannot be sent. */
-export function AccountMenu({ children }: { children: ReactNode }) {
+type Props = {
+  name: string | null
+  email: string
+  /** The picture. */
+  children: ReactNode
+}
+
+export function AccountMenu({ name, email, children }: Props) {
   const signOut = useRef<HTMLFormElement>(null)
 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex min-w-0 cursor-pointer items-center gap-2.5 p-1 text-left outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted focus-visible:outline-2 data-popup-open:bg-muted sm:pr-2">
+        {/* The picture says nothing to a screen reader, so the button names whose account it is. */}
+        <DropdownMenuTrigger
+          aria-label={`Account: ${name ?? email}`}
+          className="flex shrink-0 cursor-pointer p-1 outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted focus-visible:outline-2 data-popup-open:bg-muted"
+        >
           {children}
-          <CaretDownIcon className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden />
         </DropdownMenuTrigger>
-        {/* Under the button's right edge, and no narrower than a phone's
-            picture-only button would make it. */}
-        <DropdownMenuContent align="end" className="min-w-40">
-          <DropdownMenuItem onClick={() => signOut.current?.requestSubmit()}>
-            <SignOutIcon />
-            Sign out
-          </DropdownMenuItem>
+        {/* Under the button's right edge, as wide as the name and address need, up to a point. */}
+        <DropdownMenuContent align="end" className="w-auto max-w-72 min-w-48">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="flex flex-col gap-0.5 px-3 py-2.5">
+              <span className="truncate text-sm font-medium text-foreground">{name ?? email}</span>
+              {name ? <span className="truncate">{email}</span> : null}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator className="mx-0" />
+            <DropdownMenuItem className="px-3" onClick={() => signOut.current?.requestSubmit()}>
+              <SignOutIcon />
+              Sign out
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
       <form ref={signOut} action={LOGOUT_PATH} method="post" hidden />

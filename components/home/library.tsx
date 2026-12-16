@@ -3,28 +3,32 @@ import { Caveat } from "next/font/google"
 import type { Icon } from "@phosphor-icons/react"
 import {
   ArrowUpIcon,
+  BalloonIcon,
   BookOpenIcon,
-  CaretDownIcon,
-  ChatTextIcon,
   CheckCircleIcon,
+  CompassIcon,
   CopyIcon,
   DotsThreeIcon,
-  MagnifyingGlassIcon,
+  FilmStripIcon,
   QuotesIcon,
-  TranslateIcon,
   XIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
+import { DURATIONS } from "@/lib/script/rules"
 import { cn } from "@/lib/utils"
 
-/* The library, twice: how it is searched, and why what comes out of it can
-   be trusted. Each row is a heading with a line beside it, then three tinted
-   cells, each a name, a sentence and a picture.
+/* The story, then the library under it: how a story is asked for and
+   written, and why what it quotes can be trusted. Each row is a heading
+   with a line beside it, then three tinted cells, each a name, a sentence
+   and a picture.
 
-   The pictures borrow the vocabulary of a design tool (an inspector, a
-   measurement, a layers panel, a comment pin, a reviewer's handwriting, a
-   pasted page) and point it at a verse instead of a button. They are drawings only,
-   hidden from assistive technology: the name and the sentence say it all. */
+   The first row's pictures are one large shape in the brand's red, fading
+   as it falls off the cell's edge (an arc, a stack of panes, a dial), with
+   one crisp piece of the studio laid over it. The second row's borrow the
+   vocabulary of a design tool (a comment pin, a reviewer's handwriting, a
+   pasted page) and point it at a verse instead of a button. They are
+   drawings only, hidden from assistive technology: the name and the
+   sentence say it all. */
 
 // The reviewer's pen in the source check picture, and nothing else. Not
 // preloaded: it is far below the first screen.
@@ -36,124 +40,166 @@ function Selected({ className, children }: { className?: string; children: React
   return <span className={cn("border border-primary p-0.5", className)}>{children}</span>
 }
 
-const details = [
-  ["Author", "Śāntideva"],
-  ["Collection", "Tengyur"],
-  ["Catalogue", "Toh 3871"],
-  ["Chapter", "8 · Meditation"],
-  ["Language", "Tibetan"],
-  ["From", "Sanskrit"],
-]
-
-/* The inspector: a passage is selected, and the panel above it lists where
-   it comes from, as an inspector lists an element's padding and type. */
-function DetailsPicture() {
+/* The big shapes fade from the brand's red at the top to nothing at the
+   foot, where they leave the cell. The stops take the colour from the
+   svg's `text-primary`, so the one drawing serves both appearances. */
+function Fade({ id, from = 0.85 }: { id: string; from?: number }) {
   return (
-    <div className="flex w-full max-w-80 flex-col gap-3 text-xs">
-      <div className="flex flex-col gap-2 border bg-stage-card p-3">
-        <div className="flex items-baseline justify-between gap-3 font-mono">
-          <span className="truncate">tengyur &gt; madhyamaka &gt; bodhicaryavatara</span>
-          <span className="shrink-0 tabular-nums">8.129</span>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          {details.map(([name, value]) => (
-            <div key={name} className="flex items-baseline justify-between gap-3">
-              <span className="text-muted-foreground">{name}</span>
-              <span className="truncate">{value}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="flex items-center justify-end gap-2">
-        <Selected className="flex">
-          <span className="flex h-8 items-center gap-2 bg-primary/10 px-2.5">
-            <QuotesIcon weight="fill" className="size-3.5 shrink-0" />
-            <span className="font-medium">Verse 8.129</span>
-            <CaretDownIcon className="size-3 shrink-0 text-muted-foreground" />
+    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stopColor="currentColor" stopOpacity={from} />
+      <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+    </linearGradient>
+  )
+}
+
+/** A picture that stands on the cell's floor: as wide as the cell up to a
+    fixed width, so what is laid over the shape keeps its place on it. */
+function Bleed({ children }: { children: ReactNode }) {
+  return <div className="absolute bottom-0 left-1/2 w-full max-w-90 -translate-x-1/2">{children}</div>
+}
+
+/* The arc: a request rises through it, the way a story rises from a
+   sentence. The request is the one the Write page suggests for a child,
+   and under it the length the slider is set to. */
+function AskPicture() {
+  return (
+    <Bleed>
+      <svg viewBox="0 0 360 300" className="h-auto w-full text-primary">
+        <defs>
+          <Fade id="ask-arc" />
+        </defs>
+        <path d="M0 300A180 180 0 0 1 360 300" fill="none" stroke="url(#ask-arc)" strokeWidth="60" />
+      </svg>
+      <div className="absolute inset-x-4 top-[36%] flex justify-center text-xs">
+        <Selected className="flex w-full max-w-80">
+          <span className="flex w-full flex-col gap-3 bg-stage-card p-3">
+            <span className="text-sm leading-normal">A story about patience, for a child whose friend was unkind to them</span>
+            <span className="flex items-center justify-between gap-3">
+              <span className="flex h-7 min-w-0 items-center gap-2 border px-2.5 text-muted-foreground">
+                <span className="flex shrink-0 items-center gap-0.5">
+                  {DURATIONS.map((seconds) => (
+                    <span key={seconds} className={cn("size-1 rounded-full", seconds <= 120 ? "bg-primary" : "bg-border")} />
+                  ))}
+                </span>
+                <span className="truncate tabular-nums">2 min, about 280 words</span>
+              </span>
+              <span className="flex size-7 shrink-0 items-center justify-center bg-primary text-primary-foreground">
+                <ArrowUpIcon weight="bold" className="size-3.5" />
+              </span>
+            </span>
           </span>
         </Selected>
-        <span className="flex size-9 shrink-0 items-center justify-center border bg-stage-card">
-          <CopyIcon className="size-4" />
-        </span>
-        <span className="flex size-9 shrink-0 items-center justify-center bg-primary text-primary-foreground">
-          <ArrowUpIcon weight="bold" className="size-4" />
-        </span>
       </div>
-    </div>
+    </Bleed>
   )
 }
 
-/* The measurement: the question and the passage it found, both selected,
-   and the distance between them read off the line that joins them. The
-   question says "happiness" and the verse says "joy": that is the point. */
-function MatchPicture() {
+/* The panes: the scenes still to come stand behind the one in front,
+   each a step back and a step up, as pages of a storyboard are fanned.
+   The one in front is written out: when it begins, what is on screen,
+   and the words said over it. */
+function ScenesPicture() {
   return (
-    <div className="flex w-full max-w-72 flex-col items-center text-xs">
-      <Selected className="flex max-w-full">
-        <span className="flex h-9 min-w-0 items-center gap-2 bg-foreground px-3 font-medium text-background">
-          <MagnifyingGlassIcon weight="bold" className="size-3.5 shrink-0" />
-          <span className="truncate">where does happiness come from</span>
-        </span>
-      </Selected>
-      <span className="relative h-14 w-px bg-primary">
-        <span className="absolute top-1/2 left-2 -translate-y-1/2 border bg-stage-card px-1.5 py-0.5 whitespace-nowrap tabular-nums">
-          96% match
-        </span>
-      </span>
-      <Selected className="flex w-full">
-        <span className="flex w-full flex-col gap-1.5 bg-stage-card p-3">
-          <span className="text-sm leading-normal">Whatever joy there is in this world comes from wishing others to be happy.</span>
-          <span className="text-muted-foreground">Bodhicaryāvatāra 8.129 · Śāntideva</span>
-        </span>
-      </Selected>
-    </div>
+    <Bleed>
+      <svg viewBox="0 0 360 300" className="h-auto w-full text-primary">
+        <defs>
+          <Fade id="scenes-pane" />
+        </defs>
+        <g fill="url(#scenes-pane)">
+          <path d="M230 46 340 2v298H230z" opacity="0.35" />
+          <path d="M170 62 280 18v282H170z" opacity="0.6" />
+          <path d="M110 80 220 36v264H110z" />
+        </g>
+      </svg>
+      <div className="absolute bottom-6 left-4 flex w-[calc(100%-2rem)] max-w-64 flex-col border bg-stage-card text-xs">
+        <div className="flex h-9 items-center gap-2 border-b px-3">
+          <FilmStripIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="font-medium">Scene 2 of 7</span>
+          <span className="ml-auto text-muted-foreground tabular-nums">0:12</span>
+        </div>
+        <div className="flex flex-col gap-2 p-3">
+          <p className="leading-normal text-muted-foreground">
+            Visual: a girl sitting by a river at dusk, her back to the path, watercolour, soft light
+          </p>
+          <p className="text-sm leading-normal">Pema sat by the river, still angry, and watched the water go by.</p>
+        </div>
+      </div>
+    </Bleed>
   )
 }
 
-/** What the library holds against this verse: the same lines in other
-    languages, and what later teachers wrote about them. */
-const linked: { icon: Icon; name: string; kind: string }[] = [
-  { icon: TranslateIcon, name: "English", kind: "Translation" },
-  { icon: TranslateIcon, name: "Chinese", kind: "Translation" },
-  { icon: ChatTextIcon, name: "Khenpo Kunpal", kind: "Commentary" },
-  { icon: ChatTextIcon, name: "Gyaltsab Jé", kind: "Commentary" },
+/** The formats a story can start from, around the dial, and the one it
+    is turned to. */
+const formats: { icon: Icon; name: string }[] = [
+  { icon: QuotesIcon, name: "Verse explainer" },
+  { icon: BalloonIcon, name: "Children's story" },
+  { icon: CompassIcon, name: "Guided meditation" },
+  { icon: BookOpenIcon, name: "Dharma talk recap" },
 ]
 
-/* The layers panel: the root verse is selected, and under it hang the texts
-   joined to it, each on its own branch of one line, as a frame's children
-   hang under the frame. */
-function LinkedPicture() {
+/** A point on a circle at `angle` degrees, counted from the right and
+    rising, in svg's downward coordinates. */
+const at = (cx: number, cy: number, r: number, angle: number) => {
+  const radians = (angle * Math.PI) / 180
+  return [cx + r * Math.cos(radians), cy - r * Math.sin(radians)] as const
+}
+
+/** One segment of a ring, from `a0` round to the smaller `a1`. */
+function wedge(cx: number, cy: number, outer: number, inner: number, a0: number, a1: number) {
+  const [ox0, oy0] = at(cx, cy, outer, a0)
+  const [ox1, oy1] = at(cx, cy, outer, a1)
+  const [ix0, iy0] = at(cx, cy, inner, a0)
+  const [ix1, iy1] = at(cx, cy, inner, a1)
+  return `M${ox0} ${oy0}A${outer} ${outer} 0 0 1 ${ox1} ${oy1}L${ix1} ${iy1}A${inner} ${inner} 0 0 0 ${ix0} ${iy0}Z`
+}
+
+const DIAL = { cx: 180, cy: 236, outer: 176, inner: 106 }
+const TURNED_TO = 1
+
+/* The dial: a quarter of it to each format, and the one it is turned to
+   lit in the brand's red, with its name held up beside it. */
+function SkillPicture() {
+  const { cx, cy, outer, inner } = DIAL
+  const span = 180 / formats.length
+  const mid = (outer + inner) / 2
+  const [nameX, nameY] = at(cx, cy, outer + 14, 180 - span * (TURNED_TO + 0.5))
   return (
-    <div className="flex w-full max-w-72 flex-col text-xs">
-      <Selected className="flex">
-        <span className="flex w-full flex-col gap-1.5 bg-stage-card p-3">
-          <span className="flex items-baseline justify-between gap-3 text-muted-foreground">
-            <span className="truncate">Root text · 8.129</span>
-            <span className="shrink-0 tabular-nums">{linked.length} linked</span>
-          </span>
-          <span lang="bo" className="text-[0.8125rem] leading-[1.9]">
-            འཇིག་རྟེན་བདེ་བ་ཇི་སྙེད་པ། །
-            <br />
-            དེ་ཀུན་གཞན་བདེ་འདོད་ལས་བྱུང་། །
-          </span>
-        </span>
-      </Selected>
-      <div className="ml-4 flex flex-col">
-        {linked.map((text, index) => (
-          <div key={text.name} className="relative pt-2 pl-4">
-            {/* The branch: down the trunk to this row's middle, then across.
-                Every row but the last carries the trunk on past it. */}
-            <span className="absolute top-0 left-0 h-6 w-4 border-b border-l border-primary" />
-            {index < linked.length - 1 ? <span className="absolute inset-y-0 left-0 border-l border-primary" /> : null}
-            <span className="flex h-8 items-center gap-2 border bg-stage-card px-2.5">
-              <text.icon className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="truncate font-medium">{text.name}</span>
-              <span className="ml-auto shrink-0 pl-2 text-muted-foreground">{text.kind}</span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <Bleed>
+      <svg viewBox="0 0 360 240" className="h-auto w-full text-primary">
+        <defs>
+          <Fade id="skill-dial" />
+        </defs>
+        {formats.map((format, index) => {
+          const a0 = 180 - span * index - 1.5
+          const a1 = 180 - span * (index + 1) + 1.5
+          const [x, y] = at(cx, cy, mid, (a0 + a1) / 2)
+          const on = index === TURNED_TO
+          return (
+            <g key={format.name}>
+              <path
+                d={wedge(cx, cy, outer, inner, a0, a1)}
+                fill={on ? "url(#skill-dial)" : "currentColor"}
+                className={on ? undefined : "text-foreground/8"}
+              />
+              <format.icon
+                x={x - 11}
+                y={y - 11}
+                width={22}
+                height={22}
+                weight={on ? "fill" : "regular"}
+                className={on ? "text-primary-foreground" : "text-muted-foreground"}
+              />
+            </g>
+          )
+        })}
+      </svg>
+      <span
+        className="absolute flex h-8 -translate-x-1/2 -translate-y-full items-center border border-primary bg-stage-card px-2.5 text-xs font-medium whitespace-nowrap"
+        style={{ left: `${(nameX / 360) * 100}%`, top: `${(nameY / 240) * 100}%` }}
+      >
+        {formats[TURNED_TO].name}
+      </span>
+    </Bleed>
   )
 }
 
@@ -284,43 +330,46 @@ const rows: {
   id: string
   heading: string
   lede: string
+  /** The cells' pictures stand on the floor and run off its foot, in place of sitting in the middle. */
+  bleed?: boolean
   cells: Cell[]
 }[] = [
   {
-    id: "search",
-    heading: "Search the library by meaning",
-    lede: "Ask the way you would ask a teacher. The library answers with the passages themselves, and says where each one comes from.",
+    id: "stories",
+    heading: "A story for whoever is listening",
+    lede: "Say what it is about and who it is for: a child, a beginner, a sangha. The story comes back as a script to speak, scene by scene, at the length you choose.",
+    bleed: true,
     cells: [
       {
-        title: "Source details",
-        body: "Text, author, collection and catalogue number travel with every passage.",
-        picture: <DetailsPicture />,
+        title: "Ask for a story",
+        body: "One sentence is enough. The message, the characters and the scenes are written from it, in the language you ask in.",
+        picture: <AskPicture />,
       },
       {
-        title: "Meaning match",
-        body: "A question is matched on what it means, so its words need not be the verse's.",
-        picture: <MatchPicture />,
+        title: "Scene by scene",
+        body: "Each paragraph is one scene, with a note of what is on screen while it is spoken, so the script can go to a video tool as it is.",
+        picture: <ScenesPicture />,
       },
       {
-        title: "Linked texts",
-        body: "A root verse arrives with its translations and commentaries already joined to it.",
-        picture: <LinkedPicture />,
+        title: "Start from a skill",
+        body: "A children's story, a verse explainer, a guided meditation: a format made for Buddhist content sets the shape, and you add the idea.",
+        picture: <SkillPicture />,
       },
     ],
   },
   {
     id: "grounding",
     heading: "Grounded in the texts, not in guesswork",
-    lede: "A general assistant writes about the Dharma from memory. WeBuddhist Create writes from the library, so every quoted line can be checked against its source.",
+    lede: "A general assistant tells a Buddhist story from memory. WeBuddhist Create tells it from the WeBuddhist library, so every line a story quotes can be checked against its source.",
     cells: [
       {
         title: "Citations",
-        body: "Each quoted line keeps a numbered link to the verse it came from.",
+        body: "Where a story quotes a text, a numbered source stays beside it, with the passage it came from.",
         picture: <CitationPicture />,
       },
       {
         title: "Source check",
-        body: "A quote with no text behind it is marked before it reaches your audience.",
+        body: "A saying with no text behind it is marked before it reaches your audience, however often it is repeated.",
         picture: <CheckPicture />,
       },
       {
@@ -358,7 +407,10 @@ export function Library() {
                     <h3 className="text-base font-heading font-semibold tracking-tight">{cell.title}</h3>
                     <p className="text-sm leading-relaxed text-pretty text-foreground/70">{cell.body}</p>
                   </div>
-                  <div aria-hidden="true" className="mt-auto flex h-80 items-center justify-center overflow-hidden p-6">
+                  <div
+                    aria-hidden="true"
+                    className={cn("relative mt-auto h-80 overflow-hidden", !row.bleed && "flex items-center justify-center p-6")}
+                  >
                     {cell.picture}
                   </div>
                 </li>
