@@ -14,7 +14,7 @@ import {
 import { finishSheet, proposeCast, startSheet } from "@/lib/cast"
 import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
-import { failFrame, finishFrame, FrameError, notePrompt, referenceSheets, removeFrame, startFrames } from "@/lib/frames"
+import { failFrame, finishFrame, keepFramesWaiting, FrameError, notePrompt, referenceSheets, removeFrame, startFrames } from "@/lib/frames"
 import { cleanUpMedia } from "@/lib/media"
 import { MAX_IMAGES_PER_DAY, MAX_REFERENCE_SHEETS, type Brief } from "@/lib/script/rules"
 import { resetStorage } from "@/lib/storage"
@@ -213,6 +213,20 @@ describe("a frame", () => {
     // The scene can be drawn again, and the late picture is kept all the same.
     await expect(startFrames(db(), tenzin, id, [2], later(9))).resolves.toHaveLength(1)
     expect(await finishFrame(db(), tenzin, silent.frameId, picture(), "late", later(10))).toBe(true)
+  })
+
+  it("is not taken for lost while it waits its turn", async () => {
+    const id = await story(tenzin)
+    const [first, second] = await startFrames(db(), tenzin, id, [1, 2], later(0))
+    await failFrame(db(), first.frameId, "The picture model answered without a picture.", later(1))
+    await keepFramesWaiting(db(), [first.frameId, second.frameId], later(4))
+    const frames = await framesOf(tenzin, id, later(8))
+    expect(frames.map((frame) => [frame.sceneIndex, frame.status])).toEqual([
+      [1, "failed"],
+      [2, "drawing"],
+    ])
+    await expect(startFrames(db(), tenzin, id, [2], later(8))).rejects.toThrow("being drawn")
+    expect((await framesOf(tenzin, id, later(10)))[1].status).toBe("failed")
   })
 
   it("goes stale when the scene's direction changes, or the scene is gone", async () => {

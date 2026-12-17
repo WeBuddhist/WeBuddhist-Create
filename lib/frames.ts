@@ -26,8 +26,9 @@ import {
 
    A frame is drawn in a run of its own (app/api/scripts/[scriptId]/
    frames): `startFrames` opens a row per scene asked for, `drawing`; the
-   route writes each prompt and draws each picture in turn; `finishFrame`
-   stores the picture or `failFrame` says why there is none. Every frame
+   route writes the prompts and draws the pictures a few at a time, and
+   `keepFramesWaiting` speaks for those whose turn has not come;
+   `finishFrame` stores the picture or `failFrame` says why there is none. Every frame
    is kept: drawing a scene again adds a frame, and the newest drawn is
    shown. Each move is a compare-and-set on `drawing`, as a sheet's are. */
 
@@ -162,6 +163,14 @@ export async function referenceSheets(job: FrameJob): Promise<{ name: string; by
     }),
   )
   return read.filter((sheet): sheet is { name: string; bytes: Uint8Array } => sheet !== null)
+}
+
+/** Says that these frames are waiting their turn, not lost: the time a drawing is given starts again. */
+export async function keepFramesWaiting(db: Db, frameIds: string[], now = new Date()) {
+  await db
+    .update(scriptFrames)
+    .set({ updatedAt: now })
+    .where(and(inArray(scriptFrames.id, frameIds), eq(scriptFrames.status, "drawing")))
 }
 
 /** Records the prompt the frame is drawn from, while it is drawn. */

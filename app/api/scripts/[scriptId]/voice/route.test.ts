@@ -16,7 +16,7 @@ import { POST } from "./route"
 
 /* The route from the outside: the clips are opened at once, the voice
    model (which says what the test tells it to) reads after the answer,
-   one scene at a time, and the clips are on the script when the page
+   a few scenes at a time, and the clips are on the script when the page
    next asks. */
 
 let caller: CurrentUser | null
@@ -42,6 +42,19 @@ const reads = (audio: Uint8Array) =>
       return { audio, warnings: [], response: { timestamp: new Date(), modelId: "test", headers: {} } }
     },
   })
+/** A voice that does not answer until `count` scenes have been asked for together. */
+const readsTogether = (count: number) => {
+  let asked = 0
+  let go: () => void
+  const all = new Promise<void>((resolve) => (go = resolve))
+  return new MockSpeechModelV4({
+    doGenerate: async () => {
+      if (++asked === count) go()
+      await all
+      return { audio: wav(1_500), warnings: [], response: { timestamp: new Date(), modelId: "test", headers: {} } }
+    },
+  })
+}
 const brief: Brief = {
   meaning: "A fox learns that a kept promise is worth more than a quick meal.",
   character: "A young fox.",
@@ -119,6 +132,14 @@ describe("POST /api/scripts/[scriptId]/voice", () => {
       { text: "It waited.", voice: "Sulafat", language: "bo" },
     ])
     expect(s3.objects.size).toBe(2)
+  })
+
+  it("reads scenes at the same time", async () => {
+    const id = await story(caller!.id)
+    reader = readsTogether(2)
+    await ask(id)
+    await Promise.all(afterwards)
+    expect((await getScript(db(), caller!.id, id))!.audio.map((clip) => clip.status)).toEqual(["recorded", "recorded"])
   })
 
   it("records the scenes named, and records a reading that gave no sound", async () => {

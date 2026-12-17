@@ -222,8 +222,8 @@ browser ── POST /api/scripts/generate { stage } ──▶ Route Handler
    │        │                lib/voice.ts   ──▶ Postgres `script_audio`      ──▶ `media_assets` (source 'generated', kind 'audio') ──▶ the bucket
    │        ├── POST /api/scripts/[id]/cast                         proposes the look
    │        ├── POST /api/scripts/[id]/characters/[id]/draw         draws one sheet, after the answer
-   │        ├── POST /api/scripts/[id]/frames { scenes? }           draws a frame per scene, one at a time, after the answer
-   │        └── POST /api/scripts/[id]/voice { scenes? }            records a clip per scene, one at a time, after the answer
+   │        ├── POST /api/scripts/[id]/frames { scenes? }           draws a frame per scene, four at a time, after the answer
+   │        └── POST /api/scripts/[id]/voice { scenes? }            records a clip per scene, three at a time, after the answer
 ```
 
 The Write page (`/studio/script`) is a chat: `components/script/script-chat.tsx`
@@ -419,8 +419,12 @@ day before opening a row per scene. It also finds the cast in each scene
 (`castIn` in `lib/script/rules.ts`: a member whose name, minus its
 article, is in the direction or the words), five at most, with their
 sheets' keys in the bucket. The route answers 202 and draws after the
-answer with `after()`, one scene at a time so the picture model is not
-asked for everything at once: the frames agent
+answer with `after()`, four scenes at a time (`FRAMES_AT_ONCE`) so the
+picture model is not asked for everything at once. `rolling`
+(`lib/rolling.ts`) begins the next scene as soon as any one ends, so
+frames can arrive out of order. The limit is for one request: two
+creators drawing whole stories draw eight at a time between them. For
+each scene, the frames agent
 (`lib/script/agents/frames.ts`, `writeFramePrompt`) reads the scene, the
 look and the cast in it and writes one paragraph under 150 words in
 English, following the rules pictures are drawn by and naming the cast as
@@ -429,8 +433,10 @@ sheets' bytes; `drawFrame` in `draw.ts` sends the look, the paragraph and
 which sheet is whose, with the sheets as files beside the prompt; and
 `finishFrame` keeps the picture as a `generated` asset. A drawing that
 fails is recorded on its frame, and one that never reports back reads as
-failed after five minutes, as a sheet does. The page polls while any
-frame is drawing.
+failed after five minutes, as a sheet does. Time spent waiting for a turn
+does not count: while the run is alive it marks the waiting frames every
+minute (`keepFramesWaiting`), and if the server stops, they read as failed
+like any other. The page polls while any frame is drawing.
 
 The script's view carries every frame (`frames` in `ScriptView`,
 `FrameView` in `lib/frames.ts`), each with `stale`: true when the
@@ -483,7 +489,8 @@ already being recorded, and counts the scenes asked for, with the clips
 being recorded now, against the creator's 60 clips a day
 (`MAX_CLIPS_PER_DAY`, counted as pictures are, from the `generated`
 `media_assets` rows of kind `audio`). The route answers 202 and reads
-after the answer with `after()`, one scene at a time: the voice agent
+after the answer with `after()`, three scenes at a time
+(`CLIPS_AT_ONCE`), by the same `rolling` as the frames: the voice agent
 (`lib/script/agents/voice.ts`, `speakScene`) asks the speech model for a
 WAV of the words in the script's language, with no instruction on
 how to read, since a description of the reader pulls the model away from
@@ -493,7 +500,8 @@ as a `generated` asset of kind `audio`, the first such kind: uploads still
 refuse sound, and a sound is never on a post (`postable` in
 `lib/media-rules.ts` keeps it out of the composer, the drafts and the
 worker). A reading that fails is recorded on its clip, and one that never
-reports back reads as failed after five minutes, as a frame does. The
+reports back reads as failed after five minutes, as a frame does, with
+the wait for a turn left out in the same way (`keepClipsWaiting`). The
 page polls while any clip is recording.
 
 The script's view carries every clip (`audio` in `ScriptView`,

@@ -16,7 +16,7 @@ import { POST } from "./route"
 
 /* The route from the outside: the frames are opened at once, the two
    models (which say what the test tells them to) write and draw after the
-   answer, one scene at a time, and the frames are on the script when the
+   answer, a few scenes at a time, and the frames are on the script when the
    page next asks. */
 
 let caller: CurrentUser | null
@@ -24,7 +24,7 @@ let writer: MockLanguageModelV4 | Error
 let painter: MockImageModelV4 | Error
 let afterwards: Promise<unknown>[]
 let s3: Awaited<ReturnType<typeof startFakeS3>>
-let painted: unknown[]
+let painted: { prompt: string | undefined; files: unknown }[]
 
 vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => caller }))
 vi.mock("next/server", () => ({ after: (work: () => Promise<unknown>) => afterwards.push(work()) }))
@@ -66,6 +66,19 @@ const draws = (images: Uint8Array[]) =>
       return { images, isRetryable: false, warnings: [], response: { timestamp: new Date(), modelId: "test", headers: {} } }
     },
   })
+/** A painter that does not answer until `count` frames have been asked for together. */
+const drawsTogether = (count: number) => {
+  let asked = 0
+  let go: () => void
+  const all = new Promise<void>((resolve) => (go = resolve))
+  return new MockImageModelV4({
+    doGenerate: async () => {
+      if (++asked === count) go()
+      await all
+      return { images: [png()], warnings: [], response: { timestamp: new Date(), modelId: "test", headers: {} } }
+    },
+  })
+}
 const brief: Brief = {
   meaning: "A fox learns that a kept promise is worth more than a quick meal.",
   character: "A young fox.",
@@ -152,12 +165,19 @@ describe("POST /api/scripts/[scriptId]/frames", () => {
     expect(frames[0].picture).toMatchObject({ mime: "image/png", filename: "scene-1.png" })
     // The sheet of the fox goes with scene 1, where the fox is; scene 2 has nobody.
     expect(painted).toHaveLength(2)
-    expect(painted[0]).toMatchObject({
-      prompt: expect.stringContaining("picture 1 is The fox"),
-      files: [{ type: "file", mediaType: "image/png" }],
-    })
-    expect(painted[1]).toMatchObject({ files: undefined })
+    // They are drawn at the same time, so either may come first.
+    const withFox = painted.filter((asked) => asked.prompt?.includes("picture 1 is The fox"))
+    expect(withFox).toMatchObject([{ files: [{ type: "file", mediaType: "image/png" }] }])
+    expect(painted.filter((asked) => asked.files === undefined)).toHaveLength(1)
     expect(s3.objects.size).toBe(3)
+  })
+
+  it("draws scenes at the same time", async () => {
+    const id = await story(caller!.id)
+    painter = drawsTogether(2)
+    await ask(id)
+    await Promise.all(afterwards)
+    expect((await getScript(db(), caller!.id, id))!.frames.map((frame) => frame.status)).toEqual(["drawn", "drawn"])
   })
 
   it("draws the scenes named, and records a drawing that gave no picture", async () => {

@@ -26,7 +26,8 @@ import * as storage from "@/lib/storage"
 
    A clip is recorded in a run of its own (app/api/scripts/[scriptId]/
    voice): `startClips` opens a row per scene asked for, `recording`; the
-   route reads each scene in turn; `finishClip` stores the sound or
+   route reads the scenes a few at a time, and `keepClipsWaiting` speaks
+   for those whose turn has not come; `finishClip` stores the sound or
    `failClip` says why there is none. Every clip is kept: recording a
    scene again adds a clip, and the newest recorded is heard. Each move
    is a compare-and-set on `recording`, as a frame's is on `drawing`. */
@@ -129,6 +130,14 @@ export async function startClips(
     language: script.language,
     voice,
   }))
+}
+
+/** Says that these clips are waiting their turn, not lost: the time a recording is given starts again. */
+export async function keepClipsWaiting(db: Db, clipIds: string[], now = new Date()) {
+  await db
+    .update(scriptAudio)
+    .set({ updatedAt: now })
+    .where(and(inArray(scriptAudio.id, clipIds), eq(scriptAudio.status, "recording")))
 }
 
 /** Keeps the sound as the clip, with how long it plays. False when the clip was not waiting for it. */

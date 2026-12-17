@@ -112,6 +112,10 @@ export const MAX_PALETTE_LENGTH = 600
 export const MAX_IMAGES_PER_DAY = 60
 /** A drawing that has not finished after this long was cut off and counts as failed. */
 export const DRAW_TIMEOUT_MS = 5 * 60_000
+/** How often the scenes waiting their turn in a run are marked as still waiting, so that DRAW_TIMEOUT_MS does not count the wait. */
+export const KEEP_WAITING_MS = 60_000
+/** How many frames of one request are drawn at the same time. More is faster, until the provider refuses some. */
+export const FRAMES_AT_ONCE = 4
 
 export const castSchema = z.object({
   /** The look of every picture: medium, texture, line, light, in one paragraph. */
@@ -451,5 +455,7 @@ export const isVoice = (value: string): value is Voice => VOICES.some((voice) =>
 export type ClipStatus = "recording" | "recorded" | "failed"
 /** How many clips the studio records for one creator in 24 hours. */
 export const MAX_CLIPS_PER_DAY = 60
+/** How many clips of one request are recorded at the same time, as FRAMES_AT_ONCE. */
+export const CLIPS_AT_ONCE = 3
 /** The most words of one scene the voice model is given at once. */
 export const MAX_NARRATION_LENGTH = 5_000

@@ -18,7 +18,7 @@ import { cleanUpMedia } from "@/lib/media"
 import { MAX_CLIPS_PER_DAY, MAX_NARRATION_LENGTH, measuredDurations, scenes, type Brief } from "@/lib/script/rules"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
-import { failClip, finishClip, narrationOf, removeClip, startClips, VoiceError } from "@/lib/voice"
+import { failClip, finishClip, keepClipsWaiting, narrationOf, removeClip, startClips, VoiceError } from "@/lib/voice"
 import { startFakeS3 } from "@/tests/fake-s3"
 import { wav } from "@/tests/wav"
 
@@ -178,6 +178,20 @@ describe("a clip", () => {
     // The scene can be recorded again, and the late sound is kept all the same.
     await expect(startClips(db(), tenzin, id, [2], later(9))).resolves.toHaveLength(1)
     expect(await finishClip(db(), tenzin, silent.clipId, sound(), later(10))).toBe(true)
+  })
+
+  it("is not taken for lost while it waits its turn", async () => {
+    const id = await story(tenzin)
+    const [first, second] = await startClips(db(), tenzin, id, [1, 2], later(0))
+    await failClip(db(), first.clipId, "The voice model answered without sound.", later(1))
+    await keepClipsWaiting(db(), [first.clipId, second.clipId], later(4))
+    const clips = await clipsOf(tenzin, id, later(8))
+    expect(clips.map((clip) => [clip.sceneIndex, clip.status])).toEqual([
+      [1, "failed"],
+      [2, "recording"],
+    ])
+    await expect(startClips(db(), tenzin, id, [2], later(8))).rejects.toThrow("being recorded")
+    expect((await clipsOf(tenzin, id, later(10)))[1].status).toBe("failed")
   })
 
   it("times the scenes once every one is recorded, and goes stale when the words change or the scene is gone", async () => {
