@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import type { Brief, ScriptSource } from "../script/rules"
+import type { Book } from "../storybook/rules"
 
 /* The studio's own database. It follows the main site's conventions (uuid
    keys, timestamptz, `<table>_<columns>_idx`) but shares no tables with it:
@@ -481,6 +482,42 @@ export const scriptAudio = pgTable(
   ],
 )
 
+/* A storybook: a story's words and pictures laid out as a book to read.
+   It is a copy, so it outlives the script it was made from. The book
+   itself (cover, openings, style) is one value, read and saved whole
+   (lib/storybook/rules.ts, bookSchema). Written only in lib/storybooks.ts. */
+export const storybooks = pgTable(
+  "storybooks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The story it was made from, while that exists: a new cover is drawn in its look. */
+    scriptId: uuid("script_id").references(() => scripts.id, { onDelete: "set null" }),
+    book: jsonb("book").$type<Book>().notNull(),
+    /** Goes up by one with every save. A save names the revision it began from. */
+    revision: integer("revision").default(1).notNull(),
+    /** Every picture the book can show: the story's frames as they were, then the covers drawn for it. */
+    pictureIds: uuid("picture_ids")
+      .array()
+      .default(sql`'{}'::uuid[]`)
+      .notNull(),
+    /** Whether a cover is being drawn, and how the last drawing ended. */
+    coverStatus: sheetStatus("cover_status").default("none").notNull(),
+    coverAskedAt: timestamp("cover_asked_at", { withTimezone: true }),
+    /** Why the last drawing failed, in words for the creator. */
+    coverError: text("cover_error"),
+    ...timestamps,
+  },
+  (table) => [
+    index("storybooks_user_id_updated_at_idx").on(table.userId, table.updatedAt),
+    index("storybooks_script_id_idx").on(table.scriptId),
+    index("storybooks_picture_ids_idx").using("gin", table.pictureIds),
+  ],
+)
+
+export type StorybookRow = typeof storybooks.$inferSelect
 export type MediaAssetRow = typeof mediaAssets.$inferSelect
 export type ScriptAudioRow = typeof scriptAudio.$inferSelect
 export type ScriptCharacterRow = typeof scriptCharacters.$inferSelect
