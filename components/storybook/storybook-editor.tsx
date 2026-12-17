@@ -61,6 +61,7 @@ import {
   SHADOW_BLUR,
   MAX_OPENING_TEXT,
   MAX_OPENINGS,
+  pageRatio,
   pictureRatio,
   styleOf,
   type Book,
@@ -213,8 +214,9 @@ export function StorybookEditor({ storybook: initial, drawing }: { storybook: St
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-4 lg:self-start">
           <section aria-label="The page" className="flex flex-col gap-3">
-            {/* The line around it is the paper's edge: white paper on a white screen has none. */}
-            <div className="outline-1 outline-border">
+            {/* The line around it is the paper's edge: white paper on a white screen has none. The cover is
+                one page, so half as wide as the openings and as high: nothing moves between them. */}
+            <div className={cn("outline-1 outline-border", !opening && "mx-auto w-full sm:w-1/2")}>
               {opening ? (
                 <OpeningView whole={whole} opening={opening} picture={pictureOf(opening.pictureId)} onFit={setFit} />
               ) : (
@@ -311,7 +313,7 @@ function Saving({ state }: { state: SaveState }) {
 
 /* ---------- the pages ---------- */
 
-/** How wide a page is drawn before it is made a thumbnail, so that its words are never set too small for the browser. */
+/** How wide an opening is drawn before it is made a thumbnail, so that its words are never set too small for the browser. */
 const DRAWN_WIDTH = 720
 const THUMB_WIDTH = 104
 
@@ -346,7 +348,7 @@ function Thumbnails({
   return (
     <nav aria-label="Pages of the storybook" className="min-w-0">
       <ol ref={row} className="flex gap-3 overflow-x-auto overscroll-x-contain p-1">
-        <Thumbnail label="Cover" current={chosen === COVER} height={height} onChoose={() => onChoose(COVER)}>
+        <Thumbnail label="Cover" current={chosen === COVER} pages={1} height={height} onChoose={() => onChoose(COVER)}>
           <CoverView whole={whole} cover={book.cover} picture={pictureOf(book.cover.pictureId)} />
         </Thumbnail>
         {book.openings.map((opening, index) => (
@@ -354,6 +356,7 @@ function Thumbnails({
             key={opening.id}
             label={`Page ${index + 1}`}
             current={chosen === opening.id}
+            pages={2}
             height={height}
             onChoose={() => onChoose(opening.id)}
           >
@@ -368,12 +371,15 @@ function Thumbnails({
 function Thumbnail({
   label,
   current,
+  pages,
   height,
   onChoose,
   children,
 }: {
   label: string
   current: boolean
+  /** How many pages wide it is. */
+  pages: 1 | 2
   height: number
   onChoose: () => void
   children: React.ReactNode
@@ -389,9 +395,12 @@ function Thumbnail({
         <span
           aria-hidden
           className="block overflow-hidden outline-1 outline-border group-hover:outline-foreground/40 group-focus-visible:outline-2 group-focus-visible:outline-ring group-aria-[current=page]:outline-2 group-aria-[current=page]:outline-primary"
-          style={{ width: THUMB_WIDTH, height }}
+          style={{ width: (THUMB_WIDTH * pages) / 2, height }}
         >
-          <span className="block origin-top-left" style={{ width: DRAWN_WIDTH, transform: `scale(${THUMB_WIDTH / DRAWN_WIDTH})` }}>
+          <span
+            className="block origin-top-left"
+            style={{ width: (DRAWN_WIDTH * pages) / 2, transform: `scale(${THUMB_WIDTH / DRAWN_WIDTH})` }}
+          >
             {children}
           </span>
         </span>
@@ -511,7 +520,7 @@ function CoverFields({
         ))}
       </div>
       <LineFields cover={cover} line={line} onChoose={onChoose} onChange={onChange} />
-      <PictureFields placed={cover} pictures={storybook.pictures} ratio={BOOK_RATIOS[format]} onChange={onChange} />
+      <PictureFields placed={cover} pictures={storybook.pictures} ratio={pageRatio(format)} onChange={onChange} />
       {drawable || busy ? (
         <div className="flex flex-col gap-3 border-t pt-4">
           <Field>

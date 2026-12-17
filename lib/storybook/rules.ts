@@ -11,8 +11,8 @@ import { citedKeys, plainText, scenes, type Format, type ScriptSource } from "..
    story it was made from, words and pictures as they were that day; from
    then on the two are edited apart.
 
-   The cover is as large as an opening, so the book keeps one shape from its
-   first page to its last. A picture always fills the part of the book it is
+   The cover is one page in size, as a book's is: opened, it lies beside the
+   first page it was over. A picture always fills the part of the book it is
    on: where the two differ in shape its edges are cut, around a point the
    creator can move.
 
@@ -23,6 +23,9 @@ import { citedKeys, plainText, scenes, type Format, type ScriptSource } from "..
    were drawn in. A wide frame fills both pages, and half of it one page; a
    square or a tall one fits a single page whole. */
 export const BOOK_RATIOS: Record<Format, number> = { "16:9": 16 / 9, "1:1": 2, "9:16": 9 / 8 }
+
+/** One page's width over its height, and so the cover's. */
+export const pageRatio = (format: Format) => BOOK_RATIOS[format] / 2
 
 export const FONTS = [
   { key: "lora", label: "Lora", note: "a book's serif" },
@@ -92,8 +95,7 @@ export const DEFAULT_SHADOW = { strength: 50, blur: 45 } as const
 
 /** The width over the height of the part of the book a picture fills: one page, or both. */
 export function pictureRatio(format: Format, layout: LayoutKey): number {
-  const both = BOOK_RATIOS[format]
-  return layout === "words-first" || layout === "picture-first" ? both / 2 : both
+  return layout === "words-first" || layout === "picture-first" ? pageRatio(format) : BOOK_RATIOS[format]
 }
 
 /** Which way a picture can be moved in a place of this shape: along the edges that are cut. Both, where its size is not known. */
@@ -141,8 +143,9 @@ export type Opening = z.infer<typeof openingSchema>
    shares of the room left over, as a background's position is in CSS: 0 is
    against the left or the top edge, 50 the middle, 100 against the other
    edge. So words are inside the cover wherever they are put, however long
-   they get. `size` is a percentage of a page's width, and `width` how much
-   of the cover's they may take before they go on to a new line. */
+   they get. `size` and `width` are percentages of the cover's width, which
+   is a page's: how large the letters are, and how much of it the words may
+   take before they go on to a new line. */
 const placeSchema = z.object({
   x: z.number().min(0).max(100),
   y: z.number().min(0).max(100),
@@ -161,7 +164,7 @@ export type Place = z.infer<typeof placeSchema>
 
 const DEFAULT_PLACES: Record<CoverLine, Place> = {
   title: { x: 50, y: 4, size: 10, width: 90, ink: "#2b2320", shadow: DEFAULT_SHADOW },
-  subtitle: { x: 50, y: 26, size: 5.5, width: 80, ink: "#2b2320", shadow: DEFAULT_SHADOW },
+  subtitle: { x: 50, y: 34, size: 5.5, width: 80, ink: "#2b2320", shadow: DEFAULT_SHADOW },
   author: { x: 50, y: 97, size: 5, width: 80, ink: "#2b2320", shadow: DEFAULT_SHADOW },
 }
 
@@ -170,20 +173,52 @@ const coverSchema = z.object({
   subtitle: z.string().max(MAX_COVER_TEXT),
   author: z.string().max(MAX_COVER_TEXT),
   // A book from before its words could be placed has none: they go where a new book's do.
-  places: z.object({ title: placeSchema, subtitle: placeSchema, author: placeSchema }).default(DEFAULT_PLACES),
+  places: z.object({ title: placeSchema, subtitle: placeSchema, author: placeSchema }).optional(),
+  /** Says that the words were placed on a cover of one page. Without it, they were on one as wide as the open book. */
+  shape: z.literal("page").optional(),
   ...placedPicture,
 })
-export type Cover = z.infer<typeof coverSchema>
+export type Cover = Omit<z.infer<typeof coverSchema>, "places" | "shape"> & { places: Record<CoverLine, Place>; shape: "page" }
 
-export const bookSchema = z.object({
-  /** The shape the story's frames were drawn in, which gives the book its shape. */
-  format: z.enum(["16:9", "9:16", "1:1"]),
-  /** The language of the words, as a code. Null when not known. */
-  language: z.string().max(35).nullable(),
-  style: styleSchema,
-  cover: coverSchema,
-  openings: z.array(openingSchema).min(1).max(MAX_OPENINGS),
-})
+/* Words placed on a cover twice as wide, on one of a page: they keep their
+   size, so a line may take up to twice the share of the width it did, and a
+   long title goes on to more lines. Where it would then run into the line
+   under it, that is put below. How long a title is can only be judged here,
+   by the letters in it; a creator who sees it differently drags it. */
+function onOnePage(cover: z.infer<typeof coverSchema>, places: Record<CoverLine, Place>, format: Format): Record<CoverLine, Place> {
+  const wider = (place: Place): Place => ({ ...place, width: Math.min(94, place.width * 2) })
+  const { title, subtitle, author } = { title: wider(places.title), subtitle: wider(places.subtitle), author: wider(places.author) }
+  if (!cover.title.trim() || !cover.subtitle.trim()) return { title, subtitle, author }
+  // In widths of the page, with the space CoverView leaves around words.
+  const space = 0.05
+  const high = 1 / pageRatio(format)
+  const box = (words: string, { size, width, y }: Place, leading: number) => {
+    const lines = Math.ceil((words.trim().length * 0.55 * size) / (width - space * 100))
+    const height = Math.min(high, (lines * leading * size) / 100 + space)
+    return { top: (y / 100) * (high - height), height }
+  }
+  const [over, under] = [box(cover.title, title, 1.1), box(cover.subtitle, subtitle, 1.3)]
+  const below = over.top + over.height
+  if (under.top >= below || under.top + under.height <= over.top) return { title, subtitle, author }
+  const y = Math.min(100, Math.round((below / Math.max(0.01, high - under.height)) * 1000) / 10)
+  return { title, subtitle: { ...subtitle, y }, author }
+}
+
+export const bookSchema = z
+  .object({
+    /** The shape the story's frames were drawn in, which gives the book its shape. */
+    format: z.enum(["16:9", "9:16", "1:1"]),
+    /** The language of the words, as a code. Null when not known. */
+    language: z.string().max(35).nullable(),
+    style: styleSchema,
+    cover: coverSchema,
+    openings: z.array(openingSchema).min(1).max(MAX_OPENINGS),
+  })
+  .transform(({ cover, ...book }) => {
+    const { places, shape } = cover
+    const placed = !places ? DEFAULT_PLACES : shape ? places : onOnePage(cover, places, book.format)
+    return { ...book, cover: { ...cover, places: placed, shape: "page" } satisfies Cover as Cover }
+  })
 export type Book = z.infer<typeof bookSchema>
 
 export const DEFAULT_STYLE: Style = { font: "lora", size: "medium", align: "start", ink: "#2b2320", paper: "#fdf8ee" }
@@ -192,6 +227,9 @@ export const DEFAULT_STYLE: Style = { font: "lora", size: "medium", align: "star
 export const styleOf = (book: Style, opening: Opening): Style => ({ ...book, ...opening.style })
 
 const centred = { focusX: 50, focusY: 50 } as const
+
+/** The id of the page a book ends with: the passages its story draws on, where it names any, and whose studio made it. */
+export const CLOSING = "sources"
 
 export const blankOpening = (id: string): Opening => ({ id, text: "", layout: "words", pictureId: null, ...centred, style: {} })
 
@@ -216,14 +254,14 @@ export type Story = {
 }
 
 /* The book a story begins as: its title and author on the cover, over the
-   first scene's picture; an opening per scene; and, where the story draws
-   on passages, an opening at the end that names them. `pictures` has the
-   picture of each scene, in order. */
+   first scene's picture; an opening per scene; and a closing one that names
+   the passages the story draws on, if any. `pictures` has the picture of
+   each scene, in order. */
 export function bookFrom(story: Story, pictures: string[]): Book {
   const cited = citedKeys(story.body).flatMap((key) => story.sources.find((source) => source.key === key) ?? [])
   const titles = [...new Set(cited.map((source) => source.title.trim()).filter(Boolean))]
   const english = story.language === null || story.language.startsWith("en")
-  const credits = [...(english ? ["This story draws on"] : []), ...titles].join("\n").slice(0, MAX_OPENING_TEXT)
+  const credits = titles.length === 0 ? "" : [...(english ? ["This story draws on"] : []), ...titles].join("\n").slice(0, MAX_OPENING_TEXT)
   // The title is on the cover: a heading that only repeats it is left off the page.
   const untitled = story.body.replace(/^#{1,6}[ \t]+(.+)$/gm, (line, heading: string) =>
     plainText(heading).toLowerCase() === story.title.trim().toLowerCase() ? "" : line,
@@ -243,13 +281,14 @@ export function bookFrom(story: Story, pictures: string[]): Book {
       subtitle: "",
       author: story.author.slice(0, MAX_COVER_TEXT),
       places: DEFAULT_PLACES,
+      shape: "page",
       pictureId: pictures[0] ?? null,
       ...centred,
     },
     openings: [
-      ...openings,
-      ...(titles.length > 0 ? [{ ...blankOpening("sources"), text: credits, style: { size: "small", align: "center" } } as Opening] : []),
-    ].slice(0, MAX_OPENINGS),
+      ...openings.slice(0, MAX_OPENINGS - 1),
+      { ...blankOpening(CLOSING), text: credits, style: { size: "small", align: "center" } },
+    ],
   }
 }
 
@@ -257,6 +296,24 @@ export function bookFrom(story: Story, pictures: string[]): Book {
 export const picturesIn = (book: Book): string[] => [
   ...new Set([book.cover.pictureId, ...book.openings.map((opening) => opening.pictureId)].filter((id): id is string => id !== null)),
 ]
+
+/* The clip that reads a page aloud: the newest that says the page's words,
+   whichever scene it was recorded for, so pages can be moved about. A page
+   whose words were changed in the book has none, rather than a voice that
+   says something else. The first scene's clip also reads the story's
+   heading, which is left off its page (bookFrom). */
+export function readingFor<R extends { sceneIndex: number; narration: string }>(
+  opening: Pick<Opening, "id" | "text">,
+  readings: R[],
+): R | null {
+  const words = opening.text.replace(/\s+/g, " ").trim()
+  if (!words) return null
+  return (
+    readings.find(({ narration }) => narration === words) ??
+    readings.find(({ sceneIndex, narration }) => opening.id === `scene-${sceneIndex}` && narration.endsWith(` ${words}`)) ??
+    null
+  )
+}
 
 const channel = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
 const luminance = (hex: string) =>

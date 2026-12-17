@@ -15,14 +15,18 @@ import { BOOK_RATIOS, type Book } from "@/lib/storybook/rules"
    and nothing else of the page. The pages are put off the side of the
    screen at the size they are printed at, their faces and pictures waited
    for, and the print window opened; once it closes they are taken away.
-   The cover and each opening are one page of the PDF, all of one size. */
+   The cover and each opening are one page of the PDF, the cover's half as
+   wide. A browser that gives every page one size has the cover in the
+   middle of its own. */
 
 const WIDTH = 1536
 
 const printRules = (height: number) => `
 @page { size: ${WIDTH}px ${height}px; margin: 0 }
+@page cover { size: ${WIDTH / 2}px ${height}px; margin: 0 }
 [data-print-book] { position: fixed; top: 0; left: -10000px; width: ${WIDTH}px; print-color-adjust: exact; -webkit-print-color-adjust: exact }
 [data-print-book] > div { width: ${WIDTH}px; height: ${height}px; overflow: hidden; break-after: page; break-inside: avoid }
+[data-print-book] > div[data-cover] { page: cover; width: ${WIDTH / 2}px; margin: 0 auto }
 [data-print-book] > div:last-of-type { break-after: auto }
 @media print {
   html, body { display: block; height: auto; min-height: 0; margin: 0; background: none }
@@ -96,7 +100,7 @@ function PrintedBook({ book, pictureOf, onDone }: { book: Book; pictureOf: (id: 
   return (
     <div ref={root} data-print-book aria-hidden className={bookFonts}>
       <style>{printRules(WIDTH / BOOK_RATIOS[book.format])}</style>
-      <div>
+      <div data-cover>
         <CoverView whole={book} cover={book.cover} picture={pictureOf(book.cover.pictureId)} />
       </div>
       {book.openings.map((opening) => (

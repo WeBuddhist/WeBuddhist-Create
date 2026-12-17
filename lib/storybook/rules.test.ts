@@ -4,10 +4,12 @@ import {
   blankOpening,
   bookFrom,
   bookSchema,
+  CLOSING,
   COLOURS,
   DEFAULT_STYLE,
   MAX_OPENING_TEXT,
   movable,
+  pageRatio,
   pictureRatio,
   picturesIn,
   readable,
@@ -46,8 +48,11 @@ describe("the book a story begins as", () => {
     ])
   })
 
-  it("has no page of passages when none is cited, and no English on it when the story is not in English", () => {
-    expect(bookFrom(story({ body: "It waited." }), ids).openings).toHaveLength(1)
+  it("names no passages on its last page when none is cited, and has no English there when the story is not in English", () => {
+    expect(bookFrom(story({ body: "It waited." }), ids).openings.map(({ id, text }) => [id, text])).toEqual([
+      ["scene-1", "It waited."],
+      [CLOSING, ""],
+    ])
     const tibetan = bookFrom(story({ language: "bo" }), ids)
     expect(tibetan.openings[2].text).toBe("The Dhammapada")
   })
@@ -99,10 +104,32 @@ describe("a book", () => {
     const book = bookFrom(story(), ids)
     const before = {
       ...book,
-      cover: { ...book.cover, places: undefined, layout: "under", fit: "fill" },
+      cover: { ...book.cover, places: undefined, shape: undefined, layout: "under", fit: "fill" },
       openings: book.openings.map((one) => ({ ...one, fit: "whole" })),
     }
     expect(bookSchema.parse(before)).toEqual(book)
+  })
+
+  it("saved when its cover was as wide as the open book has its words on one page, none over another", () => {
+    const book = bookFrom(story({ title: "The Apricot Tree and the Seasons" }), ids)
+    const place = (y: number, size: number, width: number) => ({ ...book.cover.places.title, y, size, width })
+    const places = { title: place(6.6, 10, 90), subtitle: place(19.1, 5.5, 80), author: place(97, 5, 30) }
+    const wide = { ...book, cover: { ...book.cover, subtitle: "A tale of Pema", places, shape: undefined } }
+    const now = bookSchema.parse(wide)
+    // The title takes two lines now, so what was under one is put under both; nothing else moves.
+    expect(now.cover.places.title).toEqual({ ...places.title, width: 94 })
+    expect(now.cover.places.subtitle.y).toBeGreaterThan(28)
+    expect(now.cover.places.subtitle.y).toBeLessThan(40)
+    expect(now.cover.places.author).toEqual({ ...places.author, width: 60 })
+    // Once only: from then on they stay where the creator puts them.
+    expect(bookSchema.parse(now)).toEqual(now)
+    const apart = bookSchema.parse({ ...wide, cover: { ...wide.cover, places: { ...places, subtitle: place(60, 5.5, 80) } } })
+    expect(apart.cover.places.subtitle.y).toBe(60)
+  })
+
+  it("has a cover of one page", () => {
+    expect(movable({ width: 1376, height: 768 }, pageRatio("16:9"))).toEqual({ x: true, y: false })
+    expect(pageRatio("16:9")).toBe(pictureRatio("16:9", "words-first"))
   })
 
   it("names each picture once", () => {

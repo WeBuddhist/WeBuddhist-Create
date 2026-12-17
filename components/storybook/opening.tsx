@@ -8,8 +8,10 @@ import { FittedWords } from "@/components/storybook/fitted-words"
 import type { MediaView } from "@/lib/media-rules"
 import {
   BOOK_RATIOS,
+  CLOSING,
   COVER_LINES,
   isLight,
+  pageRatio,
   readable,
   shareOf,
   styleOf,
@@ -22,10 +24,10 @@ import {
 } from "@/lib/storybook/rules"
 
 /* The book itself, as it is drawn everywhere: in the editor, as a
-   thumbnail, in the reader and in the PDF. The cover and every opening are
-   the same size. Every length is a part of one page's width, `--page`, half
-   of that, so each of them is the same picture larger or smaller. Nothing
-   here can be clicked or changed. */
+   thumbnail, in the reader and in the PDF. An opening is two pages wide and
+   the cover one, all of one height. Every length is a part of one page's
+   width, `--page`, so each of them is the same picture larger or smaller.
+   Nothing here can be clicked or changed. */
 
 /** What all the pages of a book have in common. Kept apart from the rest, so that typing on one page redraws that page. */
 export type Whole = Pick<Book, "format" | "language" | "style">
@@ -48,35 +50,44 @@ function Picture({ place, picture }: { place: Pick<Opening, "focusX" | "focusY">
   )
 }
 
-/* The open book's two pages. On a narrow screen, where they are asked to
-   stack, one page stands under the other and the words are as long as they
-   are. `halves` is false where one thing is across both pages: stacked,
-   that is a single page. */
+/* The open book's two pages, or the one of the cover. On a narrow screen,
+   where they are asked to stack, one page stands under the other and the
+   words are as long as they are. `halves` is false where one thing is
+   across both pages: stacked, that is a single page. */
 function Sheet({
   whole,
   style,
-  stacks,
-  halves,
+  single = false,
+  stacks = false,
+  halves = false,
   children,
 }: {
   whole: Whole
   style: Style
-  stacks: boolean
-  halves: boolean
+  single?: boolean
+  stacks?: boolean
+  halves?: boolean
   children: ReactNode
 }) {
-  const ratio = BOOK_RATIOS[whole.format]
   return (
     <div className="@container w-full">
       <div
         className={cn(
           // Figures as the face has them, whatever is around the book: asked for
           // equal ones, some faces widen their spaces too, and lines break elsewhere.
-          "relative flex aspect-(--both) w-full overflow-hidden normal-nums [--page:50cqw]",
+          "relative flex w-full overflow-hidden normal-nums",
+          single ? "aspect-(--one) [--page:100cqw]" : "aspect-(--both) [--page:50cqw]",
           stacks && "max-sm:[--page:100cqw]",
           stacks && (halves ? "max-sm:aspect-auto max-sm:flex-col" : "max-sm:aspect-(--one)"),
         )}
-        style={{ "--both": ratio, "--one": ratio / 2, backgroundColor: style.paper, color: style.ink } as CSSProperties}
+        style={
+          {
+            "--both": BOOK_RATIOS[whole.format],
+            "--one": pageRatio(whole.format),
+            backgroundColor: style.paper,
+            color: style.ink,
+          } as CSSProperties
+        }
       >
         {children}
       </div>
@@ -93,10 +104,11 @@ type OpeningProps = {
   onFit?: (fit: number) => void
 }
 
-/** Two pages side by side, or one picture or text across both. Tibetan stacks its letters, so its lines are set further apart. */
+/** Two pages side by side, or one picture across both. Words alone are on the right page, the left one left blank: none run over the spine. Tibetan stacks its letters, so its lines are set further apart. */
 export const OpeningView = memo(function OpeningView({ whole, opening, picture, stacks = false, onFit }: OpeningProps) {
   const style = styleOf(whole.style, opening)
-  const halves = opening.layout === "words-first" || opening.layout === "picture-first"
+  const halves = opening.layout !== "picture"
+  const alone = opening.layout === "words"
   const part = cn("relative min-w-0", halves ? "w-1/2" : "w-full", stacks && "max-sm:w-full")
 
   const words = (
@@ -104,7 +116,12 @@ export const OpeningView = memo(function OpeningView({ whole, opening, picture, 
       key="words"
       content={[opening.text, opening.layout, whole.format, ...Object.values(style)].join("|")}
       onFit={onFit}
-      className={cn(part, "justify-center p-[calc(var(--page)*0.1)]", stacks && halves && "max-sm:overflow-visible")}
+      className={cn(
+        part,
+        "justify-center p-[calc(var(--page)*0.1)]",
+        stacks && "max-sm:overflow-visible",
+        stacks && alone && "max-sm:aspect-(--one)",
+      )}
     >
       <p
         lang={whole.language ?? undefined}
@@ -129,7 +146,16 @@ export const OpeningView = memo(function OpeningView({ whole, opening, picture, 
     <Sheet whole={whole} style={style} stacks={stacks} halves={halves}>
       {opening.layout === "words-first" ? [words, shown] : null}
       {opening.layout === "picture-first" ? [shown, words] : null}
-      {opening.layout === "words" ? words : null}
+      {alone ? [<div key="blank" className={cn("w-1/2", stacks && "max-sm:hidden")} />, words] : null}
+      {alone && opening.id === CLOSING ? (
+        <p
+          lang="en"
+          className={cn("absolute right-0 bottom-[calc(var(--page)*0.05)] w-1/2 text-center opacity-75", stacks && "max-sm:w-full")}
+          style={wordStyle(style, 2.8)}
+        >
+          Powered by WeBuddhist
+        </p>
+      ) : null}
       {opening.layout === "picture" ? shown : null}
     </Sheet>
   )
@@ -155,7 +181,7 @@ const shadowStyle = ({ ink, shadow }: Pick<Place, "ink" | "shadow">) => {
   return { "--shadow": colour, "--blur": `${shadow.blur / 100}em` } as CSSProperties
 }
 
-/** The cover, as large as the open book: a picture to every edge, and the words on it, each where it was put. */
+/** The cover, one page in size: a picture to every edge, and the words on it, each where it was put. */
 export const CoverView = memo(function CoverView({
   whole,
   cover,
@@ -172,7 +198,7 @@ export const CoverView = memo(function CoverView({
 }) {
   const { style } = whole
   return (
-    <Sheet whole={whole} style={style} stacks={false} halves={false}>
+    <Sheet whole={whole} style={style} single>
       <Picture place={cover} picture={picture} />
       {COVER_LINES.map(({ key }) => {
         if (!cover[key].trim()) return null

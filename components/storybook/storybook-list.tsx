@@ -8,7 +8,7 @@ import type { StorybookCard } from "@/lib/storybooks"
 /** Storybooks as their covers, as many across as fit. */
 export function StorybookList({ storybooks }: { storybooks: StorybookCard[] }) {
   return (
-    <ul className={`grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-6 ${bookFonts}`}>
+    <ul className={`grid grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-6 ${bookFonts}`}>
       {storybooks.map((storybook) => (
         <li key={storybook.id} className="min-w-0">
           <Link
