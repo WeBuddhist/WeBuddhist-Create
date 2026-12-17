@@ -60,12 +60,15 @@ export function ScriptReader({
   script: initial,
   drawing = false,
   speaking = false,
+  storybooks = [],
 }: {
   script: ScriptView
   /** Whether this deployment can draw pictures. */
   drawing?: boolean
   /** Whether this deployment can record a voice-over. */
   speaking?: boolean
+  /** The storybooks its owner has made from it. */
+  storybooks?: { id: string; title: string }[]
 }) {
   const script = useScript(initial)
   const [error, setError] = useState<string | null>(null)
@@ -210,7 +213,7 @@ export function ScriptReader({
       {editing ? (
         <Editor script={script} onDone={() => setEditing(false)} onError={setError} />
       ) : (
-        <Board script={script} drawing={drawing} speaking={speaking} onError={setError} />
+        <Board script={script} drawing={drawing} speaking={speaking} storybooks={storybooks} onError={setError} />
       )}
     </div>
   )
@@ -362,7 +365,7 @@ function DeleteButton({ scriptId, onError }: { scriptId: string; onError: (messa
           <AlertDialogTitle>Delete this script?</AlertDialogTitle>
           <AlertDialogDescription>
             The script and its list of sources are removed for good. If it is shared, it leaves the directory; copies other creators made of
-            it stay theirs.
+            it stay theirs. Storybooks you made from it stay too.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

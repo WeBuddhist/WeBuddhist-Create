@@ -59,14 +59,14 @@ describe("the studio's links to its tools", () => {
 describe("the pages in Script's menu", () => {
   const places = studioTools.find((tool) => tool.id === "script")?.places ?? []
 
-  it("are Write, My scripts and Directory", () => {
-    expect(places.map((place) => place.name)).toEqual(["Write", "My scripts", "Directory"])
+  it("are Write, My scripts, Storybooks and Directory", () => {
+    expect(places.map((place) => place.name)).toEqual(["Write", "My scripts", "Storybooks", "Directory"])
     // Each says in a line what is there.
     for (const place of places) expect(place.description).not.toBe("")
   })
 
   it("mark the one you are on", () => {
-    for (const href of ["/studio/script", "/studio/script/scripts", "/studio/script/directory"]) {
+    for (const href of ["/studio/script", "/studio/script/scripts", "/studio/script/storybooks", "/studio/script/directory"]) {
       expect(currentPlace(places, href)?.href).toBe(href)
     }
   })

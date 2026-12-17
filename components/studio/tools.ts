@@ -1,5 +1,6 @@
 import type { Icon } from "@phosphor-icons/react"
 import {
+  BookOpenIcon,
   BooksIcon,
   CompassIcon,
   FilesIcon,
@@ -52,10 +53,11 @@ export const studioTools: StudioTool[] = [
       "Say what the story is about, who it is for and how long it runs. It is written as a script, scene by scene, with the library passages it draws on kept beside it.",
     icon: TextAlignLeftIcon,
     href: "/studio/script",
-    // "Write" is only its own address: a script's page is under it, and is none of the three.
+    // "Write" is only its own address: a script's page is under it, and is none of these.
     places: [
       { name: "Write", description: "Plan a story and have it written", icon: PenNibIcon, href: "/studio/script", exact: true },
       { name: "My scripts", description: "Every story you have started", icon: FilesIcon, href: "/studio/script/scripts" },
+      { name: "Storybooks", description: "Picture books made from your stories", icon: BookOpenIcon, href: "/studio/script/storybooks" },
       { name: "Directory", description: "Scripts other creators have shared", icon: UsersThreeIcon, href: "/studio/script/directory" },
     ],
   },

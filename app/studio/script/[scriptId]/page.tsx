@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { isImageConfigured, isSpeechConfigured } from "@/lib/script/model"
 import { getScript } from "@/lib/scripts"
+import { storybooksOf } from "@/lib/storybooks"
 
 export const metadata: Metadata = { title: "Script" }
 
@@ -32,7 +33,8 @@ async function Script({ params }: Pick<PageProps<"/studio/script/[scriptId]">, "
 
   const script = await getScript(db(), user.id, scriptId)
   if (!script) notFound()
-  return <ScriptReader script={script} drawing={isImageConfigured()} speaking={isSpeechConfigured()} />
+  const storybooks = script.mine ? await storybooksOf(db(), user.id, script.id) : []
+  return <ScriptReader script={script} drawing={isImageConfigured()} speaking={isSpeechConfigured()} storybooks={storybooks} />
 }
 
 function ScriptSkeleton() {

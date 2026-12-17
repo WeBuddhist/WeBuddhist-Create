@@ -29,10 +29,12 @@ type Props = {
   drawing: boolean
   /** Whether this deployment can record a voice-over. */
   speaking: boolean
+  /** The storybooks its owner has made from it. */
+  storybooks: { id: string; title: string }[]
   onError: (message: string | null) => void
 }
 
-export function Board({ script, drawing, speaking, onError }: Props) {
+export function Board({ script, drawing, speaking, storybooks, onError }: Props) {
   const [stage, setStage] = useState<Stage>("script")
   const durations = measuredDurations(script.audio, scenesOf(script.body).length)
   const stages: { value: Stage; title: string }[] = [
@@ -77,7 +79,14 @@ export function Board({ script, drawing, speaking, onError }: Props) {
       </Panel>
 
       <Panel value="storyboard">
-        <StoryboardColumn script={script} drawing={drawing} speaking={speaking} durations={durations} onError={onError} />
+        <StoryboardColumn
+          script={script}
+          drawing={drawing}
+          speaking={speaking}
+          storybooks={storybooks}
+          durations={durations}
+          onError={onError}
+        />
       </Panel>
     </Tabs>
   )

@@ -14,6 +14,7 @@ import { ClipStatus, currentClip, GoneClips, SceneClip, voiced } from "@/compone
 import { currentFrame, FrameStatus, GoneFrames, pictured, SceneFrame } from "@/components/script/scene-frame"
 import { SceneSummary, SceneTimes } from "@/components/script/scenes"
 import { VoiceChoice } from "@/components/script/voice-choice"
+import { MakeStorybook } from "@/components/storybook/make-storybook"
 import { chooseVoiceAction } from "@/app/studio/script/actions"
 import type { FrameView } from "@/lib/frames"
 import type { ScriptView } from "@/lib/scripts"
@@ -39,7 +40,8 @@ import type { ClipView } from "@/lib/voice"
    and to draw the sheets first. The voice is chosen for the whole story,
    behind a button that names it. Frames and clips of scenes that are no
    longer in the script are listed apart. The storyboard is copied from the
-   page's Copy menu (copy-menu.tsx), with the script's other copies. */
+   page's Copy menu (copy-menu.tsx), with the script's other copies. Above
+   the cards, once there is a frame, is the way to a storybook of the story. */
 
 type Props = {
   script: ScriptView
@@ -47,6 +49,8 @@ type Props = {
   drawing: boolean
   /** Whether this deployment can record a voice-over. */
   speaking: boolean
+  /** The storybooks its owner has made from it. */
+  storybooks: { id: string; title: string }[]
   /** How long each scene's recording plays, where it has one (measuredDurations), for the times on the cards. */
   durations: (number | null)[]
   onError: (message: string | null) => void
@@ -124,7 +128,7 @@ function useSceneRun(url: string, unavailable: string, onError: (message: string
   }
 }
 
-export function StoryboardColumn({ script, drawing, speaking, durations, onError }: Props) {
+export function StoryboardColumn({ script, drawing, speaking, storybooks, durations, onError }: Props) {
   const list = byScene(script, durations)
   const approved = script.look.approvedAt !== null
   const drawable = script.mine && approved && drawing && list.length > 0
@@ -226,6 +230,10 @@ export function StoryboardColumn({ script, drawing, speaking, durations, onError
             </CollapsibleContent>
           ) : null}
         </Collapsible>
+      ) : null}
+
+      {script.mine && (script.frames.length > 0 || storybooks.length > 0) ? (
+        <MakeStorybook script={script} storybooks={storybooks} onError={onError} />
       ) : null}
 
       <ol className="flex flex-col gap-4">

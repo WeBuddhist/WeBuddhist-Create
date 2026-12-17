@@ -1,0 +1,39 @@
+import type { Metadata } from "next"
+import { Suspense } from "react"
+import { notFound } from "next/navigation"
+import { z } from "zod"
+
+import { Skeleton } from "@/components/ui/skeleton"
+import { StorybookReader } from "@/components/storybook/storybook-reader"
+import { requireUser } from "@/lib/auth"
+import { db } from "@/lib/db"
+import { getStorybook } from "@/lib/storybooks"
+
+export const metadata: Metadata = { title: "Read the storybook" }
+
+/** One of the creator's storybooks, to read. */
+export default function ReadStorybookPage({ params }: PageProps<"/studio/script/storybooks/[bookId]/read">) {
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-6 sm:px-8">
+      <Suspense
+        fallback={
+          <div role="status" className="flex flex-col gap-4">
+            <span className="sr-only">Loading the storybook</span>
+            <Skeleton className="h-8 w-72 max-w-full" />
+            <Skeleton className="h-96 w-full" />
+          </div>
+        }
+      >
+        <Storybook params={params} />
+      </Suspense>
+    </main>
+  )
+}
+
+async function Storybook({ params }: Pick<PageProps<"/studio/script/storybooks/[bookId]/read">, "params">) {
+  const { bookId } = await params
+  const user = await requireUser(`/studio/script/storybooks/${bookId}/read`)
+  const storybook = z.uuid().safeParse(bookId).success ? await getStorybook(db(), user.id, bookId) : null
+  if (!storybook) notFound()
+  return <StorybookReader key={storybook.id} storybook={storybook} />
+}
