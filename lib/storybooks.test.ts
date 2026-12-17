@@ -8,7 +8,7 @@ import { cleanUpMedia, deleteAsset } from "@/lib/media"
 import { MAX_IMAGES_PER_DAY, type Brief } from "@/lib/script/rules"
 import { approveLook, deleteScript, finishBrief, finishScript, getScript, startFromBrief, startScript } from "@/lib/scripts"
 import { resetStorage } from "@/lib/storage"
-import type { Book } from "@/lib/storybook/rules"
+import { readingFor, type Book } from "@/lib/storybook/rules"
 import {
   createStorybook,
   deleteStorybook,
@@ -22,7 +22,9 @@ import {
   storybooksOf,
 } from "@/lib/storybooks"
 import { findOrCreateUser } from "@/lib/users"
+import { finishClip, startClips } from "@/lib/voice"
 import { startFakeS3 } from "@/tests/fake-s3"
+import { wav } from "@/tests/wav"
 
 /* Storybooks against the database and a stand-in for S3: made from a
    finished storyboard, changed, given a new cover, and outliving the story
@@ -110,6 +112,7 @@ describe("making a storybook", () => {
     expect(made.book.openings.map(({ text, pictureId }) => [text, pictureId])).toEqual([
       ["The fox came.", newest(1)],
       ["It waited.", newest(2)],
+      ["", null],
     ])
     expect(made.book.cover).toMatchObject({ title: "The fox", author: "Tenzin" })
     expect(made.pictures.map((view) => view.id)).toEqual([newest(1), newest(2)])
@@ -136,14 +139,41 @@ describe("making a storybook", () => {
     const first = await createStorybook(db(), tenzin, scriptId, now)
     const second = await createStorybook(db(), tenzin, scriptId, later(1))
     expect((await listStorybooks(db(), tenzin)).map((card) => [card.id, card.title, card.openings])).toEqual([
-      [second, "The fox", 2],
-      [first, "The fox", 2],
+      [second, "The fox", 3],
+      [first, "The fox", 3],
     ])
     expect((await listStorybooks(db(), tenzin))[0].cover?.url).toContain("http")
     expect((await storybooksOf(db(), tenzin, scriptId)).map((book) => book.id)).toEqual([second, first])
     expect(await listStorybooks(db(), pema)).toEqual([])
     expect(await storybooksOf(db(), pema, scriptId)).toEqual([])
     expect(await getStorybook(db(), pema, first, now)).toBeNull()
+  })
+})
+
+describe("the voice of a storybook", () => {
+  const record = async (scriptId: string, scenes: number[], at: Date) => {
+    for (const job of await startClips(db(), tenzin, scriptId, scenes, at))
+      await finishClip(db(), tenzin, job.clipId, { bytes: wav(1), mime: "audio/wav", filename: "scene.wav" }, at)
+  }
+
+  it("is the story's voice-over, recorded before the book or after it, the newest first", async () => {
+    const scriptId = await story(tenzin)
+    const id = await createStorybook(db(), tenzin, scriptId, now)
+    expect((await read(id)).readings).toEqual([])
+    await record(scriptId, [1, 2], later(1))
+    const first = await read(id)
+    const voiceOf = (view: typeof first, page: number) => readingFor(view.book.openings[page], view.readings)
+    // The first scene's clip also reads the heading, which is not on its page.
+    expect(voiceOf(first, 0)?.narration).toBe("The fox The fox came.")
+    expect(voiceOf(first, 1)).toMatchObject({ narration: "It waited.", url: expect.stringContaining("http") })
+    await record(scriptId, [2], later(2))
+    const again = await read(id)
+    const path = (url?: string) => url && new URL(url).pathname
+    expect(again.readings).toHaveLength(3)
+    expect(path(voiceOf(again, 1)?.url)).not.toBe(path(voiceOf(first, 1)?.url))
+    // It goes with the story.
+    await deleteScript(db(), tenzin, scriptId)
+    expect((await read(id)).readings).toEqual([])
   })
 })
 
@@ -202,7 +232,7 @@ describe("a new cover", () => {
   it("is drawn in the story's look, with its characters first, and joins the book's pictures", async () => {
     const id = await createStorybook(db(), tenzin, await story(tenzin), now)
     const job = await startCover(db(), tenzin, id, "  The fox under an old tree  ", now)
-    expect(job.look).toEqual({ style: "Gouache.", palette: "Ochre.", format: "16:9" })
+    expect(job.look).toEqual({ style: "Gouache.", palette: "Ochre.", format: "1:1" })
     expect(job.scene.visual).toContain("The fox under an old tree")
     expect(job.cast.map((member) => member.name)).toEqual(["The fox", "The bowl"])
     expect(await read(id)).toMatchObject({ coverStatus: "drawing" })

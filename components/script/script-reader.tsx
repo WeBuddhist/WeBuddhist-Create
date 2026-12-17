@@ -365,7 +365,7 @@ function DeleteButton({ scriptId, onError }: { scriptId: string; onError: (messa
           <AlertDialogTitle>Delete this script?</AlertDialogTitle>
           <AlertDialogDescription>
             The script and its list of sources are removed for good. If it is shared, it leaves the directory; copies other creators made of
-            it stay theirs. Storybooks you made from it stay too.
+            it stay theirs. Storybooks you made from it stay too, but lose its voice-over.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

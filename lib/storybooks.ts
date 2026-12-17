@@ -9,6 +9,7 @@ import * as media from "@/lib/media"
 import type { MediaView } from "@/lib/media-rules"
 import { DRAW_TIMEOUT_MS, isFormat, MAX_IMAGES_PER_DAY, MAX_REFERENCE_SHEETS, scenes } from "@/lib/script/rules"
 import { bookFrom, bookSchema, MAX_COVER_NOTES, picturesIn, unpicturedScenes, type Book, type CoverDrawing } from "@/lib/storybook/rules"
+import { readingsOf, type Reading } from "@/lib/voice"
 
 /* A creator's storybooks. Every write of the `storybooks` table is here,
    and every function touches only the asking user's rows.
@@ -99,6 +100,8 @@ export type StorybookView = {
   revision: number
   /** Every picture the book can show, in the order they came, each with a link good for an hour. */
   pictures: MediaView[]
+  /** The story's voice-over, the newest clip first. A page is read by the one that has its words (readingFor). */
+  readings: Reading[]
   coverStatus: CoverDrawing
   coverError: string | null
   /** The story it was made from, while that exists. */
@@ -117,6 +120,7 @@ export async function getStorybook(db: Db, userId: string, id: string, now = new
     book: bookSchema.parse(row.book),
     revision: row.revision,
     pictures: await media.viewAssets(db, userId, row.pictureIds),
+    readings: row.scriptId ? await readingsOf(db, userId, row.scriptId) : [],
     coverStatus,
     coverError: coverStatus === "failed" ? (row.coverError ?? "The drawing was interrupted before it finished. Try again.") : null,
     scriptId: row.scriptId,
@@ -262,7 +266,8 @@ export async function startCover(db: Db, userId: string, id: string, notes: stri
       endSeconds: null,
       measured: false,
     },
-    look: { style: script.style, palette: script.palette, format: row.book.format },
+    // A cover is one page. Half of a wide opening is nearly square, so it is drawn square.
+    look: { style: script.style, palette: script.palette, format: row.book.format === "16:9" ? "1:1" : row.book.format },
     // The characters first: a cover is of someone.
     cast: [...members]
       .sort((a, b) => Number(b.role === "character") - Number(a.role === "character"))

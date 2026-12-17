@@ -234,6 +234,29 @@ export async function clipsOf(db: Db, script: { id: string; userId: string; body
   })
 }
 
+/** A recorded clip as a storybook plays it: the words it reads, and a link to the sound good for an hour. */
+export type Reading = { sceneIndex: number; narration: string; url: string }
+
+/** What has been recorded of the creator's own script, the newest first. */
+export async function readingsOf(db: Db, userId: string, scriptId: string): Promise<Reading[]> {
+  const rows = await db
+    .select({ sceneIndex: scriptAudio.sceneIndex, narration: scriptAudio.narration, assetId: scriptAudio.assetId })
+    .from(scriptAudio)
+    .innerJoin(scripts, eq(scripts.id, scriptAudio.scriptId))
+    .where(and(eq(scriptAudio.scriptId, scriptId), eq(scripts.userId, userId), eq(scriptAudio.status, "recorded")))
+    .orderBy(desc(scriptAudio.createdAt))
+  const views = await media.viewAssets(
+    db,
+    userId,
+    rows.flatMap((row) => row.assetId ?? []),
+  )
+  const urls = new Map(views.map((view) => [view.id, view.url]))
+  return rows.flatMap(({ sceneIndex, narration, assetId }) => {
+    const url = assetId && urls.get(assetId)
+    return url ? [{ sceneIndex, narration, url }] : []
+  })
+}
+
 /** How many stretches a clip's loudness is measured in: more than the widest player has columns for. */
 const LEVELS = 160
 
