@@ -132,7 +132,7 @@ describe("keeping the bucket tidy", () => {
     expect(await db().select().from(postMedia)).toMatchObject([{ mediaAssetId: used, position: 0, altText: "A lamp" }])
 
     await deleteAsset(db(), userId, free)
-    await expect(deleteAsset(db(), userId, used)).rejects.toThrow(/A post is using/)
+    await expect(deleteAsset(db(), userId, used)).rejects.toThrow(/A post or a story is using/)
     expect(s3.objects.size).toBe(1)
   })
 

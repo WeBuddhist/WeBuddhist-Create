@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { and, eq, gt, inArray, lt, notExists, or, sql } from "drizzle-orm"
 
 import type { Db } from "@/lib/db"
-import { mediaAssets, postMedia, scriptCharacters, scriptAudio, scriptFrames, type MediaAssetRow } from "@/lib/db/schema"
+import { mediaAssets, postMedia, scriptCharacters, scriptAudio, scriptFrames, storybooks, type MediaAssetRow } from "@/lib/db/schema"
 import {
   AUDIO_MIMES,
   IMAGE_MIMES,
@@ -266,38 +266,54 @@ export async function viewAssets(db: Pick<Db, "select">, userId: string, ids: st
   return Promise.all((await readyAssets(db, userId, ids)).map((row) => toView(row, null)))
 }
 
-/** Stops an upload, or removes a file no post uses. */
+/* Whether nothing in the studio names a file any more: no post, no
+   character, no frame, no clip and no storybook. Every removal asks this
+   one question, so a file two things share (a frame that is also in a
+   storybook) stays until the last of them lets go of it. A new table that
+   names files is added here. */
+const unused = (db: Pick<Db, "select">) => {
+  const one = { one: sql`1` }
+  return and(
+    notExists(db.select(one).from(postMedia).where(eq(postMedia.mediaAssetId, mediaAssets.id))),
+    notExists(
+      db
+        .select(one)
+        .from(scriptCharacters)
+        .where(or(eq(scriptCharacters.sheetAssetId, mediaAssets.id), sql`${mediaAssets.id} = any(${scriptCharacters.earlierSheetIds})`)),
+    ),
+    notExists(db.select(one).from(scriptFrames).where(eq(scriptFrames.assetId, mediaAssets.id))),
+    notExists(db.select(one).from(scriptAudio).where(eq(scriptAudio.assetId, mediaAssets.id))),
+    notExists(
+      db
+        .select(one)
+        .from(storybooks)
+        .where(sql`${storybooks.pictureIds} @> array[${mediaAssets.id}]`),
+    ),
+  )
+}
+
+/** Stops an upload, or removes a file nothing uses. */
 export async function deleteAsset(db: Db, userId: string, assetId: string) {
-  const [asset] = await db
-    .select()
-    .from(mediaAssets)
-    .where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.userId, userId)))
+  const own = and(eq(mediaAssets.id, assetId), eq(mediaAssets.userId, userId))
+  const [asset] = await db.select().from(mediaAssets).where(own)
   if (!asset) return
-  const [used] = await db.select({ postId: postMedia.postId }).from(postMedia).where(eq(postMedia.mediaAssetId, assetId)).limit(1)
-  if (used) throw new MediaError("A post is using that file. Remove it from the post first.")
+  const [free] = await db
+    .select({ id: mediaAssets.id })
+    .from(mediaAssets)
+    .where(and(own, unused(db)))
+  if (!free) throw new MediaError("A post or a story is using that file. Remove it from there first.")
   await discard(db, asset)
 }
 
-/** Removes those of the given files that no post uses any more: what a
-    deleted post leaves behind. A file another post also uses stays. */
+/** Removes those of the given files that nothing uses any more: what a
+    deleted post, story or storybook leaves behind. */
 export async function discardUnused(db: Db, userId: string, assetIds: string[]) {
   if (assetIds.length === 0) return
-  const unused = await db
+  const left = await db
     .select()
     .from(mediaAssets)
-    .where(
-      and(
-        eq(mediaAssets.userId, userId),
-        inArray(mediaAssets.id, assetIds),
-        notExists(
-          db
-            .select({ one: sql`1` })
-            .from(postMedia)
-            .where(eq(postMedia.mediaAssetId, mediaAssets.id)),
-        ),
-      ),
-    )
-  for (const asset of unused) await discard(db, asset)
+    .where(and(eq(mediaAssets.userId, userId), inArray(mediaAssets.id, assetIds), unused(db)))
+  for (const asset of left) await discard(db, asset)
 }
 
 /* The file first, then its row. If the bucket cannot be reached the row
@@ -342,46 +358,16 @@ export async function readyAssets(db: Pick<Db, "select">, userId: string, ids: s
 const DAY_MS = 24 * 60 * 60_000
 
 /* Housekeeping, run now and then by the worker: uploads that were started
-   and abandoned, and files that have been on no post, no character, no
-   frame and no clip for a day (the creator took them off a draft, or closed the tab
-   before saving; a story and its pictures were deleted). */
+   and abandoned, and files that nothing has used for a day (the creator
+   took them off a draft, or closed the tab before saving; a story and its
+   pictures were deleted). */
 export async function cleanUpMedia(db: Db, now = new Date()) {
   if (!storage.isStorageConfigured()) return 0
   const cutoff = new Date(now.getTime() - DAY_MS)
   const stale = await db
     .select()
     .from(mediaAssets)
-    .where(
-      and(
-        lt(mediaAssets.createdAt, cutoff),
-        notExists(
-          db
-            .select({ one: sql`1` })
-            .from(postMedia)
-            .where(eq(postMedia.mediaAssetId, mediaAssets.id)),
-        ),
-        notExists(
-          db
-            .select({ one: sql`1` })
-            .from(scriptCharacters)
-            .where(
-              or(eq(scriptCharacters.sheetAssetId, mediaAssets.id), sql`${mediaAssets.id} = any(${scriptCharacters.earlierSheetIds})`),
-            ),
-        ),
-        notExists(
-          db
-            .select({ one: sql`1` })
-            .from(scriptFrames)
-            .where(eq(scriptFrames.assetId, mediaAssets.id)),
-        ),
-        notExists(
-          db
-            .select({ one: sql`1` })
-            .from(scriptAudio)
-            .where(eq(scriptAudio.assetId, mediaAssets.id)),
-        ),
-      ),
-    )
+    .where(and(lt(mediaAssets.createdAt, cutoff), unused(db)))
     .limit(100)
   for (const asset of stale) await discard(db, asset)
   return stale.length
