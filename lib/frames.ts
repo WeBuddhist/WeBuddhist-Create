@@ -150,7 +150,7 @@ export async function startFrames(
 }
 
 /** The bytes of the sheets a job draws with, read from the bucket. A sheet that cannot be read is left out. */
-export async function referenceSheets(job: FrameJob): Promise<{ name: string; bytes: Uint8Array }[]> {
+export async function referenceSheets(job: Pick<FrameJob, "cast">): Promise<{ name: string; bytes: Uint8Array }[]> {
   const read = await Promise.all(
     job.cast.map(async (member) => {
       if (!member.sheetKey) return null

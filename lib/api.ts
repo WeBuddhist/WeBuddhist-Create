@@ -9,6 +9,7 @@ import { MediaError } from "@/lib/media"
 import { ModelNotConfigured } from "@/lib/script/model"
 import { ScriptError } from "@/lib/scripts"
 import { StorageNotConfigured } from "@/lib/storage"
+import { StorybookError } from "@/lib/storybooks"
 
 /* The shape every JSON route handler under /api shares: find out who is
    calling (the proxy does not gate /api), run, and turn the refusals a
@@ -30,7 +31,8 @@ export async function withUser(work: (user: CurrentUser) => Promise<Response>): 
       error instanceof ScriptError ||
       error instanceof CastError ||
       error instanceof FrameError ||
-      error instanceof VoiceError
+      error instanceof VoiceError ||
+      error instanceof StorybookError
     )
       return answer({ error: "refused", message: error.message }, 422)
     if (error instanceof StorageNotConfigured) return answer({ error: "storage_off", message: error.message }, 503)
