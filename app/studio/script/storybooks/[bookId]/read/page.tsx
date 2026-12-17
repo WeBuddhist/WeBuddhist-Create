@@ -11,16 +11,16 @@ import { getStorybook } from "@/lib/storybooks"
 
 export const metadata: Metadata = { title: "Read the storybook" }
 
-/** One of the creator's storybooks, to read. */
+/** One of the creator's storybooks, to read, across the whole window as its editor is. */
 export default function ReadStorybookPage({ params }: PageProps<"/studio/script/storybooks/[bookId]/read">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-6 sm:px-8">
+    <main className="mx-auto flex w-full flex-1 flex-col px-5 py-4 sm:px-8">
       <Suspense
         fallback={
           <div role="status" className="flex flex-col gap-4">
             <span className="sr-only">Loading the storybook</span>
             <Skeleton className="h-8 w-72 max-w-full" />
-            <Skeleton className="h-96 w-full" />
+            <Skeleton className="mx-auto aspect-video w-full max-w-[calc((100svh-14rem)*16/9)]" />
           </div>
         }
       >

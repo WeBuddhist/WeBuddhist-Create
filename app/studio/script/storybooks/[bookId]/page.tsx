@@ -13,10 +13,13 @@ import { getStorybook } from "@/lib/storybooks"
 export const metadata: Metadata = { title: "Storybook" }
 
 /* One of the creator's storybooks, to edit. Which, and who is asking, are
-   only known at request time, so everything below the frame streams in. */
+   only known at request time, so everything below the frame streams in. The
+   page leaves the studio's column and takes the whole window, since the
+   book is worked on at the size it has here; how wide it gets is the
+   editor's to say. */
 export default function StorybookPage({ params }: PageProps<"/studio/script/storybooks/[bookId]">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 sm:px-8">
+    <main className="mx-auto flex w-full flex-col px-5 pt-4 pb-8 sm:px-8">
       <Suspense fallback={<EditorSkeleton />}>
         <Storybook params={params} />
       </Suspense>
@@ -34,12 +37,15 @@ async function Storybook({ params }: Pick<PageProps<"/studio/script/storybooks/[
 
 function EditorSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-6">
+    <div role="status" className="mx-auto flex w-full max-w-[max(68rem,calc((100svh-20rem)*16/9+19.5rem))] flex-col gap-4">
       <span className="sr-only">Loading the storybook</span>
-      <Skeleton className="h-8 w-72 max-w-full" />
-      <div className="grid gap-6 lg:grid-cols-[9.5rem_minmax(0,1fr)_18rem]">
-        <Skeleton className="h-16 lg:h-96" />
-        <Skeleton className="h-72 lg:h-96" />
+      <Skeleton className="h-15 w-72 max-w-full" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Skeleton className="aspect-video" />
+          <Skeleton className="h-7" />
+          <Skeleton className="h-20" />
+        </div>
         <Skeleton className="h-96" />
       </div>
     </div>

@@ -57,7 +57,16 @@ const render = (node: ReactNode) =>
 describe("the editor", () => {
   it("shows every page, the cover chosen, with what can be changed about it", () => {
     const html = render(<StorybookEditor storybook={storybook()} drawing />)
-    for (const words of ["The fox came.", "It waited.", "Page 1", "Page 2", "Title at the top", "Draw a new cover", "Save as PDF", "Saved"])
+    for (const words of [
+      "The fox came.",
+      "It waited.",
+      "Page 1",
+      "Page 2",
+      "Drag the words to place them",
+      "Draw a new cover",
+      "Save as PDF",
+      "Saved",
+    ])
       expect(html).toContain(words)
     expect(html).toContain('value="Tenzin"')
     expect(html).toContain('href="/studio/script/s1"')

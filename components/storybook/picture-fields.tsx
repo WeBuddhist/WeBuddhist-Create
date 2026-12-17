@@ -2,23 +2,28 @@
 
 import { useId } from "react"
 
-import { Choices } from "@/components/storybook/choices"
+import { Slide } from "@/components/storybook/slide"
 import type { MediaView } from "@/lib/media-rules"
-import type { Opening } from "@/lib/storybook/rules"
+import { movable, type Opening } from "@/lib/storybook/rules"
 
-type Placed = Pick<Opening, "pictureId" | "fit" | "focusX" | "focusY">
+type Placed = Pick<Opening, "pictureId" | "focusX" | "focusY">
 
-/** Which of the book's pictures is on a page, and how it sits there. */
+/** Which of the book's pictures is on a page, and which part of it shows where its edges are cut. */
 export function PictureFields({
   placed,
   pictures,
+  ratio,
   onChange,
 }: {
   placed: Placed
   pictures: MediaView[]
+  /** The width over the height of the part of the book it fills. */
+  ratio: number
   onChange: (change: Partial<Placed>, field: string | null) => void
 }) {
   const id = useId()
+  const picture = pictures.find((one) => one.id === placed.pictureId)
+  const moves = picture ? movable(picture, ratio) : { x: false, y: false }
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="min-w-0">
@@ -49,42 +54,17 @@ export function PictureFields({
           </button>
         </div>
       </fieldset>
-      {placed.pictureId ? (
-        <>
-          <Choices
-            legend="On the page"
-            options={[
-              { value: "whole", label: "Show all of it" },
-              { value: "fill", label: "Fill the page" },
-            ]}
-            value={placed.fit}
-            onChange={(fit) => onChange({ fit }, null)}
-          />
-          {placed.fit === "fill" ? (
-            <div className="grid grid-cols-2 gap-4">
-              <Slide id={`${id}-x`} label="Left to right" value={placed.focusX} onChange={(focusX) => onChange({ focusX }, "focusX")} />
-              <Slide id={`${id}-y`} label="Top to bottom" value={placed.focusY} onChange={(focusY) => onChange({ focusY }, "focusY")} />
-            </div>
+      {moves.x || moves.y ? (
+        <fieldset className="flex min-w-0 flex-col gap-3">
+          <legend className="mb-2 text-xs font-medium">Part of the picture shown</legend>
+          {moves.x ? (
+            <Slide id={`${id}-x`} label="Left to right" value={placed.focusX} onChange={(focusX) => onChange({ focusX }, "focusX")} />
           ) : null}
-        </>
+          {moves.y ? (
+            <Slide id={`${id}-y`} label="Top to bottom" value={placed.focusY} onChange={(focusY) => onChange({ focusY }, "focusY")} />
+          ) : null}
+        </fieldset>
       ) : null}
     </div>
-  )
-}
-
-function Slide({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (value: number) => void }) {
-  return (
-    <label htmlFor={id} className="flex min-w-0 flex-col gap-2 text-xs font-medium">
-      {label}
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={100}
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full cursor-pointer accent-primary"
-      />
-    </label>
   )
 }

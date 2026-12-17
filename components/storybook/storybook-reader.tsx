@@ -12,7 +12,7 @@ import { CoverView, OpeningView } from "@/components/storybook/opening"
 import { SaveAsPdf } from "@/components/storybook/save-as-pdf"
 import { usePictures, useStorybook } from "@/components/storybook/use-storybook"
 import type { StorybookView } from "@/lib/storybooks"
-import { PAGE_RATIOS } from "@/lib/storybook/rules"
+import { BOOK_RATIOS } from "@/lib/storybook/rules"
 
 /* The storybook as it is read: the cover, then an opening at a time,
    turned with the buttons or the arrow keys, as large as the screen lets
@@ -45,11 +45,14 @@ export function StorybookReader({ storybook: initial }: { storybook: StorybookVi
   const next = pictureOf(book.openings[place]?.pictureId ?? null)
   if (next?.url) preload(next.url, { as: "image" })
 
-  const pages = opening ? 2 : 1
-  const ratio = PAGE_RATIOS[book.format] * pages
+  // As large as leaves room for the studio's header, the title and the buttons, or full screen for the buttons alone.
+  const widest = `calc((100svh - ${full ? "7rem" : "14rem"}) * ${BOOK_RATIOS[book.format]})`
   return (
     <div ref={root} className={cn("flex flex-1 flex-col gap-4 bg-background", full && "justify-center overflow-y-auto p-4", bookFonts)}>
-      <header className={cn("flex flex-wrap items-center justify-between gap-3", full && "sr-only")}>
+      <header
+        className={cn("mx-auto flex w-full flex-wrap items-center justify-between gap-3 sm:max-w-(--widest)", full && "sr-only")}
+        style={{ "--widest": widest } as CSSProperties}
+      >
         <h1 className="min-w-0 font-heading text-lg font-semibold tracking-tight break-words">
           {book.cover.title.trim() || "Untitled storybook"}
         </h1>
@@ -62,15 +65,8 @@ export function StorybookReader({ storybook: initial }: { storybook: StorybookVi
         </div>
       </header>
 
-      <div className={cn("flex items-center justify-center", !full && "bg-stage p-3 sm:p-6")}>
-        <div
-          key={place}
-          className={cn(
-            "w-full sm:max-w-(--widest) motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in-0",
-            !opening && "max-sm:max-w-sm",
-          )}
-          style={{ "--widest": `calc((100svh - ${full ? "7rem" : "19rem"}) * ${ratio})` } as CSSProperties}
-        >
+      <div className="mx-auto w-full outline-1 outline-border sm:max-w-(--widest)" style={{ "--widest": widest } as CSSProperties}>
+        <div key={place} className="motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in-0">
           {opening ? (
             <OpeningView whole={book} opening={opening} picture={pictureOf(opening.pictureId)} stacks />
           ) : (

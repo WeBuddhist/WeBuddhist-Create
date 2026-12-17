@@ -1,14 +1,13 @@
 "use client"
 
-import { useId, useMemo, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useMutation } from "@tanstack/react-query"
 import {
   ArrowCounterClockwiseIcon,
-  ArrowDownIcon,
   ArrowLeftIcon,
-  ArrowUpIcon,
+  ArrowRightIcon,
   BookOpenIcon,
   PaintBrushIcon,
   PlusIcon,
@@ -38,37 +37,55 @@ import { Textarea } from "@/components/ui/textarea"
 import { unwrap } from "@/components/publish/unwrap"
 import type { SaveState } from "@/components/storybook/autosave"
 import { Choices } from "@/components/storybook/choices"
+import { CoverPlacer } from "@/components/storybook/cover-placer"
 import { bookFonts } from "@/components/storybook/fonts"
 import { CoverView, OpeningView, type Whole } from "@/components/storybook/opening"
 import { PictureFields } from "@/components/storybook/picture-fields"
 import { SaveAsPdf } from "@/components/storybook/save-as-pdf"
-import { StyleFields } from "@/components/storybook/style-fields"
+import { Slide } from "@/components/storybook/slide"
+import { Colour, StyleFields } from "@/components/storybook/style-fields"
 import { useBookEditor } from "@/components/storybook/use-book-editor"
 import { useCoverWait, usePictures, useStorybook } from "@/components/storybook/use-storybook"
 import { deleteStorybookAction } from "@/app/studio/script/storybooks/actions"
 import type { StorybookView } from "@/lib/storybooks"
 import {
   blankOpening,
-  COVER_LAYOUTS,
+  BOOK_RATIOS,
+  COVER_COLOURS,
+  COVER_LINES,
+  COVER_SIZE,
+  COVER_WIDTH,
   LAYOUTS,
   MAX_COVER_NOTES,
   MAX_COVER_TEXT,
+  SHADOW_BLUR,
   MAX_OPENING_TEXT,
   MAX_OPENINGS,
-  PAGE_RATIOS,
+  pictureRatio,
   styleOf,
   type Book,
   type Cover,
+  type CoverLine,
   type Opening,
+  type Place,
 } from "@/lib/storybook/rules"
 
-/* The storybook's editor: every page as a thumbnail, the chosen one large,
-   and beside it what can be changed: this page, or the look of the whole
-   book. The pages are laid out, not drawn freely, so a page cannot be put
-   together wrong, and the words stay inside it. Nothing needs saving: each
+/* The storybook's editor: the chosen page as large as the window lets it
+   be, every page in a row under it, and beside them what can be changed:
+   this page, or the look of the whole book. The cover's words are put anywhere
+   on its picture (cover-placer.tsx); the pages are laid out, not drawn
+   freely, so a page cannot be put together wrong. Words stay inside the
+   book either way. Nothing needs saving: each
    change is saved by itself (use-book-editor.ts) and can be undone. */
 
 const COVER = "cover"
+
+/* The editor is as wide as makes the page, the row under it and the header
+   above fill the window's height: 20rem is all but the page, 19.5rem the
+   column beside it and the gap. So its edges are the book's own at any size
+   of window, and nothing has to be scrolled to see the page whole. In a
+   low window it is the studio's own column, 68rem inside its margins. */
+const widest = (ratio: number) => `max(68rem, calc((100svh - 20rem) * ${ratio} + 19.5rem))`
 
 const withOpening = (book: Book, id: string, change: (opening: Opening) => Opening): Book => ({
   ...book,
@@ -83,6 +100,7 @@ export function StorybookEditor({ storybook: initial, drawing }: { storybook: St
   const whole = useMemo(() => ({ format, language, style }), [format, language, style])
   const router = useRouter()
   const [chosen, setChosen] = useState(COVER)
+  const [line, setLine] = useState<CoverLine>("title")
   const [fit, setFit] = useState(1)
   const [error, setError] = useState<string | null>(null)
 
@@ -92,6 +110,11 @@ export function StorybookEditor({ storybook: initial, drawing }: { storybook: St
 
   const changeCover = (cover: Partial<Cover>, field: string | null) =>
     change((now) => ({ ...now, cover: { ...now.cover, ...cover } }), field && `cover:${field}`)
+  const placeLine = (line: CoverLine, point: Pick<Place, "x" | "y">, field: string | null) =>
+    change((now) => {
+      const { places } = now.cover
+      return { ...now, cover: { ...now.cover, places: { ...places, [line]: { ...places[line], ...point } } } }
+    }, field)
   const changeOpening = (id: string, next: Partial<Opening>, field: string | null) =>
     change((now) => withOpening(now, id, (before) => ({ ...before, ...next })), field && `${id}:${field}`)
 
@@ -134,8 +157,8 @@ export function StorybookEditor({ storybook: initial, drawing }: { storybook: St
   const coverProblem = draw.error?.message ?? (draw.isPending ? null : storybook.coverError)
 
   return (
-    <div className={cn("flex flex-col gap-6", bookFonts)}>
-      <header className="flex flex-col gap-3">
+    <div className={cn("mx-auto flex w-full flex-col gap-4", bookFonts)} style={{ maxWidth: widest(BOOK_RATIOS[format]) }}>
+      <header className="flex flex-col gap-2">
         {storybook.scriptId ? (
           <Link
             href={`/studio/script/${storybook.scriptId}`}
@@ -187,54 +210,59 @@ export function StorybookEditor({ storybook: initial, drawing }: { storybook: St
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[9.5rem_minmax(0,1fr)_18rem]">
-        <Thumbnails book={book} whole={whole} chosen={opening?.id ?? COVER} pictureOf={pictureOf} onChoose={setChosen} />
-
-        <section aria-label="The page" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
-          <div className="flex items-center justify-center bg-stage p-3 sm:p-6">
-            {opening ? (
-              <OpeningView whole={whole} opening={opening} picture={pictureOf(opening.pictureId)} onFit={setFit} />
-            ) : (
-              <div className="w-full" style={{ maxWidth: `min(26rem, ${PAGE_RATIOS[book.format] * 70}svh)` }}>
-                <CoverView whole={whole} cover={book.cover} picture={pictureOf(book.cover.pictureId)} onFit={setFit} />
-              </div>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            <p className="me-auto text-sm text-muted-foreground tabular-nums">
-              {opening ? `Page ${at + 1} of ${book.openings.length}` : "Cover"}
-            </p>
-            {opening ? (
-              <>
-                <Button size="icon-sm" variant="ghost" disabled={at === 0} onClick={() => move(-1)} aria-label="Move this page earlier">
-                  <ArrowUpIcon />
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  disabled={at === book.openings.length - 1}
-                  onClick={() => move(1)}
-                  aria-label="Move this page later"
-                >
-                  <ArrowDownIcon />
-                </Button>
-                <Button size="sm" variant="ghost" disabled={book.openings.length === 1} onClick={remove}>
-                  <TrashIcon data-icon="inline-start" />
-                  Remove
-                </Button>
-              </>
-            ) : null}
-            <Button size="sm" variant="outline" disabled={book.openings.length >= MAX_OPENINGS} onClick={add}>
-              <PlusIcon data-icon="inline-start" />
-              Add a page after
-            </Button>
-          </div>
-          {fit < 0.995 && (opening === null || opening.layout !== "picture") ? (
-            <p className="text-xs text-pretty text-muted-foreground">
-              The words are shown smaller than you chose, so that they fit. Shorten them, or move some to a new page.
-            </p>
-          ) : null}
-        </section>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-4 lg:self-start">
+          <section aria-label="The page" className="flex flex-col gap-3">
+            {/* The line around it is the paper's edge: white paper on a white screen has none. */}
+            <div className="outline-1 outline-border">
+              {opening ? (
+                <OpeningView whole={whole} opening={opening} picture={pictureOf(opening.pictureId)} onFit={setFit} />
+              ) : (
+                <CoverPlacer
+                  whole={whole}
+                  cover={book.cover}
+                  picture={pictureOf(book.cover.pictureId)}
+                  chosen={line}
+                  onChoose={setLine}
+                  onPlace={placeLine}
+                  onFit={setFit}
+                />
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {/* Said in this row, which is there either way, so typing one word too many does not push the pages down. */}
+              <p className="me-auto text-sm text-pretty text-muted-foreground tabular-nums">
+                {opening ? `Page ${at + 1} of ${book.openings.length}` : "Cover"}
+                {fit < 0.995 && opening?.layout !== "picture"
+                  ? ` · The ${opening ? "words are" : "title is"} made smaller, to fit`
+                  : opening
+                    ? null
+                    : " · Drag the words to place them"}
+              </p>
+              {opening ? (
+                <>
+                  <Button size="sm" variant="ghost" disabled={at === 0} onClick={() => move(-1)}>
+                    <ArrowLeftIcon data-icon="inline-start" />
+                    Move earlier
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={at === book.openings.length - 1} onClick={() => move(1)}>
+                    Move later
+                    <ArrowRightIcon data-icon="inline-end" />
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={book.openings.length === 1} onClick={remove}>
+                    <TrashIcon data-icon="inline-start" />
+                    Remove
+                  </Button>
+                </>
+              ) : null}
+              <Button size="sm" variant="outline" disabled={book.openings.length >= MAX_OPENINGS} onClick={add}>
+                <PlusIcon data-icon="inline-start" />
+                Add a page after
+              </Button>
+            </div>
+          </section>
+          <Thumbnails book={book} whole={whole} chosen={opening?.id ?? COVER} pictureOf={pictureOf} onChoose={setChosen} />
+        </div>
 
         <Tabs defaultValue="page" className="min-w-0">
           <TabsList className="w-full">
@@ -247,6 +275,9 @@ export function StorybookEditor({ storybook: initial, drawing }: { storybook: St
             ) : (
               <CoverFields
                 cover={book.cover}
+                format={book.format}
+                line={line}
+                onChoose={setLine}
                 storybook={storybook}
                 onChange={changeCover}
                 drawable={drawing && storybook.scriptId !== null}
@@ -280,10 +311,11 @@ function Saving({ state }: { state: SaveState }) {
 
 /* ---------- the pages ---------- */
 
-/** How wide an opening is drawn before it is made a thumbnail, so that its words are never set too small for the browser. */
+/** How wide a page is drawn before it is made a thumbnail, so that its words are never set too small for the browser. */
 const DRAWN_WIDTH = 720
-const THUMB_WIDTH = 136
+const THUMB_WIDTH = 104
 
+/* The whole book in a row under the page, the chosen one kept in sight. */
 function Thumbnails({
   book,
   whole,
@@ -297,12 +329,24 @@ function Thumbnails({
   pictureOf: ReturnType<typeof usePictures>
   onChoose: (id: string) => void
 }) {
-  const ratio = PAGE_RATIOS[book.format]
-  const height = Math.round(THUMB_WIDTH / (ratio * 2))
+  const row = useRef<HTMLOListElement>(null)
+  const place = book.openings.findIndex((opening) => opening.id === chosen)
+  useEffect(() => {
+    const list = row.current
+    const item = list?.children[place + 1]
+    if (!list || !item) return
+    // Only the row is moved, never the page, and by enough to show there is more beside it.
+    const [seen, own] = [list.getBoundingClientRect(), item.getBoundingClientRect()]
+    const peek = own.width / 2
+    if (own.left < seen.left + peek) list.scrollLeft -= seen.left + peek - own.left
+    else if (own.right > seen.right - peek) list.scrollLeft += own.right - seen.right + peek
+  }, [place])
+
+  const height = Math.round(THUMB_WIDTH / BOOK_RATIOS[book.format])
   return (
     <nav aria-label="Pages of the storybook" className="min-w-0">
-      <ol className="flex gap-3 overflow-x-auto p-1 lg:max-h-[calc(100svh-8rem)] lg:flex-col lg:overflow-y-auto">
-        <Thumbnail label="Cover" current={chosen === COVER} width={height * ratio} height={height} onChoose={() => onChoose(COVER)}>
+      <ol ref={row} className="flex gap-3 overflow-x-auto overscroll-x-contain p-1">
+        <Thumbnail label="Cover" current={chosen === COVER} height={height} onChoose={() => onChoose(COVER)}>
           <CoverView whole={whole} cover={book.cover} picture={pictureOf(book.cover.pictureId)} />
         </Thumbnail>
         {book.openings.map((opening, index) => (
@@ -310,7 +354,6 @@ function Thumbnails({
             key={opening.id}
             label={`Page ${index + 1}`}
             current={chosen === opening.id}
-            width={THUMB_WIDTH}
             height={height}
             onChoose={() => onChoose(opening.id)}
           >
@@ -325,33 +368,30 @@ function Thumbnails({
 function Thumbnail({
   label,
   current,
-  width,
   height,
   onChoose,
   children,
 }: {
   label: string
   current: boolean
-  width: number
   height: number
   onChoose: () => void
   children: React.ReactNode
 }) {
-  const drawn = (DRAWN_WIDTH * width) / THUMB_WIDTH
   return (
     <li className="shrink-0">
       <button
         type="button"
         aria-current={current ? "page" : undefined}
         onClick={onChoose}
-        className="group flex flex-col gap-1 text-xs text-muted-foreground outline-none aria-[current=page]:text-foreground"
+        className="group flex cursor-pointer flex-col items-center gap-1 text-xs text-muted-foreground tabular-nums outline-none aria-[current=page]:text-foreground"
       >
         <span
           aria-hidden
           className="block overflow-hidden outline-1 outline-border group-hover:outline-foreground/40 group-focus-visible:outline-2 group-focus-visible:outline-ring group-aria-[current=page]:outline-2 group-aria-[current=page]:outline-primary"
-          style={{ width, height }}
+          style={{ width: THUMB_WIDTH, height }}
         >
-          <span className="block origin-top-left" style={{ width: drawn, transform: `scale(${width / drawn})` }}>
+          <span className="block origin-top-left" style={{ width: DRAWN_WIDTH, transform: `scale(${THUMB_WIDTH / DRAWN_WIDTH})` }}>
             {children}
           </span>
         </span>
@@ -401,7 +441,12 @@ function OpeningFields({
         </Field>
       )}
       {opening.layout === "words" ? null : (
-        <PictureFields placed={opening} pictures={storybook.pictures} onChange={(change, field) => onChange(opening.id, change, field)} />
+        <PictureFields
+          placed={opening}
+          pictures={storybook.pictures}
+          ratio={pictureRatio(book.format, opening.layout)}
+          onChange={(change, field) => onChange(opening.id, change, field)}
+        />
       )}
       {opening.layout === "picture" ? null : (
         <details className="border-t pt-4">
@@ -423,14 +468,11 @@ function OpeningFields({
   )
 }
 
-const COVER_LINES = [
-  { key: "title", label: "Title" },
-  { key: "subtitle", label: "Line under the title" },
-  { key: "author", label: "Author" },
-] as const
-
 function CoverFields({
   cover,
+  format,
+  line,
+  onChoose,
   storybook,
   onChange,
   drawable,
@@ -439,6 +481,9 @@ function CoverFields({
   onDraw,
 }: {
   cover: Cover
+  format: Book["format"]
+  line: CoverLine
+  onChoose: (line: CoverLine) => void
   storybook: StorybookView
   onChange: (change: Partial<Cover>, field: string | null) => void
   drawable: boolean
@@ -458,20 +503,15 @@ function CoverFields({
               id={`${id}-${key}`}
               value={cover[key]}
               onChange={(event) => onChange({ [key]: event.target.value }, key)}
+              onFocus={() => onChoose(key)}
               maxLength={MAX_COVER_TEXT}
               dir="auto"
             />
           </Field>
         ))}
       </div>
-      <Choices
-        legend="Layout"
-        className="grid"
-        options={COVER_LAYOUTS.map(({ key, label }) => ({ value: key, label }))}
-        value={cover.layout}
-        onChange={(layout) => onChange({ layout }, null)}
-      />
-      <PictureFields placed={cover} pictures={storybook.pictures} onChange={onChange} />
+      <LineFields cover={cover} line={line} onChoose={onChoose} onChange={onChange} />
+      <PictureFields placed={cover} pictures={storybook.pictures} ratio={BOOK_RATIOS[format]} onChange={onChange} />
       {drawable || busy ? (
         <div className="flex flex-col gap-3 border-t pt-4">
           <Field>
@@ -501,6 +541,75 @@ function CoverFields({
           {problem}
         </p>
       ) : null}
+    </div>
+  )
+}
+
+/** How one of the cover's lines looks: the one last touched, on the cover or in its field. */
+function LineFields({
+  cover,
+  line,
+  onChoose,
+  onChange,
+}: {
+  cover: Cover
+  line: CoverLine
+  onChoose: (line: CoverLine) => void
+  onChange: (change: Partial<Cover>, field: string | null) => void
+}) {
+  const id = useId()
+  const place = cover.places[line]
+  const set = (change: Partial<Place>, field: string | null) =>
+    onChange({ places: { ...cover.places, [line]: { ...place, ...change } } }, field && `${field}:${line}`)
+  return (
+    <div className="flex flex-col gap-4">
+      <Choices
+        legend="Change the look of"
+        options={[
+          { value: "title", label: "Title" },
+          { value: "subtitle", label: "Line" },
+          { value: "author", label: "Author" },
+        ]}
+        value={line}
+        onChange={onChoose}
+      />
+      <Slide id={`${id}-size`} label="Size" {...COVER_SIZE} step={0.5} value={place.size} onChange={(size) => set({ size }, "size")} />
+      <Slide id={`${id}-width`} label="Width" {...COVER_WIDTH} value={place.width} onChange={(width) => set({ width }, "width")} />
+      <fieldset className="flex min-w-0 flex-col gap-2">
+        <legend className="mb-2 text-xs font-medium">Colour</legend>
+        <div className="flex flex-wrap gap-2">
+          {COVER_COLOURS.map(({ label, ink }) => (
+            <button
+              key={ink}
+              type="button"
+              aria-pressed={place.ink === ink}
+              aria-label={label}
+              title={label}
+              onClick={() => set({ ink }, null)}
+              className="size-7 border outline-offset-2 outline-primary focus-visible:outline-2 aria-pressed:outline-2"
+              style={{ backgroundColor: ink }}
+            />
+          ))}
+        </div>
+        <Colour id={`${id}-ink`} label="Another colour" value={place.ink} onChange={(ink) => set({ ink }, "ink")} />
+      </fieldset>
+      <fieldset className="flex min-w-0 flex-col gap-4">
+        <legend className="mb-2 text-xs font-medium">Shadow</legend>
+        <Slide
+          id={`${id}-strength`}
+          label="Strength"
+          value={place.shadow.strength}
+          onChange={(strength) => set({ shadow: { ...place.shadow, strength } }, "strength")}
+        />
+        <Slide
+          id={`${id}-blur`}
+          label="Blur"
+          {...SHADOW_BLUR}
+          value={place.shadow.blur}
+          disabled={place.shadow.strength === 0}
+          onChange={(blur) => set({ shadow: { ...place.shadow, blur } }, "blur")}
+        />
+      </fieldset>
     </div>
   )
 }

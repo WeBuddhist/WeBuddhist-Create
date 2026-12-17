@@ -59,7 +59,7 @@ function ListSkeleton() {
     <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-6">
       <span className="sr-only">Loading the storybooks</span>
       {Array.from({ length: 4 }, (_, index) => (
-        <Skeleton key={index} className="aspect-4/3" />
+        <Skeleton key={index} className="aspect-video" />
       ))}
     </div>
   )

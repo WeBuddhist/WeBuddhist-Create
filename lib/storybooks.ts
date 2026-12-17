@@ -146,14 +146,17 @@ export async function listStorybooks(db: Db, userId: string): Promise<StorybookC
       )
     ).map((view) => [view.id, view]),
   )
-  return rows.map(({ id, book, updatedAt }) => ({
-    id,
-    title: book.cover.title.trim() || "Untitled storybook",
-    book: { cover: book.cover, style: book.style, format: book.format, language: book.language },
-    openings: book.openings.length,
-    cover: (book.cover.pictureId && covers.get(book.cover.pictureId)) || null,
-    at: updatedAt.toISOString(),
-  }))
+  return rows.map(({ id, book: kept, updatedAt }) => {
+    const book = bookSchema.parse(kept)
+    return {
+      id,
+      title: book.cover.title.trim() || "Untitled storybook",
+      book: { cover: book.cover, style: book.style, format: book.format, language: book.language },
+      openings: book.openings.length,
+      cover: (book.cover.pictureId && covers.get(book.cover.pictureId)) || null,
+      at: updatedAt.toISOString(),
+    }
+  })
 }
 
 /** The storybooks made from one script, the newest first. */
@@ -249,7 +252,7 @@ export async function startCover(db: Db, userId: string, id: string, notes: stri
   return {
     scene: {
       index: 1,
-      visual: `The picture for the cover of the storybook. ${subject} One clear subject, with calm, plain space along the bottom of the frame where a title will be set.`,
+      visual: `The picture for the cover of the storybook. ${subject} One clear subject, in the lower two thirds, with calm, open space above it. The picture runs to every edge of the frame, with no border, no shaped edge and no bare paper around it.`,
       narration: brief?.meaning ?? script.title,
       audio: null,
       text: null,

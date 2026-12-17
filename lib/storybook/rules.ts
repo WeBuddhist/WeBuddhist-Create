@@ -11,11 +11,18 @@ import { citedKeys, plainText, scenes, type Format, type ScriptSource } from "..
    story it was made from, words and pictures as they were that day; from
    then on the two are edited apart.
 
+   The cover is as large as an opening, so the book keeps one shape from its
+   first page to its last. A picture always fills the part of the book it is
+   on: where the two differ in shape its edges are cut, around a point the
+   creator can move.
+
    Every size in a book is a share of its page's width, so an opening looks
    the same as a thumbnail, on a phone, full screen and in the PDF. */
 
-/** A page's width over its height, by the shape the story's frames were drawn in. */
-export const PAGE_RATIOS: Record<Format, number> = { "16:9": 4 / 3, "1:1": 1, "9:16": 3 / 4 }
+/* The open book's width over its height, by the shape the story's frames
+   were drawn in. A wide frame fills both pages, and half of it one page; a
+   square or a tall one fits a single page whole. */
+export const BOOK_RATIOS: Record<Format, number> = { "16:9": 16 / 9, "1:1": 2, "9:16": 9 / 8 }
 
 export const FONTS = [
   { key: "lora", label: "Lora", note: "a book's serif" },
@@ -40,10 +47,10 @@ export const COLOURS = [
 
 /** The size of the words, as a percentage of the page's width. */
 export const SIZES = [
-  { key: "small", label: "Small", share: 3.4 },
-  { key: "medium", label: "Medium", share: 4.4 },
-  { key: "large", label: "Large", share: 5.6 },
-  { key: "huge", label: "Huge", share: 7.2 },
+  { key: "small", label: "Small", share: 3.8 },
+  { key: "medium", label: "Medium", share: 5 },
+  { key: "large", label: "Large", share: 6.4 },
+  { key: "huge", label: "Huge", share: 8 },
 ] as const
 export type SizeKey = (typeof SIZES)[number]["key"]
 const sizeKeys = SIZES.map((size) => size.key) as [SizeKey, ...SizeKey[]]
@@ -58,13 +65,44 @@ export const LAYOUTS = [
 export type LayoutKey = (typeof LAYOUTS)[number]["key"]
 const layoutKeys = LAYOUTS.map((layout) => layout.key) as [LayoutKey, ...LayoutKey[]]
 
-export const COVER_LAYOUTS = [
-  { key: "top", label: "Title at the top" },
-  { key: "bottom", label: "Title at the bottom" },
-  { key: "under", label: "Title under the picture" },
+/** The words that can be on a cover, each placed by itself. */
+export const COVER_LINES = [
+  { key: "title", label: "Title", name: "title" },
+  { key: "subtitle", label: "Line under the title", name: "line under the title" },
+  { key: "author", label: "Author", name: "author" },
 ] as const
-const coverLayoutKeys = COVER_LAYOUTS.map((layout) => layout.key) as [CoverLayoutKey, ...CoverLayoutKey[]]
-export type CoverLayoutKey = (typeof COVER_LAYOUTS)[number]["key"]
+export type CoverLine = (typeof COVER_LINES)[number]["key"]
+
+/** Colours for words on a picture. Any other can be mixed. */
+export const COVER_COLOURS = [
+  { label: "White", ink: "#ffffff" },
+  { label: "Ink", ink: "#2b2320" },
+  { label: "Butter", ink: "#ffe9a8" },
+  { label: "Saffron", ink: "#f2a81d" },
+  { label: "Maroon", ink: "#7a1f2b" },
+  { label: "Leaf", ink: "#2c5e3f" },
+  { label: "Night", ink: "#1d2f5c" },
+] as const
+
+export const COVER_SIZE = { min: 3, max: 24 } as const
+export const COVER_WIDTH = { min: 20, max: 100 } as const
+/** How far a shadow spreads, as a percentage of the size of the letters. Less than the least, and it is all hidden behind them. */
+export const SHADOW_BLUR = { min: 5, max: 100 } as const
+export const DEFAULT_SHADOW = { strength: 50, blur: 45 } as const
+
+/** The width over the height of the part of the book a picture fills: one page, or both. */
+export function pictureRatio(format: Format, layout: LayoutKey): number {
+  const both = BOOK_RATIOS[format]
+  return layout === "words-first" || layout === "picture-first" ? both / 2 : both
+}
+
+/** Which way a picture can be moved in a place of this shape: along the edges that are cut. Both, where its size is not known. */
+export function movable(picture: { width: number | null; height: number | null }, ratio: number): { x: boolean; y: boolean } {
+  if (!picture.width || !picture.height) return { x: true, y: true }
+  const wider = picture.width / picture.height / ratio
+  // A picture drawn at 16:9 is a pixel or two off it: too little to move.
+  return { x: wider > 1.02, y: wider < 0.98 }
+}
 
 export const MAX_OPENINGS = 80
 export const MAX_OPENING_TEXT = 2_000
@@ -82,10 +120,9 @@ const styleSchema = z.object({
 })
 export type Style = z.infer<typeof styleSchema>
 
-/** How a picture sits on its page: whole, or filling it, kept around a point (percentages from its top left). */
+/** The picture on a page, and the point it is kept around where its edges are cut (percentages from its top left). */
 const placedPicture = {
   pictureId: z.uuid().nullable(),
-  fit: z.enum(["whole", "fill"]),
   focusX: z.number().min(0).max(100),
   focusY: z.number().min(0).max(100),
 }
@@ -100,17 +137,46 @@ const openingSchema = z.object({
 })
 export type Opening = z.infer<typeof openingSchema>
 
+/* Where words stand on the cover and how they look there. `x` and `y` are
+   shares of the room left over, as a background's position is in CSS: 0 is
+   against the left or the top edge, 50 the middle, 100 against the other
+   edge. So words are inside the cover wherever they are put, however long
+   they get. `size` is a percentage of a page's width, and `width` how much
+   of the cover's they may take before they go on to a new line. */
+const placeSchema = z.object({
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+  size: z.number().min(COVER_SIZE.min).max(COVER_SIZE.max),
+  width: z.number().min(COVER_WIDTH.min).max(COVER_WIDTH.max),
+  ink: colour,
+  /** The shadow around the words; a strength of 0 is none. A book from before it could be changed has the one all had. */
+  shadow: z
+    .object({
+      strength: z.number().min(0).max(100),
+      blur: z.number().min(SHADOW_BLUR.min).max(SHADOW_BLUR.max),
+    })
+    .default(DEFAULT_SHADOW),
+})
+export type Place = z.infer<typeof placeSchema>
+
+const DEFAULT_PLACES: Record<CoverLine, Place> = {
+  title: { x: 50, y: 4, size: 10, width: 90, ink: "#2b2320", shadow: DEFAULT_SHADOW },
+  subtitle: { x: 50, y: 26, size: 5.5, width: 80, ink: "#2b2320", shadow: DEFAULT_SHADOW },
+  author: { x: 50, y: 97, size: 5, width: 80, ink: "#2b2320", shadow: DEFAULT_SHADOW },
+}
+
 const coverSchema = z.object({
   title: z.string().max(MAX_COVER_TEXT),
   subtitle: z.string().max(MAX_COVER_TEXT),
   author: z.string().max(MAX_COVER_TEXT),
-  layout: z.enum(coverLayoutKeys),
+  // A book from before its words could be placed has none: they go where a new book's do.
+  places: z.object({ title: placeSchema, subtitle: placeSchema, author: placeSchema }).default(DEFAULT_PLACES),
   ...placedPicture,
 })
 export type Cover = z.infer<typeof coverSchema>
 
 export const bookSchema = z.object({
-  /** The shape the story's frames were drawn in, which gives the page its shape. */
+  /** The shape the story's frames were drawn in, which gives the book its shape. */
   format: z.enum(["16:9", "9:16", "1:1"]),
   /** The language of the words, as a code. Null when not known. */
   language: z.string().max(35).nullable(),
@@ -125,7 +191,7 @@ export const DEFAULT_STYLE: Style = { font: "lora", size: "medium", align: "star
 /** An opening's style: the book's, with what the opening changes. */
 export const styleOf = (book: Style, opening: Opening): Style => ({ ...book, ...opening.style })
 
-const centred = { fit: "whole", focusX: 50, focusY: 50 } as const
+const centred = { focusX: 50, focusY: 50 } as const
 
 export const blankOpening = (id: string): Opening => ({ id, text: "", layout: "words", pictureId: null, ...centred, style: {} })
 
@@ -176,11 +242,9 @@ export function bookFrom(story: Story, pictures: string[]): Book {
       title: story.title.slice(0, MAX_COVER_TEXT),
       subtitle: "",
       author: story.author.slice(0, MAX_COVER_TEXT),
-      layout: "bottom",
+      places: DEFAULT_PLACES,
       pictureId: pictures[0] ?? null,
-      fit: "fill",
-      focusX: 50,
-      focusY: 50,
+      ...centred,
     },
     openings: [
       ...openings,
@@ -200,6 +264,9 @@ const luminance = (hex: string) =>
     (sum, weight, index) => sum + weight * channel(parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255),
     0,
   )
+
+/** Whether a colour is nearer to white than to black. */
+export const isLight = (hex: string) => luminance(hex) > 0.35
 
 /** Whether words in `ink` can be read on `paper`: WCAG's 4.5 to 1. */
 export function readable({ ink, paper }: Pick<Style, "ink" | "paper">): boolean {

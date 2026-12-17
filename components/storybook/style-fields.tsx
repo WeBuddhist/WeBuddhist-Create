@@ -88,7 +88,8 @@ export function StyleFields({ style, onChange }: { style: Style; onChange: (chan
   )
 }
 
-function Colour({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
+/** A colour to mix freely, beside its name. */
+export function Colour({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
   return (
     <label htmlFor={id} className="flex items-center gap-2 text-xs">
       <input

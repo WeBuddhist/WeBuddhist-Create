@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef, type ComponentProps } from "react"
 import { cn } from "cn"
 
 /** The smallest the words are made, as a part of their chosen size. Past it, what does not fit is cut off. */
@@ -15,11 +15,11 @@ export function FittedWords({
   content,
   className,
   onFit,
-}: {
+  ...props
+}: Omit<ComponentProps<"div">, "content"> & {
   children: React.ReactNode
   /** Changes whenever the words or their look do, to have them measured again. */
   content: string
-  className?: string
   /** Told the part of the chosen size the words came out at: 1 when they fit as they are. */
   onFit?: (fit: number) => void
 }) {
@@ -33,6 +33,8 @@ export function FittedWords({
     const fits = (fit: number) => {
       outer.style.setProperty("--fit", String(fit))
       const { paddingTop, paddingBottom } = getComputedStyle(outer)
+      // Too wide is a word longer than the box, where words are not to be broken.
+      if (inner.scrollWidth > inner.clientWidth + 1) return false
       return inner.offsetHeight <= outer.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) + 1
     }
     const measure = () => {
@@ -61,7 +63,7 @@ export function FittedWords({
   }, [content, onFit])
 
   return (
-    <div ref={box} className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden", className)}>
+    <div {...props} ref={box} className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden", className)}>
       <div ref={words} className="shrink-0">
         {children}
       </div>

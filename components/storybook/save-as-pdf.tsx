@@ -9,24 +9,21 @@ import { Spinner } from "@/components/ui/spinner"
 import { bookFonts } from "@/components/storybook/fonts"
 import { CoverView, OpeningView } from "@/components/storybook/opening"
 import type { MediaView } from "@/lib/media-rules"
-import { PAGE_RATIOS, type Book } from "@/lib/storybook/rules"
+import { BOOK_RATIOS, type Book } from "@/lib/storybook/rules"
 
 /* The book as a PDF: the browser's own "Save as PDF", given the whole book
    and nothing else of the page. The pages are put off the side of the
    screen at the size they are printed at, their faces and pictures waited
    for, and the print window opened; once it closes they are taken away.
-   An opening is one wide page of the PDF, the cover one of half the width
-   (or, in a browser that has one size of page only, centred on a wide one). */
+   The cover and each opening are one page of the PDF, all of one size. */
 
-const PAGE_WIDTH = 768
+const WIDTH = 1536
 
 const printRules = (height: number) => `
-@page { size: ${PAGE_WIDTH * 2}px ${height}px; margin: 0 }
-@page cover { size: ${PAGE_WIDTH}px ${height}px; margin: 0 }
-[data-print-book] { position: fixed; top: 0; left: -10000px; width: ${PAGE_WIDTH * 2}px; print-color-adjust: exact; -webkit-print-color-adjust: exact }
-[data-print-book] > div { width: ${PAGE_WIDTH * 2}px; height: ${height}px; overflow: hidden; break-after: page; break-inside: avoid }
+@page { size: ${WIDTH}px ${height}px; margin: 0 }
+[data-print-book] { position: fixed; top: 0; left: -10000px; width: ${WIDTH}px; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+[data-print-book] > div { width: ${WIDTH}px; height: ${height}px; overflow: hidden; break-after: page; break-inside: avoid }
 [data-print-book] > div:last-of-type { break-after: auto }
-[data-print-book] > div:first-of-type { page: cover; width: ${PAGE_WIDTH}px; margin-inline: auto }
 @media print {
   html, body { display: block; height: auto; min-height: 0; margin: 0; background: none }
   body > *:not([data-print-book]) { display: none !important }
@@ -98,7 +95,7 @@ function PrintedBook({ book, pictureOf, onDone }: { book: Book; pictureOf: (id: 
 
   return (
     <div ref={root} data-print-book aria-hidden className={bookFonts}>
-      <style>{printRules(PAGE_WIDTH / PAGE_RATIOS[book.format])}</style>
+      <style>{printRules(WIDTH / BOOK_RATIOS[book.format])}</style>
       <div>
         <CoverView whole={book} cover={book.cover} picture={pictureOf(book.cover.pictureId)} />
       </div>

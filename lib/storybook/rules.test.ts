@@ -7,6 +7,8 @@ import {
   COLOURS,
   DEFAULT_STYLE,
   MAX_OPENING_TEXT,
+  movable,
+  pictureRatio,
   picturesIn,
   readable,
   styleOf,
@@ -75,7 +77,34 @@ describe("the scenes still without a picture", () => {
   })
 })
 
+describe("a picture in its place", () => {
+  const wide = { width: 1376, height: 768 }
+  it("is cut at the sides on one page, and not at all across both", () => {
+    expect(movable(wide, pictureRatio("16:9", "words-first"))).toEqual({ x: true, y: false })
+    expect(movable(wide, pictureRatio("16:9", "picture"))).toEqual({ x: false, y: false })
+  })
+
+  it("fits one page whole where the story was drawn square or tall", () => {
+    expect(movable({ width: 1024, height: 1024 }, pictureRatio("1:1", "picture-first"))).toEqual({ x: false, y: false })
+    expect(movable({ width: 768, height: 1376 }, pictureRatio("9:16", "words-first"))).toEqual({ x: false, y: false })
+  })
+
+  it("can be moved both ways when its size is not known", () => {
+    expect(movable({ width: null, height: null }, 1)).toEqual({ x: true, y: true })
+  })
+})
+
 describe("a book", () => {
+  it("saved before its cover's words could be placed, or its pictures filled their pages, still opens", () => {
+    const book = bookFrom(story(), ids)
+    const before = {
+      ...book,
+      cover: { ...book.cover, places: undefined, layout: "under", fit: "fill" },
+      openings: book.openings.map((one) => ({ ...one, fit: "whole" })),
+    }
+    expect(bookSchema.parse(before)).toEqual(book)
+  })
+
   it("names each picture once", () => {
     const book = bookFrom(story(), [ids[0], ids[0]])
     expect(picturesIn(book)).toEqual([ids[0]])
@@ -86,6 +115,11 @@ describe("a book", () => {
     expect(bookSchema.safeParse({ ...book, style: { ...book.style, paper: "url(https://example.com)" } }).success).toBe(false)
     expect(bookSchema.safeParse({ ...book, style: { ...book.style, font: "comic" } }).success).toBe(false)
     expect(bookSchema.safeParse({ ...book, openings: [] }).success).toBe(false)
+    const { shadow, ...title } = book.cover.places.title
+    const before = bookSchema.parse({ ...book, cover: { ...book.cover, places: { ...book.cover.places, title } } })
+    expect(before.cover.places.title.shadow).toEqual(shadow)
+    const off = { ...book.cover.places, title: { ...book.cover.places.title, x: 140 } }
+    expect(bookSchema.safeParse({ ...book, cover: { ...book.cover, places: off } }).success).toBe(false)
   })
 
   it("gives a page its own look over the book's", () => {
