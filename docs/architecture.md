@@ -572,14 +572,30 @@ the other way round, and deleting the script leaves it. For that,
 a script or a post is deleted and in the hourly clean-up; deleting the
 book removes the pictures nothing else uses.
 
-**Layouts, not a free canvas.** A page has one of four layouts, and the
-cover one of three; font, size, alignment and colours are the book's,
-and a page can depart from them. Nothing is dragged about, so a page
-cannot be broken, and it holds in any language. Every size is a share of
+**Layouts for the pages, a free cover.** A page has one of four layouts;
+font, size, alignment and colours are the book's, and a page can depart
+from them. Nothing on a page is dragged about, so it cannot be broken, and
+it holds in any language. The cover is a picture to every edge with its
+words on it: the title, the line under it and the author each have a
+`Place` (`lib/storybook/rules.ts`), where they are, how large, how wide, in
+which colour and with how much shadow. They are dragged, or moved with the arrow keys, in
+`components/storybook/cover-placer.tsx`, and one move is one step of Undo.
+A place is kept as shares of the room left over around the words, so they
+never leave the cover, whatever is written. Every size is a share of
 the page's width, and words too long for their page shrink to fit
 (`components/storybook/fitted-words.tsx`), so one component
 (`components/storybook/opening.tsx`) draws the thumbnails, the editor,
 the reader and the PDF alike.
+
+**One shape.** The cover and every opening are the same size, two pages
+wide (`BOOK_RATIOS` in `lib/storybook/rules.ts`), which comes from the
+shape of the story's frames: a wide frame fills both pages exactly, a
+square or a tall one fills a single page. A picture always fills its part
+of the book to the edges. Where that cuts it, as a wide frame on one page
+is cut at the sides, the creator moves the part that shows, and only the
+direction that does something is offered (`movable`). The editor and the
+reader leave the studio's column and use the whole window, the book as
+large as its height allows, with the editor's pages in a row under it.
 
 **Saving.** The editor saves by itself a little after each change, one
 save at a time (`components/storybook/autosave.ts`), the whole book with
