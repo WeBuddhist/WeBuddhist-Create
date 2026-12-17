@@ -102,6 +102,10 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       kept; Draw a new cover and choose it; Read, full screen; Save as PDF
       in Chrome and in Safari, and open the file; delete the script and
       see the book keep its pictures.
+- [ ] **Try reading a storybook** on a real phone and in Safari: drag a
+      page slowly, let go halfway, flick it; turn several quickly; Read to
+      me from the cover to the end; the voice off; full screen. Only
+      Chrome has been tried, with stand-in pictures.
 - [ ] **`GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local`** for the
       voice-over (a Gemini API key from Google AI Studio; OpenRouter has
       no Google speech model), with a spending limit in Google's console.

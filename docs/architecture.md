@@ -575,7 +575,11 @@ book removes the pictures nothing else uses.
 **Layouts for the pages, a free cover.** A page has one of four layouts;
 font, size, alignment and colours are the book's, and a page can depart
 from them. Nothing on a page is dragged about, so it cannot be broken, and
-it holds in any language. The cover is a picture to every edge with its
+it holds in any language. Words alone are on the right-hand page, so that
+none cross the spine. A book ends with a page that names the passages its
+story draws on, if any, with "Powered by WeBuddhist" at its foot: that
+line is drawn by `opening.tsx` (`CLOSING` in `rules.ts`), not part of the
+words, and goes if the creator removes the page. The cover is a picture to every edge with its
 words on it: the title, the line under it and the author each have a
 `Place` (`lib/storybook/rules.ts`), where they are, how large, how wide, in
 which colour and with how much shadow. They are dragged, or moved with the arrow keys, in
@@ -587,9 +591,12 @@ the page's width, and words too long for their page shrink to fit
 (`components/storybook/opening.tsx`) draws the thumbnails, the editor,
 the reader and the PDF alike.
 
-**One shape.** The cover and every opening are the same size, two pages
-wide (`BOOK_RATIOS` in `lib/storybook/rules.ts`), which comes from the
-shape of the story's frames: a wide frame fills both pages exactly, a
+**One shape.** Every opening is two pages wide and the cover one, as a
+real book's is, all of one height (`BOOK_RATIOS` and `pageRatio` in
+`lib/storybook/rules.ts`). A book saved when its cover was as wide as an
+opening (before `cover.shape` was kept) has its words fitted to the page
+as it is read (`onOnePage`), and is saved that way with its next change.
+The shape comes from the story's frames: a wide frame fills both pages exactly, a
 square or a tall one fills a single page. A picture always fills its part
 of the book to the edges. Where that cuts it, as a wide frame on one page
 is cut at the sides, the creator moves the part that shows, and only the
@@ -608,9 +615,39 @@ with its cast's sheets, and counts against the same pictures a day. It
 needs the script: once that is deleted the cover is chosen from the
 book's own pictures.
 
+**Reading.** The reader turns its pages as paper
+(`components/storybook/turning-book.tsx`). Each place of the book is drawn
+once, flat, by `opening.tsx`; while a leaf is in the air it is 26 narrow
+strips, each a copy of its slice of the two pages, set at its own angle
+and darkened by it, with a shadow on the pages below. The book starts and
+ends closed, one page wide and in the middle. Its covers turn over the
+spine like the pages, but stiff: the first page is on the inside of the
+front one, the last on the inside of the back one, and the book moves over
+as it opens to two pages. The covers stand out a little around the pages,
+in the colours of the cover's picture, blurred. On a phone, where an
+opening is one tall sheet, sheets and cover turn over their left edge.
+`PageTurner` (`page-turner.ts`) holds where the leaf is, on a spring, so it
+can be dragged, caught and sent back at any moment, and pages asked for
+meanwhile follow it faster. React draws only when a leaf leaves or lands.
+For someone who asked for less motion the pages fade instead. It is CSS,
+not WebGL: the bucket's CORS rule lets a page show a picture but not read
+it, which a texture needs, and the words stay the browser's own, sharp and
+shaped, Tibetan too.
+
+**Read aloud.** A page is read by the story's voice-over as soon as it lies
+open (`narrator.ts`), and "Read to me" has the book turn its own pages
+until it has closed. The clips are the script's, looked up each time the book is
+opened (`readingsOf` in `lib/voice.ts`), so a voice recorded after the book
+was made is heard in it; unlike the pictures they are not copied, and go
+when the script is deleted, which its dialog says. A page is matched to a
+clip by its words (`readingFor` in `lib/storybook/rules.ts`), so pages can
+be moved about, and one whose words were changed in the book is silent
+until the story has a clip that says them.
+
 **The PDF** is the browser's own (`components/storybook/save-as-pdf.tsx`):
 the pages are laid out beside the screen, their fonts and pictures waited
-for, and the print window opened. No PDF library, and Tibetan is shaped
+for, and the print window opened. The cover is a page half as wide as the
+others, where the browser allows pages of two sizes. No PDF library, and Tibetan is shaped
 by the browser as it is on screen. It is for reading and sharing; it has
 no bleed, crop marks or print colours, since printing was left out on 17
 December 2026. Only its owner can open a book; there is no public link.
