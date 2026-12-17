@@ -93,6 +93,14 @@ works: `docs/architecture.md`, "The Script tool"; how to run it:
       voice-over. 0012 drops `review` from `scripts`, with any review
       saved there: the reviewer was taken out on 16 December. Nothing on
       `main` reads any of it.
+- [ ] **Run migration 0013** (`npm run db:migrate`), before the
+      storybook code is used anywhere: it adds the `storybooks` table,
+      which a script's page and every deletion of a file now read.
+- [ ] **Try the storybook**, on a story with every scene drawn: Turn into
+      a storybook; change the title, the font and a page's words, and
+      reload to see them kept; Draw a new cover and choose it; Read, full
+      screen; Save as PDF in Chrome and in Safari, and open the file;
+      delete the script and see the book keep its pictures.
 - [ ] **`GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local`** for the
       voice-over (a Gemini API key from Google AI Studio; OpenRouter has
       no Google speech model), with a spending limit in Google's console.

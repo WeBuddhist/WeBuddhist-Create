@@ -541,6 +541,64 @@ new links, does not stop the sound.
 A story's clips go with the story, and the media clean-up spares any
 asset a clip names.
 
+### The storybook
+
+A storybook is a picture book made from a finished storyboard, to read
+online and, if the creator wants one, to save as a PDF. It is part of the
+Script tool (`/studio/script/storybooks`, its own entry in the tool's
+menu), because a book only ever begins from a script's storyboard; it has
+pages of its own because a book is edited and kept apart from the script.
+
+```
+Storyboard, every scene drawn ──▶ createStorybook ──▶ Postgres `storybooks`
+                                  (bookFrom)          one JSON value, its pictures, a revision
+                                                          │
+            editor (saves itself) ◀───────────────────────┤
+            reader (/read) ◀──────────────────────────────┤
+            PDF (the browser's print window) ◀────────────┘
+```
+
+**When one can be made.** Every scene has a finished picture and none is
+being drawn again (`unpicturedScenes` in `lib/storybook/rules.ts`). The
+button names the scenes that are missing, and the server checks again. A
+picture drawn for an earlier direction is allowed, and said.
+
+**A copy, not a view.** The book (`Book` in `lib/storybook/rules.ts`) is
+the words and the ids of the pictures as they were when it was made: a
+cover and a row of openings, two facing pages each, called a page in the
+interface. Editing the script afterwards does not change the book, nor
+the other way round, and deleting the script leaves it. For that,
+`unused` in `lib/media.ts` spares any picture a book names, when a frame,
+a script or a post is deleted and in the hourly clean-up; deleting the
+book removes the pictures nothing else uses.
+
+**Layouts, not a free canvas.** A page has one of four layouts, and the
+cover one of three; font, size, alignment and colours are the book's,
+and a page can depart from them. Nothing is dragged about, so a page
+cannot be broken, and it holds in any language. Every size is a share of
+the page's width, and words too long for their page shrink to fit
+(`components/storybook/fitted-words.tsx`), so one component
+(`components/storybook/opening.tsx`) draws the thumbnails, the editor,
+the reader and the PDF alike.
+
+**Saving.** The editor saves by itself a little after each change, one
+save at a time (`components/storybook/autosave.ts`), the whole book with
+the revision it began from. A save from an older revision is refused, so
+two tabs never overwrite each other unseen.
+
+**A new cover** is drawn by the same agents as a frame, in a run of its
+own (`POST /api/storybooks/[bookId]/cover`), in the look of the script and
+with its cast's sheets, and counts against the same pictures a day. It
+needs the script: once that is deleted the cover is chosen from the
+book's own pictures.
+
+**The PDF** is the browser's own (`components/storybook/save-as-pdf.tsx`):
+the pages are laid out beside the screen, their fonts and pictures waited
+for, and the print window opened. No PDF library, and Tibetan is shaped
+by the browser as it is on screen. It is for reading and sharing; it has
+no bleed, crop marks or print colours, since printing was left out on 17
+December 2026. Only its owner can open a book; there is no public link.
+
 ### What is checked afterwards
 
 The model is not trusted to cite correctly. `lib/script/citations.ts`
@@ -568,7 +626,8 @@ directory; copies stay.
 - Only the files directly under `lib/script/agents/` and `lib/script/model.ts` import `ai` and `@ai-sdk/*`. The SDK changes often; its version is pinned exactly in `package.json`.
 - Only `lib/library/` calls the library, and only with GET.
 - Only `lib/scripts.ts` writes the `scripts` table, only `lib/cast.ts` writes `script_characters`, only `lib/frames.ts` writes `script_frames`, and only `lib/voice.ts` writes `script_audio`; every read and write in the four is scoped to the asking user. `lib/frames.ts` and `lib/voice.ts` do not import `lib/scripts.ts`, which reads the frames and the clips into the script's view.
-- `lib/script/rules.ts` is the part the browser may import.
+- Only `lib/storybooks.ts` writes the `storybooks` table, for the asking user alone.
+- `lib/script/rules.ts` and `lib/storybook/rules.ts` are the parts the browser may import.
 
 ### Changing the model
 
