@@ -14,7 +14,8 @@ export const metadata: Metadata = { title: "Read the storybook" }
 /** One of the creator's storybooks, to read, across the whole window as its editor is. */
 export default function ReadStorybookPage({ params }: PageProps<"/studio/script/storybooks/[bookId]/read">) {
   return (
-    <main className="mx-auto flex w-full flex-1 flex-col px-5 py-4 sm:px-8">
+    // A cover swings out past the side of the window, which must not grow for it.
+    <main className="mx-auto flex w-full flex-1 flex-col overflow-x-clip px-5 py-4 sm:px-8">
       <Suspense
         fallback={
           <div role="status" className="flex flex-col gap-4">
