@@ -16,10 +16,10 @@ import { unpicturedScenes } from "@/lib/storybook/rules"
 const naming = (list: number[]) =>
   list.length === 1 ? `scene ${list[0]}` : `scenes ${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`
 
-/* The way from a finished storyboard to a storybook. It can be taken once
-   every scene has its picture, and says which do not until then. The books
-   already made from the story are listed, since each is a copy that goes
-   its own way. */
+/* The way from a finished storyboard to its storybook. It can be taken once
+   every scene has its picture, and says which do not until then. A story
+   has one book: once made, the button opens it instead of making another.
+   Books made before that rule (newest first) are still listed. */
 export function MakeStorybook({
   script,
   storybooks,
@@ -42,6 +42,7 @@ export function MakeStorybook({
     .map(({ index }) => index)
   // Made, the page is about to change to the book; the button stays busy until it does.
   const making = make.isPending || make.isSuccess
+  const made = storybooks[0]
 
   return (
     <section aria-labelledby="storybook-heading" className="flex flex-col gap-3 border p-4 text-sm">
@@ -51,26 +52,35 @@ export function MakeStorybook({
             Storybook
           </h3>
           <p id="storybook-help" className="text-pretty text-muted-foreground">
-            {missing.length > 0
-              ? `A picture book of this story can be made once every scene has its picture. Still to draw: ${naming(missing)}.`
-              : "A picture book of this story: the words on one side, the picture on the other."}
-            {missing.length === 0 && outdated.length > 0
+            {made
+              ? "A picture book of this story: the words on one side, the picture on the other."
+              : missing.length > 0
+                ? `A picture book of this story can be made once every scene has its picture. Still to draw: ${naming(missing)}.`
+                : "A picture book of this story: the words on one side, the picture on the other."}
+            {!made && missing.length === 0 && outdated.length > 0
               ? ` The ${outdated.length === 1 ? "picture" : "pictures"} of ${naming(outdated)} ${outdated.length === 1 ? "was" : "were"} drawn for an earlier direction, and would go in as ${outdated.length === 1 ? "it is" : "they are"}.`
               : ""}
           </p>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={missing.length > 0 || making}
-          aria-describedby="storybook-help"
-          onClick={() => make.mutate()}
-        >
-          {making ? <Spinner data-icon="inline-start" /> : <BookOpenIcon data-icon="inline-start" />}
-          {storybooks.length > 0 ? "Make another storybook" : "Turn into a storybook"}
-        </Button>
+        {made ? (
+          <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/studio/script/storybooks/${made.id}`} />}>
+            <BookOpenIcon data-icon="inline-start" />
+            Open storybook
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={missing.length > 0 || making}
+            aria-describedby="storybook-help"
+            onClick={() => make.mutate()}
+          >
+            {making ? <Spinner data-icon="inline-start" /> : <BookOpenIcon data-icon="inline-start" />}
+            Turn into a storybook
+          </Button>
+        )}
       </div>
-      {storybooks.length > 0 ? (
+      {storybooks.length > 1 ? (
         <ul aria-label="Storybooks made from this story" className="flex flex-wrap gap-x-4 gap-y-1">
           {storybooks.map((storybook) => (
             <li key={storybook.id}>

@@ -45,6 +45,7 @@ const storybook = (over: Partial<StorybookView> = {}): StorybookView => ({
   book,
   revision: 1,
   pictures: ids.map(picture),
+  readings: [],
   coverStatus: "none",
   coverError: null,
   scriptId: "s1",
@@ -62,6 +63,7 @@ describe("the editor", () => {
       "It waited.",
       "Page 1",
       "Page 2",
+      "Powered by WeBuddhist",
       "Drag the words to place them",
       "Draw a new cover",
       "Save as PDF",
@@ -88,11 +90,23 @@ describe("the editor", () => {
 })
 
 describe("the reader and the list", () => {
-  it("open at the cover", () => {
+  it("open at the cover, which is one page in size", () => {
     const html = render(<StorybookReader storybook={storybook()} />)
     expect(html).toContain(`src="https://pictures.example/${ids[0]}.png"`)
     expect(html).toContain('aria-label="The next page"')
     expect(html).not.toContain("The fox came.")
+    expect(html).toContain("aspect-(--one)")
+    expect(html).not.toContain("aspect-(--both)")
+  })
+
+  it("offer to read the book aloud where a page has its voice, and say how to record one where none has", () => {
+    const silent = render(<StorybookReader storybook={storybook()} />)
+    expect(silent).not.toContain("Read to me")
+    expect(silent).toContain("This book has no voice yet.")
+    const readings = [{ sceneIndex: 1, narration: "The fox came.", url: "https://sounds.example/1.wav" }]
+    const spoken = render(<StorybookReader storybook={storybook({ readings })} />)
+    expect(spoken).toContain('aria-label="Read to me"')
+    expect(spoken).not.toContain("This book has no voice yet.")
   })
 
   it("list a book by its cover", () => {
@@ -127,11 +141,18 @@ describe("the way to a storybook", () => {
     expect(button(make([frame(1), frame(2)]))).not.toContain('disabled=""')
   })
 
-  it("warns of pictures drawn for an earlier direction, and lists the books already made", () => {
-    const html = make([frame(1), frame(2, { stale: true })], [{ id: "b1", title: "The fox" }])
+  it("warns of pictures drawn for an earlier direction", () => {
+    const html = make([frame(1), frame(2, { stale: true })])
     expect(html).toContain("The picture of scene 2 was drawn for an earlier direction")
-    expect(html).toContain("Make another storybook")
+  })
+
+  it("opens the book once it is made, instead of making another", () => {
+    const html = make([frame(1), frame(2, { stale: true })], [{ id: "b1", title: "The fox" }])
+    expect(html).toContain("Open storybook")
+    expect(html).not.toContain("Turn into a storybook")
+    expect(html).not.toContain("earlier direction")
     expect(html).toContain('href="/studio/script/storybooks/b1"')
+    expect(html).not.toContain("Storybooks made from this story")
   })
 })
 
@@ -144,7 +165,7 @@ describe("the steps back", () => {
     history = changed(history, (now) => ({ ...now, openings: now.openings.slice(1) }), null)
     expect(history.past).toHaveLength(2)
     history = undone(history)
-    expect(history.book.openings).toHaveLength(2)
+    expect(history.book.openings).toHaveLength(book.openings.length)
     expect(history.book.cover.title).toBe("Ab")
     expect(undone(undone(history)).book).toBe(book)
   })
