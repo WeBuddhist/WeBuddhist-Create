@@ -134,7 +134,7 @@ describe("the publisher's screens render", () => {
       <Composer connectable={["instagram", "bluesky", "youtube", "threads"]} storageReady post={null} accounts={accounts} />,
     )
     expect(html).toContain("Also on Instagram or Threads?")
-    expect(html).toContain("Connect them in Accounts")
+    expect(html).toContain("Connect an account")
     expect(html).toContain('href="/studio/publish/accounts"')
 
     const all = render(<Composer connectable={["bluesky", "youtube"]} storageReady post={null} accounts={accounts} />)
