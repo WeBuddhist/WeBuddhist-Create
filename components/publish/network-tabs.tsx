@@ -37,14 +37,20 @@ type Props = {
 
 /* Beside the draft: one tab per network it is going to, under its own
    mark, each with its preview, its own wording and settings, and what it
-   will not accept. A tab whose network refuses the draft is marked. */
+   will not accept. A tab whose network refuses the draft is marked. Side
+   by side, it starts level with the draft's box, not its label: the top
+   padding is the "Post" label's line (text-xs, leading-snug) and the gap
+   under it (Field's gap-2). */
 export function NetworkTabs({ networks, chosen, body, media, hasAccounts, onOverride, onOption }: Props) {
   const [tab, setTab] = useState<string | null>(null)
   // The tab last picked, while its network is still chosen; otherwise the first.
   const active = networks.some((network) => network.id === tab) ? tab : networks[0]?.id
 
   return (
-    <aside aria-label="How it will look on each network" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6">
+    <aside
+      aria-label="How it will look on each network"
+      className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:pt-[calc(var(--text-xs)*var(--leading-snug)+var(--spacing)*2)]"
+    >
       {networks.length === 0 ? (
         <p className="border border-dashed p-4 text-sm text-muted-foreground">
           {hasAccounts ? "Choose an account and" : "Once an account is connected and chosen"} its network appears here: a preview, its own
