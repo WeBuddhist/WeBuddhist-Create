@@ -44,7 +44,8 @@ function ScriptSkeleton() {
       <Skeleton className="h-8 w-72 max-w-full" />
       <div className="flex flex-col gap-6">
         <Skeleton className="h-9 w-full max-w-2xl" />
-        <Skeleton className="h-96 w-full" />
+        {/* A script runs past the foot of the screen, so its place does too: the footer is below the fold before it arrives as after. */}
+        <Skeleton className="h-svh w-full" />
       </div>
     </div>
   )

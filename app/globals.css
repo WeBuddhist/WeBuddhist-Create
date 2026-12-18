@@ -33,6 +33,11 @@
   --font-sans: var(--font-sans);
   --font-heading: var(--font-geist), var(--font-sans);
   --font-tibetan: var(--font-noto-serif-tibetan), serif;
+  /* `max-w-prose` as wide as Tailwind's 65ch once Inter is in, but in em:
+     a ch is the width of the current font's zero, so 65ch widened the
+     column, and rewrapped every line in it, when Inter replaced the
+     fallback font. An em is the same in both. */
+  --max-width-prose: 41em;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

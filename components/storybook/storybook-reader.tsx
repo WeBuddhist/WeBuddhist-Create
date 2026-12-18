@@ -166,7 +166,10 @@ export function StorybookReader({ storybook: initial }: { storybook: StorybookVi
             >
               {full ? <CornersInIcon /> : <CornersOutIcon />}
             </Button>
-          ) : null}
+          ) : (
+            // Only the browser knows whether it can go full screen: its place is kept until then (and where it cannot), so the voice beside it does not move.
+            <span aria-hidden className="size-9" />
+          )}
         </div>
       </div>
 

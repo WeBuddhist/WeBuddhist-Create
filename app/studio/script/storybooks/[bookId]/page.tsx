@@ -41,12 +41,17 @@ function EditorSkeleton() {
       <span className="sr-only">Loading the storybook</span>
       <Skeleton className="h-15 w-72 max-w-full" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        {/* The editor opens on the cover: square, half the column wide (components/storybook/storybook-editor.tsx). */}
         <div className="flex min-w-0 flex-col gap-3">
-          <Skeleton className="aspect-video" />
+          <Skeleton className="mx-auto aspect-square w-full sm:w-1/2" />
           <Skeleton className="h-7" />
           <Skeleton className="h-20" />
         </div>
-        <Skeleton className="h-96" />
+        {/* The tabs, and the cover's settings under them, which run past the foot of the screen: the page's footer is below the fold before the editor arrives as after. */}
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-8" />
+          <Skeleton className="h-200" />
+        </div>
       </div>
     </div>
   )

@@ -136,9 +136,14 @@ export function PublishStatusSkeleton() {
       <span className="sr-only">Loading your accounts</span>
       <div className="flex items-center gap-4">
         <Skeleton className="size-9 shrink-0 rounded-full" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-4 w-44" />
-          <Skeleton className="h-3 w-64 max-w-full" />
+        {/* Each bar in a box of its line's full height, as the heading and the line under it have, so the banner is as tall as it will be. */}
+        <div className="flex flex-col gap-0.5">
+          <div className="flex h-5 items-center">
+            <Skeleton className="h-4 w-44" />
+          </div>
+          <div className="flex h-5 items-center">
+            <Skeleton className="h-3 w-64 max-w-full" />
+          </div>
         </div>
       </div>
       <Skeleton className="h-8 w-28" />

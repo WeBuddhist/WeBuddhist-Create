@@ -128,18 +128,21 @@ function Source({ source, number, open, onOpenChange, marked }: SourceProps) {
         >
           {source.text}
         </p>
-        {long ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={`${id}-passage`}
-            onClick={toggle}
-            className="mt-1 py-1 text-xs font-medium underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
-          >
-            {open ? "Show less" : "Show more"}
-            <span className="sr-only"> of source {number}</span>
-          </button>
-        ) : null}
+        {/* Its line is kept before the passage is measured, and for a short passage, unseen (and so out of the tab order
+            and unread), so the row does not grow when the button turns out to be needed. */}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`${id}-passage`}
+          onClick={toggle}
+          className={cn(
+            "mt-1 py-1 text-xs font-medium underline-offset-2 outline-primary hover:underline focus-visible:outline-2",
+            !long && "invisible",
+          )}
+        >
+          {open ? "Show less" : "Show more"}
+          <span className="sr-only"> of source {number}</span>
+        </button>
       </div>
     </li>
   )
