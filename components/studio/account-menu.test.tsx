@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest"
 import { AccountMenu } from "@/components/studio/account-menu"
 import { LOGOUT_PATH } from "@/lib/sign-in"
 
-/* The account's button, rendered to HTML. It does not open the menu, so the
-   name and address inside it are not on the page. */
+/* The account's card, rendered to HTML. It does not open the menu, so only
+   the card itself is on the page. */
 
 describe("the account's menu", () => {
   const html = renderToStaticMarkup(
@@ -14,12 +14,11 @@ describe("the account's menu", () => {
     </AccountMenu>,
   )
 
-  it("is a button that says it opens a menu and whose account it is, showing the picture alone", () => {
+  it("is a button that says it opens a menu and whose account it is, showing the picture, the name and the address", () => {
     const button = html.match(/<button\b[^>]*>/)?.[0]
     expect(button).toContain('aria-haspopup="menu"')
     expect(button).toContain('aria-label="Account: Someone"')
-    expect(html).toContain("picture")
-    expect(html).not.toContain("someone@example.com")
+    for (const text of ["picture", "Someone", "someone@example.com"]) expect(html).toContain(text)
   })
 
   it("is named by the address when there is no name", () => {

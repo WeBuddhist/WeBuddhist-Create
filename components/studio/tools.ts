@@ -4,16 +4,20 @@ import {
   BooksIcon,
   CompassIcon,
   FilesIcon,
+  NotePencilIcon,
   PaperPlaneTiltIcon,
   PenNibIcon,
+  PlugsConnectedIcon,
+  SquaresFourIcon,
   TextAlignLeftIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
 /* The studio's four tools, in the order a piece of work moves through
-   them. The header's links and the studio's home page both read this list.
-   A tool without an `href` is not built yet and is shown as coming. */
-/** A place inside a tool: one of its own pages, listed in the menu the tool's name opens in the header. */
+   them. The sidebar (components/studio/studio-sidebar.tsx) and the studio's
+   home page both read this list. A tool without an `href` is not built yet
+   and is shown as coming. */
+/** A place inside a tool: one of its own pages, listed under the tool's name in the sidebar. */
 export type StudioPlace = {
   name: string
   /** What is there, in a line under the name. */
@@ -26,14 +30,14 @@ export type StudioPlace = {
 
 export type StudioTool = {
   id: string
-  /** Short name, for the header. */
+  /** Short name, for the sidebar. */
   name: string
   /** What it does, for the home page. */
   title: string
   description: string
   icon: Icon
   href?: string
-  /** The tool's own pages. With them, the tool's name in the header opens a menu of these and is not itself a link. */
+  /** The tool's own pages, each a link in the sidebar under the tool's name. */
   places?: StudioPlace[]
 }
 
@@ -75,5 +79,16 @@ export const studioTools: StudioTool[] = [
     description: "Write one post, tailor it for each network, and publish it now or on a schedule.",
     icon: PaperPlaneTiltIcon,
     href: "/studio/publish",
+    // "Post" is also a post's own page, which is under it; the gallery's pages are the gallery's.
+    places: [
+      { name: "Post", description: "Write a post and send it", icon: NotePencilIcon, href: "/studio/publish" },
+      {
+        name: "Gallery",
+        description: "Everything you have written, as a list or a calendar",
+        icon: SquaresFourIcon,
+        href: "/studio/publish/gallery",
+      },
+      { name: "Accounts", description: "The networks a post can go to", icon: PlugsConnectedIcon, href: "/studio/publish/accounts" },
+    ],
   },
 ]

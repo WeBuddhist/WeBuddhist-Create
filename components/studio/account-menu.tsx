@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, type ReactNode } from "react"
-import { SignOutIcon } from "@phosphor-icons/react"
+import { CaretUpDownIcon, SignOutIcon } from "@phosphor-icons/react"
 
 import {
   DropdownMenu,
@@ -14,10 +14,10 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { LOGOUT_PATH } from "@/lib/sign-in"
 
-/* The account in the studio's header is a button, and all it shows is the
-   picture, handed in as children by the server
-   (components/studio/account.tsx). It opens a menu that says who is signed
-   in, by name and address, and has the way out.
+/* The account at the foot of the studio's sidebar is a card: the picture,
+   handed in as children by the server (components/studio/account.tsx),
+   beside the name and address. It opens a menu above it, as wide as the
+   card, with the address in full and the way out.
 
    Signing out changes something, so it is a form and a POST, which a
    prefetch or a stray visit can never trigger. The form is beside the menu,
@@ -36,15 +36,19 @@ export function AccountMenu({ name, email, children }: Props) {
   return (
     <>
       <DropdownMenu>
-        {/* The picture says nothing to a screen reader, so the button names whose account it is. */}
         <DropdownMenuTrigger
           aria-label={`Account: ${name ?? email}`}
-          className="flex shrink-0 cursor-pointer p-1 outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted focus-visible:outline-2 data-popup-open:bg-muted"
+          className="flex w-full min-w-0 cursor-pointer items-center gap-3 border border-sidebar-border bg-background p-2 text-start outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted focus-visible:outline-2 data-popup-open:bg-muted dark:bg-sidebar-accent/40"
         >
           {children}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-sm font-medium text-foreground">{name ?? email}</span>
+            {name ? <span className="truncate text-xs text-muted-foreground">{email}</span> : null}
+          </span>
+          <CaretUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
-        {/* Under the button's right edge, as wide as the name and address need, up to a point. */}
-        <DropdownMenuContent align="end" className="w-auto max-w-72 min-w-48">
+        {/* Above the card, as wide as it. */}
+        <DropdownMenuContent side="top" sideOffset={6} className="w-(--anchor-width)">
           <DropdownMenuGroup>
             <DropdownMenuLabel className="flex flex-col gap-0.5 px-3 py-2.5">
               <span className="truncate text-sm font-medium text-foreground">{name ?? email}</span>

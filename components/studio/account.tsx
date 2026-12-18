@@ -4,11 +4,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { requireUser } from "@/lib/auth"
 import { site } from "@/lib/site"
 
-/* Who is signed in, for the studio's header: their picture, or their
-   initials when they have none. It reads the session, so the shell renders
+/* Who is signed in, for the foot of the studio's sidebar: their picture,
+   or their initials when they have none, beside their name. It reads the session, so the shell renders
    it inside a <Suspense> boundary with the skeleton below as the fallback.
-   It is also the button that opens the account's menu, where the name, the
-   address and the way out are (components/studio/account-menu.tsx). */
+   It is also the button that opens the account's menu, where the way out
+   is (components/studio/account-menu.tsx). */
 
 function initials(name: string | null, email: string) {
   const words = (name ?? email).trim().split(/\s+/)
@@ -27,11 +27,15 @@ export async function Account() {
   )
 }
 
-/* The button's padding, so the picture does not move when the account arrives. */
+/* The card's shape, so nothing moves when the account arrives. */
 export function AccountSkeleton() {
   return (
-    <div className="shrink-0 p-1">
-      <Skeleton className="size-8 rounded-full" />
+    <div className="flex items-center gap-3 border border-sidebar-border p-2">
+      <Skeleton className="size-8 shrink-0 rounded-full" />
+      <div className="flex flex-1 flex-col gap-1.5">
+        <Skeleton className="h-3.5 w-24" />
+        <Skeleton className="h-3 w-32" />
+      </div>
     </div>
   )
 }

@@ -3,7 +3,6 @@ import Link from "next/link"
 import { ArrowRightIcon, LightbulbFilamentIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Skeleton } from "@/components/ui/skeleton"
-import { McpAnnouncement } from "@/components/studio/mcp-announcement"
 import { DESK_ROWS, PublishDesk, PublishDeskSkeleton } from "@/components/studio/publish-desk"
 import { ConnectBanner, PublishingBanner, PublishStatusSkeleton } from "@/components/studio/publish-status"
 import { studioTools } from "@/components/studio/tools"
@@ -99,9 +98,6 @@ export default function StudioPage() {
           </a>
         </li>
       </ul>
-
-      {/* What is coming next, across the page's full width. */}
-      <McpAnnouncement />
 
       <Suspense fallback={<PublishDeskSkeleton />}>
         <Desk />

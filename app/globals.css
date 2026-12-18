@@ -16,6 +16,11 @@
  * plain, static section. Keep in sync with ZOOMABLE_QUERY in hero-stage.tsx.
  */
 @custom-variant zoomable (@media (prefers-reduced-motion: no-preference) and (min-height: 520px));
+/* Around a page that fills the screen (components/studio/studio-shell.tsx).
+   A page left by a client navigation can stay in the document, hidden by
+   React with an inline display: none, so a marker inside a hidden page
+   does not count. */
+@custom-variant fills-screen (&:has([data-fill-screen]:not([style*="display: none"], [style*="display: none"] *)));
 
 @theme inline {
   --color-background: var(--background);
@@ -262,22 +267,5 @@ body {
      below it and not underneath. */
   html:has([data-docs]) {
     scroll-padding-block-start: 5rem;
-  }
-}
-
-/*
- * The fade on the sheet's ASCII shading (components/studio/mcp-announcement.tsx):
- * gone under the words and at full strength under the drawing. The shading
- * is a block of fixed columns hung from the bottom right corner, so only
- * this fade, which follows the sheet's own size, can keep the words clear
- * at every width: it runs down the sheet while the drawing is under the
- * words, and across it once they sit side by side (the `sm` breakpoint).
- * It goes on the shading's own layer, not the sheet, so the border and the
- * words keep their colour.
- */
-@utility blueprint-fade {
-  mask-image: linear-gradient(to bottom, transparent 30%, black 70%);
-  @media (width >= 40rem) {
-    mask-image: linear-gradient(to right, transparent 25%, black 70%);
   }
 }

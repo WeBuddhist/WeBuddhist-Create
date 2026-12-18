@@ -19,7 +19,7 @@ const views = [
    layout.tsx), so it stays where it is when the view under it changes.
 
    Which is current comes from the URL, read behind its own boundary like
-   the publisher's tabs (components/studio/tool-nav.tsx). */
+   the studio's sidebar (components/studio/studio-sidebar.tsx). */
 export function GalleryViews() {
   return (
     <Suspense fallback={<ViewLinks pathname={null} />}>

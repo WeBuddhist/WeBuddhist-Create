@@ -46,7 +46,7 @@ export function Board({ script, drawing, speaking, storybooks, onError }: Props)
 
   return (
     <Tabs value={stage} onValueChange={(value) => setStage(isStage(value) ? value : "script")} className="gap-6">
-      {/* The stage shown has the red line under it, as the current page has in a tool's own tabs (components/studio/tool-nav.tsx). */}
+      {/* The stage shown has the red line under it. */}
       <TabsList
         aria-label="The stages of the story"
         className="w-full flex-wrap justify-start gap-1 border-b bg-transparent p-0 group-data-horizontal/tabs:h-auto"

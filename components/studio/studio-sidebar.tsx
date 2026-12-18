@@ -1,0 +1,169 @@
+"use client"
+
+import { Suspense, type ReactNode } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import type { Icon } from "@phosphor-icons/react"
+import { FileTextIcon, HouseIcon } from "@phosphor-icons/react/dist/ssr"
+
+import { LogoMark } from "@/components/home/logo"
+import { Appearance } from "@/components/studio/appearance"
+import { McpAnnouncement } from "@/components/studio/mcp-announcement"
+import { studioTools, type StudioPlace } from "@/components/studio/tools"
+import { site } from "@/lib/site"
+import { cn } from "@/lib/utils"
+
+/* The studio's way around, down its left side. From the top: the name,
+   which leads home; Home; then each tool that is built, its name over its
+   own pages, in the order a piece of work moves through them; the tools
+   still to come, dimmed; and at the foot the news of the WeBuddhist MCP, the docs, the appearance and who
+   is signed in, whose card opens the way out
+   (components/studio/account-menu.tsx).
+
+   The shell stands it on the left from `lg` up, and puts it in a drawer
+   behind a menu button below that (components/studio/studio-shell.tsx).
+   `onNavigate` is for the drawer, to close it once a link is followed.
+
+   The page you are on has the tint and its icon filled. Which page that is
+   comes from the URL, which under Cache Components is not known while the
+   shell is prerendered for a page with a dynamic segment, so that read sits
+   behind its own boundary; the fallback is the same links with nothing
+   marked. */
+
+type Props = {
+  /** Who is signed in, rendered on the server behind its own boundary. */
+  account: ReactNode
+  onNavigate?: () => void
+}
+
+export function StudioSidebar({ account, onNavigate }: Props) {
+  return (
+    <div className="flex h-full min-h-0 flex-col text-sidebar-foreground">
+      <div className="flex h-14 shrink-0 items-center px-5 lg:h-16">
+        <Link
+          href={site.studioHref}
+          onClick={onNavigate}
+          className="flex items-center gap-2.5 text-sm font-semibold outline-offset-4 outline-primary focus-visible:outline-2"
+        >
+          <LogoMark className="size-7" />
+          {site.name}
+        </Link>
+      </div>
+
+      {/* Scrolls on its own when a short screen cannot hold every link, so the foot stays in view. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 pb-6">
+        <Suspense fallback={<StudioSidebarLinks pathname={null} onNavigate={onNavigate} />}>
+          <CurrentStudioSidebarLinks onNavigate={onNavigate} />
+        </Suspense>
+      </div>
+
+      <div className="flex shrink-0 flex-col gap-1 border-t border-sidebar-border p-3">
+        <McpAnnouncement />
+        <Link href={site.docsHref} onClick={onNavigate} className={row}>
+          <FileTextIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          Docs
+        </Link>
+        <div className="flex h-9 items-center justify-between gap-3 ps-2.5 text-sm text-sidebar-foreground/80">
+          <span aria-hidden>Appearance</span>
+          <Appearance />
+        </div>
+        <div className="pt-2">{account}</div>
+      </div>
+    </div>
+  )
+}
+
+function CurrentStudioSidebarLinks({ onNavigate }: { onNavigate?: () => void }) {
+  return <StudioSidebarLinks pathname={usePathname()} onNavigate={onNavigate} />
+}
+
+/** Which of a tool's own pages an address is on, if any: the last that fits, so a page under a later one is not taken for an earlier one whose address begins it. */
+export function currentPlace(places: StudioPlace[], pathname: string | null) {
+  return places.findLast((place) => pathname === place.href || (!place.exact && Boolean(pathname?.startsWith(`${place.href}/`))))
+}
+
+const row =
+  "group/row flex h-9 items-center gap-2.5 px-2.5 text-sm text-sidebar-foreground/80 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-2 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground"
+
+function SidebarLink({
+  href,
+  icon: Glyph,
+  current,
+  onNavigate,
+  children,
+}: {
+  href: string
+  icon: Icon
+  current: boolean
+  onNavigate?: () => void
+  children: ReactNode
+}) {
+  return (
+    <Link href={href} onClick={onNavigate} aria-current={current ? "page" : undefined} className={row}>
+      <Glyph
+        aria-hidden
+        weight={current ? "fill" : "regular"}
+        className={cn("size-4 shrink-0", current ? "text-primary" : "text-muted-foreground group-hover/row:text-sidebar-foreground")}
+      />
+      <span className="truncate">{children}</span>
+    </Link>
+  )
+}
+
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <li className="flex flex-col gap-1">
+      <h2 className="px-2.5 pb-0.5 text-xs font-medium text-muted-foreground">{label}</h2>
+      <ul className="flex flex-col gap-0.5">{children}</ul>
+    </li>
+  )
+}
+
+export function StudioSidebarLinks({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
+  const built = studioTools.filter((tool) => tool.href)
+  const coming = studioTools.filter((tool) => !tool.href)
+
+  return (
+    <nav aria-label="Studio">
+      <ul className="flex flex-col gap-6">
+        <li>
+          <SidebarLink href={site.studioHref} icon={HouseIcon} current={pathname === site.studioHref} onNavigate={onNavigate}>
+            Home
+          </SidebarLink>
+        </li>
+
+        {built.map((tool) => {
+          const here = currentPlace(tool.places ?? [], pathname)
+          return (
+            <Group key={tool.id} label={tool.name}>
+              {(tool.places ?? []).map((place) => (
+                <li key={place.href}>
+                  <SidebarLink href={place.href} icon={place.icon} current={place === here} onNavigate={onNavigate}>
+                    {place.name}
+                  </SidebarLink>
+                </li>
+              ))}
+            </Group>
+          )
+        })}
+
+        {coming.length ? (
+          <Group label="Coming soon">
+            {coming.map((tool) => (
+              <li key={tool.id}>
+                <span aria-disabled="true" className="flex h-9 cursor-default items-center gap-2.5 px-2.5 text-sm text-muted-foreground">
+                  <tool.icon aria-hidden className="size-4 shrink-0 opacity-60" />
+                  <span className="truncate opacity-70">{tool.name}</span>
+                  <span className="sr-only">, coming soon</span>
+                  <span aria-hidden className="ms-auto border border-sidebar-border px-1.5 py-px text-[0.6875rem] leading-4">
+                    Soon
+                  </span>
+                </span>
+              </li>
+            ))}
+          </Group>
+        ) : null}
+      </ul>
+    </nav>
+  )
+}
