@@ -62,10 +62,10 @@ export class RunError extends Error {
 export const counted = (numbers: Record<string, number | undefined>) =>
   Object.fromEntries(Object.entries(numbers).filter((entry): entry is [string, number] => Number.isFinite(entry[1])))
 
-/** Why a run failed, in words for the creator. What actually happened goes to the log. */
-export function explain(error: unknown): string {
+/** Why a run failed, in words for the creator: a run that writes a script, or a search of the Library tool (finder.ts). What actually happened goes to the log. */
+export function explain(error: unknown, run: "script" | "search" = "script"): string {
   if (error instanceof RunError || error instanceof ModelNotConfigured) return error.message
-  console.error("script: the run failed", error)
+  console.error(`${run === "search" ? "library: the search" : "script: the run"} failed`, error)
   if (APICallError.isInstance(error)) {
     if (error.statusCode === 429 || error.statusCode === 529) return "The AI service is busy just now. Try again in a minute."
     if (error.statusCode === 401 || error.statusCode === 403)
@@ -73,7 +73,9 @@ export function explain(error: unknown): string {
     return "The AI service did not answer. Try again in a minute."
   }
   if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
-    return "Writing took too long and was stopped. Try again, or ask for a shorter script."
+    return run === "search"
+      ? "The search took too long and was stopped. Try again, or ask for something narrower."
+      : "Writing took too long and was stopped. Try again, or ask for a shorter script."
   }
-  return "Something went wrong while writing the script. Try again."
+  return run === "search" ? "Something went wrong while searching. Try again." : "Something went wrong while writing the script. Try again."
 }
