@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { resetLibrary } from "@/lib/library/client"
 import { RunError, type RunEvent } from "@/lib/script/agents/run"
 import { writeBrief } from "@/lib/script/agents/story"
+import { skillFor } from "@/lib/script/skills"
 import { english, hit, library, type Shelf } from "@/tests/fake-library"
 
 /* The story agent against a model that says what the test tells it to:
@@ -148,5 +149,53 @@ describe("planning a story", () => {
   it("says when the AI service declined the idea", async () => {
     delete process.env.LIBRARY_API_KEY
     await expect(run(model([says(brief, "content-filter")]))).rejects.toThrow(/declined to plan/)
+  })
+})
+
+describe("planning from a skill", () => {
+  const verse = skillFor("verse-explainer")!
+  const planned = {
+    meaning: "Anger burns the one who holds it first.",
+    character: "A woman on her commute, jaw tight after a meeting.",
+    setting: "A crowded train at dusk.",
+    beats: {
+      verse: "The Dhammapada's verse on anger, read in full. [[p1]]",
+      plainWords: "Holding anger hurts you before it hurts anyone else.",
+      example: "She replays the meeting and her shoulders rise.",
+      return: "The key line again, as she lets her shoulders drop.",
+    },
+    teaching: "The Dhammapada, chapter on anger. [[p1]]",
+  }
+
+  it("is told the skill's format and beats, answers in them, and the plan names the skill", async () => {
+    delete process.env.LIBRARY_API_KEY
+    const mock = model([says(planned)])
+    const result = await writeBrief({ prompt: "anger at work", durationSeconds: 60, skill: verse }, () => {}, {
+      name: "test:model",
+      model: mock,
+    })
+    const told = JSON.stringify(mock.doGenerateCalls[0].prompt)
+    expect(told).toContain("verse explainer")
+    expect(told).toContain("Plain words")
+    expect(told).not.toContain("a story of ours")
+    expect(result.brief).toEqual({ ...planned, skill: "verse-explainer" })
+  })
+
+  it("has nothing to keep when the model answers in another format's beats", async () => {
+    delete process.env.LIBRARY_API_KEY
+    await expect(
+      writeBrief({ prompt: "anger at work", durationSeconds: 60, skill: verse }, () => {}, {
+        name: "test:model",
+        model: model([says(brief)]),
+      }),
+    ).rejects.toThrow(/without planning the story/)
+  })
+
+  it("plans the studio's own story, naming no skill, when none is chosen", async () => {
+    delete process.env.LIBRARY_API_KEY
+    const mock = model([says(brief)])
+    const { result } = await run(mock)
+    expect(JSON.stringify(mock.doGenerateCalls[0].prompt)).toContain("a story of ours")
+    expect(result.brief).not.toHaveProperty("skill")
   })
 })

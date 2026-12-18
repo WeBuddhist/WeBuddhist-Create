@@ -59,6 +59,7 @@ describe("a turn, line by line", () => {
     stage: "brief",
     prompt: "On anger",
     durationSeconds: 60,
+    skill: null,
     phase: "starting",
     id: null,
     text: "",

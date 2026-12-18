@@ -47,6 +47,7 @@ import { BriefCard } from "@/components/script/brief-card"
 import { PromptInput } from "@/components/script/prompt-input"
 import { ReviseForm } from "@/components/script/revise-form"
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
+import { SkillPicker } from "@/components/script/skill-picker"
 import { isOver, isRunning, openTurn, useGenerate, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
 import type { ScriptView } from "@/lib/scripts"
@@ -64,6 +65,7 @@ import {
   type GenerateInput,
   type ScriptSource,
 } from "@/lib/script/rules"
+import { skillFor, STORY, type Skill } from "@/lib/script/skills"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -82,14 +84,6 @@ type Props = {
   passageMissing?: boolean
 }
 
-/* Requests to start from: the short one is the button, the long one is what it puts in the box. */
-const suggestions = [
-  { label: "Patience for children", prompt: "A story about patience, for a child whose friend was unkind to them" },
-  { label: "What the Buddha said about anger", prompt: "What the Buddha taught about anger, and one thing to try the next time it rises" },
-  { label: "Loving-kindness for beginners", prompt: "An introduction to loving-kindness meditation for someone who has never tried it" },
-  { label: "Impermanence and the seasons", prompt: "Impermanence, told as a story through the changing of the seasons" },
-]
-
 const HELP = "script-prompt-help"
 
 /* The thread is as wide as the studio's header (app/studio/script/page.tsx).
@@ -107,7 +101,7 @@ const MEASURE = "max-w-3xl"
       story agent does (the step it is at, then what its searches of the
       WeBuddhist library came to, each step behind a caret) and then the
       plan of the story, as a card the creator can edit: the meaning, the
-      character, the six beats. "Try another story" asks for a different
+      character, the beats of its skill. "Try another story" asks for a different
       plan of the same idea, as a sibling card.
    2. "Write the script" sends the plan as edited; against it the script,
       arriving as it is written. A finished script stays in the thread,
@@ -134,6 +128,9 @@ export function ScriptChat({
 }: Props) {
   const [prompt, setPrompt] = useState(initialPrompt)
   const [chosen, setChosen] = useState(passage)
+  // The format stays for every story asked here until another is chosen, so a creator can make a series.
+  const [format, setFormat] = useState<Skill | null>(null)
+  const shape = format ?? STORY
   const [duration, setDuration] = useState(initialDuration && isDuration(initialDuration) ? initialDuration : DEFAULT_DURATION)
   const { turns, start } = useGenerate(
     resume?.brief && (resume.status === "briefed" || resume.status === "failed") ? [resumed(resume)] : [],
@@ -156,7 +153,13 @@ export function ScriptChat({
   const send = () => {
     const from = chosen && { textId: chosen.textId, editionId: chosen.editionId, segmentIds: chosen.segmentIds }
     ask(
-      { stage: "brief", prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration, ...(from ? { passage: from } : {}) },
+      {
+        stage: "brief",
+        prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH),
+        durationSeconds: duration,
+        ...(from ? { passage: from } : {}),
+        ...(format ? { skill: format.id } : {}),
+      },
       duration,
     )
     setPrompt("")
@@ -168,11 +171,11 @@ export function ScriptChat({
     <div className={cn("flex min-h-0 flex-1 flex-col gap-4", empty && "justify-center")}>
       {empty ? (
         <div className="flex flex-col gap-2 text-center">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">What story would you like to tell?</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">{shape.question}</h1>
           <p className="mx-auto max-w-prose text-sm text-pretty text-muted-foreground">
-            Say what it is about, and anything else that matters: who it is for, the tradition, the tone, the characters. The story is
-            written as a script, scene by scene, at the length you choose, and where it draws on a text in the WeBuddhist library the
-            passage is kept beside it.
+            {format
+              ? format.detail
+              : "Say what it is about, and anything else that matters: who it is for, the tradition, the tone, the characters. The story is written as a script, scene by scene, at the length you choose, and where it draws on a text in the WeBuddhist library the passage is kept beside it."}
           </p>
         </div>
       ) : (
@@ -183,7 +186,17 @@ export function ScriptChat({
             busy={busy}
             closed={written}
             onAgain={(turn) => offer(turn.prompt, turn.durationSeconds)}
-            onAnother={(turn) => ask({ stage: "brief", prompt: turn.prompt, durationSeconds: turn.durationSeconds }, turn.durationSeconds)}
+            onAnother={(turn) =>
+              ask(
+                {
+                  stage: "brief",
+                  prompt: turn.prompt,
+                  durationSeconds: turn.durationSeconds,
+                  ...(turn.skill ? { skill: turn.skill } : {}),
+                },
+                turn.durationSeconds,
+              )
+            }
             onWrite={(turn, brief) => turn.id && ask({ stage: "script", id: turn.id, brief }, turn.durationSeconds)}
             onRevise={(turn, notes) => turn.id && ask({ stage: "revise", id: turn.id, notes }, turn.durationSeconds)}
           />
@@ -219,10 +232,20 @@ export function ScriptChat({
           onPrompt={setPrompt}
           duration={duration}
           onDuration={setDuration}
+          start={
+            <SkillPicker
+              skill={shape}
+              disabled={unavailable}
+              onSkill={(next) => {
+                setFormat(next.id === STORY.id ? null : next)
+                setDuration(next.durationSeconds)
+              }}
+            />
+          }
           onSend={send}
           busy={busy}
           unavailable={unavailable}
-          placeholder={empty ? "A story about patience, for a child whose friend was unkind to them" : "Ask for another story"}
+          placeholder={empty ? shape.placeholder : format ? `Ask for another ${format.name.toLowerCase()}` : "Ask for another story"}
           describedBy={HELP}
           textareaRef={box}
         />
@@ -235,7 +258,7 @@ export function ScriptChat({
 
       {empty ? (
         <ul aria-label="Stories to start from" className="flex flex-wrap justify-center gap-2">
-          {suggestions.map((suggestion) => (
+          {shape.ideas.map((suggestion) => (
             <li key={suggestion.label}>
               <Button variant="outline" size="sm" disabled={unavailable} onClick={() => offer(suggestion.prompt)}>
                 {suggestion.label}
@@ -273,8 +296,13 @@ function ChosenPassage({ passage, onRemove }: { passage: ScriptSource; onRemove:
 
 /** A story planned earlier, as the turn that planned it. */
 function resumed(script: ScriptView): Turn {
+  const skill = script.brief?.skill
   return {
-    ...openTurn("turn-0", { stage: "brief", prompt: script.prompt ?? "", durationSeconds: script.durationSeconds }, script.durationSeconds),
+    ...openTurn(
+      "turn-0",
+      { stage: "brief", prompt: script.prompt ?? "", durationSeconds: script.durationSeconds, ...(skill ? { skill } : {}) },
+      script.durationSeconds,
+    ),
     phase: "done",
     id: script.id,
     brief: script.brief,
@@ -337,6 +365,7 @@ function Asked({ turn }: { turn: Turn }) {
         </Bubble>
         {turn.stage === "brief" ? (
           <MessageFooter className="tabular-nums">
+            {turn.skill ? `${skillFor(turn.skill)?.name ?? "Story"} · ` : ""}
             {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words
           </MessageFooter>
         ) : null}

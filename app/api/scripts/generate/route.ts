@@ -8,6 +8,7 @@ import { writeScript } from "@/lib/script/agents/script"
 import { writeBrief } from "@/lib/script/agents/story"
 import { scriptModel, type ScriptModel } from "@/lib/script/model"
 import { generateInput, type Brief } from "@/lib/script/rules"
+import { skillFor } from "@/lib/script/skills"
 import { failScript, finishBrief, finishScript, reviseScript, ScriptError, startFromBrief, startScript, type Writing } from "@/lib/scripts"
 
 /* Runs one stage of a story, and tells the page how it is going while it
@@ -15,7 +16,8 @@ import { failScript, finishBrief, finishScript, reviseScript, ScriptError, start
 
    - `brief`: a new script row; the story agent plans the story from the
      request (and from a passage chosen in the Library tool, when one
-     came with it), and the row ends `briefed`, holding the brief.
+     came with it), in the beats of the skill it was asked from, or of
+     the studio's own story when none was, and the row ends `briefed`, holding the brief.
    - `script`: the creator has read the brief and sends it back as they
      edited it; the script agent writes the script from it, and the row
      ends `ready`.
@@ -72,6 +74,8 @@ export async function POST(request: Request) {
     const open = async (): Promise<{ id: string; work: () => Promise<void> }> => {
       switch (asked.stage) {
         case "brief": {
+          const skill = skillFor(asked.skill)
+          if (!skill) throw new ScriptError("That skill is not one the studio has. Choose another format.")
           // A passage from the Library tool is read again here, not taken from the page: before a row is opened, so one the library will not give is refused.
           const passage = asked.passage ? await readPassage(asked.passage) : null
           if (asked.passage && !passage) {
@@ -83,7 +87,7 @@ export async function POST(request: Request) {
           return {
             id,
             work: async () => {
-              const planned = await writeBrief({ ...asked, passage: passage && { ...passage, key: "p1" } }, say, model)
+              const planned = await writeBrief({ ...asked, skill, passage: passage && { ...passage, key: "p1" } }, say, model)
               await finishBrief(db(), id, planned)
               say({ type: "brief", brief: planned.brief })
             },

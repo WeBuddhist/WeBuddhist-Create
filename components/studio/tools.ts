@@ -2,7 +2,6 @@ import type { Icon } from "@phosphor-icons/react"
 import {
   BookOpenIcon,
   BooksIcon,
-  CompassIcon,
   FilmSlateIcon,
   MagnifyingGlassIcon,
   FilesIcon,
@@ -15,8 +14,8 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
-/* The studio's five tools, in the order a piece of work moves through
-   them. The sidebar (components/studio/studio-sidebar.tsx) and the studio's
+/* The studio's four tools, the built ones first, in the order a piece of
+   work moves through them. The sidebar (components/studio/studio-sidebar.tsx) and the studio's
    home page both read this list. A tool without an `href` is not built yet
    and is shown as coming. */
 /** A place inside a tool: one of its own pages, listed under the tool's name in the sidebar. */
@@ -60,7 +59,7 @@ export const studioTools: StudioTool[] = [
     name: "Script",
     title: "Write a Buddhist story",
     description:
-      "Say what the story is about, who it is for and how long it runs. It is written as a script, scene by scene, with the library passages it draws on kept beside it.",
+      "Say what it is about, or start from a skill such as a guided meditation. It is written scene by scene, with its WeBuddhist library passages beside it.",
     icon: TextAlignLeftIcon,
     href: "/studio/script",
     // "Write" is only its own address: a script's page is under it, and is none of these.
@@ -76,20 +75,6 @@ export const studioTools: StudioTool[] = [
       },
       { name: "Directory", description: "Scripts other creators have shared", icon: UsersThreeIcon, href: "/studio/script/directory" },
     ],
-  },
-  {
-    id: "skills",
-    name: "Skills",
-    title: "Start from a skill",
-    description: "A directory of formats made for Buddhist content, from verse explainers to guided meditations.",
-    icon: CompassIcon,
-  },
-  {
-    id: "clipper",
-    name: "Clipper",
-    title: "Clip a long video",
-    description: "Bring a talk or a teaching and get short clips cut from its strongest moments, captioned and sized for each network.",
-    icon: FilmSlateIcon,
   },
   {
     id: "publish",
@@ -109,5 +94,12 @@ export const studioTools: StudioTool[] = [
       },
       { name: "Accounts", description: "The networks a post can go to", icon: PlugsConnectedIcon, href: "/studio/publish/accounts" },
     ],
+  },
+  {
+    id: "clipper",
+    name: "Clipper",
+    title: "Clip a long video",
+    description: "Bring a talk or a teaching and get short clips cut from its strongest moments, captioned and sized for each network.",
+    icon: FilmSlateIcon,
   },
 ]

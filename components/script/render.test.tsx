@@ -210,6 +210,7 @@ const turn = (over: Partial<Turn>): Turn => ({
   stage: "script",
   prompt: "A reflection on patience, for the moment someone is rude to you",
   durationSeconds: 120,
+  skill: null,
   phase: "writing",
   id: script({}).id,
   text: "",

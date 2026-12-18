@@ -10,6 +10,7 @@ import {
   FacebookLogoIcon,
   FilmStripIcon,
   InstagramLogoIcon,
+  LifebuoyIcon,
   LightningIcon,
   LinkedinLogoIcon,
   MagnifyingGlassIcon,
@@ -215,9 +216,9 @@ const skills: { icon: Icon; name: string; detail: string }[] = [
     detail: "One verse, one idea, 60 seconds",
   },
   {
-    icon: FilmStripIcon,
-    name: "Dharma talk recap",
-    detail: "Turn a long teaching into clips",
+    icon: LifebuoyIcon,
+    name: "Everyday problem",
+    detail: "A teaching for anger, grief or worry",
   },
   {
     icon: CompassIcon,
@@ -226,7 +227,7 @@ const skills: { icon: Icon; name: string; detail: string }[] = [
   },
   {
     icon: CalendarBlankIcon,
-    name: "Festival greeting",
+    name: "Holy day",
     detail: "Losar, Saga Dawa and more",
   },
 ]

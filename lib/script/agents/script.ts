@@ -7,7 +7,8 @@ import { libraryTool, LIBRARY_INSTRUCTIONS, openShelf, shelfAsText } from "@/lib
 import { counted, MAX_SEARCHES, MAX_STEPS, RUN_LIMIT_MS, RunError, SEARCH_LIMIT_MS, type RunEvent } from "@/lib/script/agents/run"
 import { settleCitations } from "@/lib/script/citations"
 import { scriptModel, type ScriptModel } from "@/lib/script/model"
-import { BEATS, durationLabel, MAX_TITLE_LENGTH, wordsFor, type Brief, type ScriptSource } from "@/lib/script/rules"
+import { durationLabel, MAX_TITLE_LENGTH, wordsFor, type Brief, type ScriptSource } from "@/lib/script/rules"
+import { skillOf, STORY, type Skill } from "@/lib/script/skills"
 import type { RunResult } from "@/lib/scripts"
 
 /* The script agent: the writer. It takes the story's brief (or, when a
@@ -23,7 +24,9 @@ import type { RunResult } from "@/lib/scripts"
    returned and to mark each use, and after it has written, the marks are
    checked against what the tool did return (lib/script/citations.ts). */
 
-const INSTRUCTIONS = `You write scripts for Buddhist content creators: words they will speak to a camera or record as a voice-over, for short videos, most of them stories for children. The creator tells you what the script is about and how long it should run, and often gives you the plan of the story to write from.
+const instructionsFor = (
+  skill: Skill,
+) => `You write scripts for Buddhist content creators: words they will speak to a camera or record as a voice-over, for short videos, most of them stories for children. The creator tells you what the script is about and how long it should run, and often gives you the plan of the story to write from.
 
 # The library
 
@@ -34,7 +37,7 @@ Whether and how often to search is your decision. Most stories about the Dharma 
 # Using what you find
 
 - Right after each sentence that draws on a passage, put its id in double square brackets, like this: [[p3]]. One id per pair of brackets. The creator's page turns each marker into a numbered source; it is not read aloud.
-- Give the essence of a passage, not its words. A listener is hearing a story told, not a text read out: say what the passage teaches as a speaker who knows it well would, in the plain words of the script and in a sentence or two, and keep its meaning exact. Do not put a passage's words in quotation marks, and do not reword a passage and present it as its words. The creator's page shows every passage in full beside the script; that is how they check that your sense of it is true.
+- Give the essence of a passage, not its words. A listener is hearing a story told, not a text read out: say what the passage teaches as a speaker who knows it well would, in the plain words of the script and in a sentence or two, and keep its meaning exact. Do not put a passage's words in quotation marks, and do not reword a passage and present it as its words. The one exception is a format whose plan reads a verse in full (a verse explainer, below): that verse is given exactly as the passage has it, in quotation marks, and nothing else is. The creator's page shows every passage in full beside the script; that is how they check that your sense of it is true.
 - When the script is not in English, the sense is given in the script's language, with the marker.
 - A listener cannot see a footnote. Introduce a passage the way a speaker would, by the title of its text: "the Dhammapada puts it this way", "in the Way of the Bodhisattva, Shantideva asks".
 - Choose passages that can be followed on one hearing. Much of what a search returns is technical (lists and enumerations from the Abhidhamma, for instance): pass over those unless the request is about them. One to three well-chosen passages serve a short script better than many.
@@ -42,11 +45,9 @@ Whether and how often to search is your decision. Most stories about the Dharma 
 
 # The story
 
-When you are given a plan, it is the story: its one sentence of meaning is what every scene serves, its character is who the listener stands beside, and its six beats come in order, Hook, Conflict, Journey, Turning point, Transformation, Lesson, each in one or more scenes. The creator has read and approved the plan; keep to it, and bring it to life rather than improving on it.
+When you are given a plan, it is the story: its one sentence of meaning is what every scene serves, its character is who the listener stands beside, and its beats come in the order the plan gives them, each in one or more scenes. The creator has read and approved the plan; keep to it, and bring it to life rather than improving on it.
 
-- Let events carry the feeling. Something happens, the character does something, others react, in that order. Do not tell the listener what to feel.
-- Show the change in what the character does, not in what the narrator says about them.
-- Say the lesson once, lightly, in words a child would keep, at the end.
+${skill.write}
 - Stay true to the tradition. If the plan or the request names a school or a teacher, keep to it. Do not invent stories, dates or sayings of real teachers, and do not promise what practice will do for anyone's health.
 
 # The script
@@ -97,11 +98,13 @@ export type RunInput = {
 
 /** The brief as the model is told it. */
 export function briefAsText(brief: Brief): string {
+  const skill = skillOf(brief)
   return [
+    ...(skill.id === STORY.id ? [] : [`Format: ${skill.name}`]),
     `Meaning: ${brief.meaning}`,
     `Character: ${brief.character}`,
     `Setting: ${brief.setting}`,
-    ...BEATS.map((beat) => `${beat.label}: ${brief.beats[beat.key]}`),
+    ...skillOf(brief).beats.map((beat) => `${beat.label}: ${brief.beats[beat.key]}`),
     `Teaching: ${brief.teaching}`,
   ].join("\n")
 }
@@ -138,7 +141,7 @@ export async function writeScript(
 
   const run = streamText({
     model: using.model,
-    instructions: INSTRUCTIONS,
+    instructions: instructionsFor(input.brief ? skillOf(input.brief) : STORY),
     prompt: request,
     tools: library ? { search_library: search } : {},
     stopWhen: isStepCount(MAX_STEPS),

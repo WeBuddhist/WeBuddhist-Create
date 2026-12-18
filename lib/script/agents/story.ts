@@ -5,19 +5,24 @@ import { isLibraryConfigured } from "@/lib/library/search"
 import { libraryTool, LIBRARY_INSTRUCTIONS, openShelf, shelfAsText, sourcesOf } from "@/lib/script/agents/library-tool"
 import { counted, MAX_SEARCHES, MAX_STEPS, RUN_LIMIT_MS, RunError, SEARCH_LIMIT_MS, type RunEvent } from "@/lib/script/agents/run"
 import { scriptModel, type ScriptModel } from "@/lib/script/model"
-import { briefSchema, durationLabel, type Brief, type ScriptSource } from "@/lib/script/rules"
+import { durationLabel, planSchema, type Brief, type ScriptSource } from "@/lib/script/rules"
+import { STORY, type Skill } from "@/lib/script/skills"
 
 /* The story agent: the first stage of a story, before a word of the script
    is written. It takes the creator's idea and the length, may read the
    library for the teaching behind it, and answers with a brief: what the
    story means in one sentence, who it is about and what they want, where
-   it happens, the six beats, and the teaching (lib/script/rules.ts,
+   it happens, its beats (the skill's, lib/script/skills.ts), and the teaching (lib/script/rules.ts,
    `Brief`). The creator reads and edits the brief before anything is
    written from it, because a story fixed here costs a sentence, and the
    same story fixed after the script, the images and the voice costs all
    of them again. */
 
-const INSTRUCTIONS = `You develop stories for Buddhist content creators, most of them stories for children: short videos in which a character wants something, meets what stands in the way, and comes out changed. The creator gives you an idea and how long the finished video should run. You answer with the plan of the story, not the story itself: a writer takes your plan and writes the words.
+const instructionsFor = (skill: Skill) => `${
+  skill.id === STORY.id
+    ? "You develop stories for Buddhist content creators, most of them stories for children: short videos in which a character wants something, meets what stands in the way, and comes out changed."
+    : `You plan short videos for Buddhist content creators. This one is a ${skill.name.toLowerCase()}: ${skill.summary.charAt(0).toLowerCase()}${skill.summary.slice(1)}.`
+} The creator gives you an idea and how long the finished video should run. You answer with the plan of the story, not the story itself: a writer takes your plan and writes the words.
 
 # The library
 
@@ -25,25 +30,16 @@ ${LIBRARY_INSTRUCTIONS}
 
 Search when the story rests on a teaching, a figure or a text, so the writer has the passage in front of them; one or two searches is usually enough. A story that teaches kindness needs no passage; a story about what the Buddha said about kindness does.
 
-# What a story of ours is
+# What ${skill.id === STORY.id ? "a story of ours" : `a ${skill.name.toLowerCase()}`} is
 
-- It means one thing, which you can say in one sentence. Everything in the story serves that sentence.
-- It has a main character with a want. The listener should know within the first scene who it is about and what they are after. A child, an animal, a novice monk, a shopkeeper: someone a child can stand beside.
-- It holds together on its own terms. A miracle is fine in a jataka; a character who is kind in one scene and cruel in the next for no reason is not. Every turn follows from what came before.
-- Its emotion comes from events, not from telling the listener how to feel. Something happens, the character does something about it, others react, in that order.
-- It is told in six beats, in this order, and every beat is present:
-  Hook: the first image or moment, the strongest you have, which makes the listener stay.
-  Conflict: what goes wrong, or what the character wants and cannot have.
-  Journey: what they try, and what it costs them. In a short story this is one or two attempts.
-  Turning point: the moment something is seen differently. Often where the teaching enters, through a person, a memory or an event, never a lecture.
-  Transformation: the character changed, shown in what they do now, not said.
-  Lesson: what the listener carries away, said once and lightly, in words a child would keep.
+${skill.plan}
+
 - Its lesson is Buddhist, and true to the tradition. If the creator names a school or a teacher, stay with it. Do not invent stories, dates or sayings of real teachers.
 - Its world can be drawn. Picture each beat as a scene a picture could hold: one place, one or two characters, a clear action. Avoid what pictures do badly: crowds, mirrors, writing that must be read, hands holding small things, several actions at once.
 
 # The length
 
-The video's length tells you how much story fits. Two minutes is about six scenes, one for each beat; five minutes is twelve or more, and the journey and the turning point can breathe. Plan what fits and no more.
+The video's length tells you how much story fits. A minute is three or four scenes, two minutes about six, five minutes twelve or more, and the beats in the middle can breathe. Plan what fits and no more.
 
 # The brief
 
@@ -54,6 +50,8 @@ export type BriefInput = {
   durationSeconds: number
   /** A passage the creator chose in the Library tool to build the story on, read again from the library. It is p1. */
   passage?: ScriptSource | null
+  /** The skill to plan it from (lib/script/skills.ts); none is the studio's own story. */
+  skill?: Skill
 }
 
 export type BriefResult = {
@@ -70,6 +68,7 @@ export async function writeBrief(
   emit: (event: RunEvent) => void = () => {},
   using: ScriptModel = scriptModel(),
 ): Promise<BriefResult> {
+  const skill = input.skill ?? STORY
   const shelf = openShelf(input.passage ? [{ ...input.passage, key: "p1" }] : [])
   const library = isLibraryConfigured()
   const search = libraryTool(shelf, emit, "Plan the story with what you have.")
@@ -87,14 +86,14 @@ export async function writeBrief(
 
   const run = await generateText({
     model: using.model,
-    instructions: INSTRUCTIONS,
+    instructions: instructionsFor(skill),
     prompt: request,
     tools: library ? { search_library: search } : {},
     stopWhen: isStepCount(MAX_STEPS),
     // The last round, and any round after the last search, is for the brief.
     prepareStep: ({ stepNumber }) =>
       library && (stepNumber >= MAX_STEPS - 1 || shelf.searches >= MAX_SEARCHES) ? { toolChoice: "none" } : undefined,
-    output: Output.object({ schema: briefSchema }),
+    output: Output.object({ schema: planSchema(skill) }),
     timeout: { totalMs: RUN_LIMIT_MS, toolMs: SEARCH_LIMIT_MS },
   }).catch((error: unknown) => {
     // The model's answer was not a brief: for the creator, the same as no answer.
@@ -109,7 +108,7 @@ export async function writeBrief(
   }
 
   return {
-    brief: run.output,
+    brief: skill.id === STORY.id ? run.output : { ...run.output, skill: skill.id },
     passages: sourcesOf(shelf),
     model: using.name,
     usage: counted({

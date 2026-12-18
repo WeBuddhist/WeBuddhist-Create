@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  briefSchema,
   castIn,
   citationText,
   citedKeys,
@@ -18,6 +19,7 @@ import {
   MAX_TAGS,
   measuredDurations,
   parsePassageRef,
+  planSchema,
   readerLink,
   scenes,
   scenesAsText,
@@ -30,6 +32,7 @@ import {
   withoutMarkers,
   wordsFor,
 } from "@/lib/script/rules"
+import { skillFor, SKILLS, STORY } from "@/lib/script/skills"
 
 describe("lengths", () => {
   it("offers the stops on the slider and nothing between them", () => {
@@ -331,5 +334,43 @@ describe("a citation to paste", () => {
 
   it("names the text alone when the passage has no number", () => {
     expect(citationText({ ...source, reference: null })).toContain("\n— The Dhammapada\n")
+  })
+})
+
+describe("a brief's beats", () => {
+  const parts = { meaning: "m", character: "c", setting: "s", teaching: "t" }
+  const story = { hook: "1", conflict: "2", journey: "3", turningPoint: "4", transformation: "5", lesson: "6" }
+  const verse = { verse: "1", plainWords: "2", example: "3", return: "4" }
+
+  it("are the six of a story when it names no skill, as every brief before skills does", () => {
+    expect(briefSchema.safeParse({ ...parts, beats: story }).success).toBe(true)
+    expect(briefSchema.safeParse({ ...parts, beats: verse }).success).toBe(false)
+  })
+
+  it("are the skill's own when it names one", () => {
+    expect(briefSchema.safeParse({ ...parts, skill: "verse-explainer", beats: verse }).success).toBe(true)
+    expect(briefSchema.safeParse({ ...parts, skill: "verse-explainer", beats: story }).success).toBe(false)
+    expect(briefSchema.safeParse({ ...parts, skill: "verse-explainer", beats: { ...verse, extra: "5" } }).success).toBe(false)
+  })
+
+  it("belong to a skill the studio has", () => {
+    expect(briefSchema.safeParse({ ...parts, skill: "no-such-skill", beats: story }).success).toBe(false)
+  })
+
+  it("are planned whole, every beat of the skill and none of another's", () => {
+    for (const skill of [STORY, ...SKILLS]) {
+      const beats = Object.fromEntries(skill.beats.map((beat) => [beat.key, "x"]))
+      expect(planSchema(skill).safeParse({ ...parts, beats }).success).toBe(true)
+      expect(briefSchema.safeParse({ ...parts, ...(skill === STORY ? {} : { skill: skill.id }), beats }).success).toBe(true)
+      expect(planSchema(skill).safeParse({ ...parts, beats: { ...beats, [skill.beats[0].key]: "" } }).success).toBe(false)
+    }
+  })
+
+  it("open at a length on the slider, each skill with a name of its own", () => {
+    for (const skill of SKILLS) expect(isDuration(skill.durationSeconds)).toBe(true)
+    expect(new Set(SKILLS.map((skill) => skill.id)).size).toBe(SKILLS.length)
+    expect(skillFor("story")).toBe(STORY)
+    expect(skillFor(undefined)).toBe(STORY)
+    expect(skillFor("nothing")).toBeNull()
   })
 })
