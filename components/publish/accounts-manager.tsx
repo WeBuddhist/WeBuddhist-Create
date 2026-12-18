@@ -69,7 +69,7 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
                   <NetworkIcon network={id} />
                   {name}
                 </h2>
-                {connect ? <p className="text-sm text-pretty text-muted-foreground">{connect.intro}</p> : null}
+                {connect ? <p className="max-w-prose text-sm text-pretty text-muted-foreground">{connect.intro}</p> : null}
               </div>
               {own.length > 0 ? (
                 <ul aria-label={`Connected on ${name}`} className="flex flex-col gap-2">

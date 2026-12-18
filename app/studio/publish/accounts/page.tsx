@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Accounts" }
 
 export default function AccountsPage({ searchParams }: PageProps<"/studio/publish/accounts">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8 sm:px-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 sm:px-8">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-heading font-semibold tracking-tight">Accounts</h1>
         <p className="text-sm text-muted-foreground">
