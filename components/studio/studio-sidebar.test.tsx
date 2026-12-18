@@ -14,6 +14,7 @@ describe("the studio's sidebar", () => {
     const html = render("/studio")
     for (const href of [
       "/studio",
+      "/studio/library",
       "/studio/script",
       "/studio/script/scripts",
       "/studio/script/storybooks",
@@ -24,19 +25,19 @@ describe("the studio's sidebar", () => {
     ]) {
       expect(html).toContain(`href="${href}"`)
     }
-    expect(html.match(/<a\b/g)).toHaveLength(8)
+    expect(html.match(/<a\b/g)).toHaveLength(9)
   })
 
   it("names each built tool over its pages", () => {
     const html = render("/studio")
-    for (const name of ["Script", "Publish"]) expect(html).toContain(`>${name}</h2>`)
+    for (const name of ["Library", "Script", "Publish"]) expect(html).toContain(`>${name}</h2>`)
   })
 
   it("says which tools are still coming, and does not link to them", () => {
     const html = render("/studio")
-    expect(html.match(/aria-disabled="true"/g)).toHaveLength(3)
-    expect(html.match(/, coming soon/g)).toHaveLength(3)
-    for (const name of ["Library", "Skills", "Clipper"]) expect(html).toContain(name)
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2)
+    expect(html.match(/, coming soon/g)).toHaveLength(2)
+    for (const name of ["Skills", "Clipper"]) expect(html).toContain(name)
   })
 
   it("marks the page you are on, and only that one", () => {

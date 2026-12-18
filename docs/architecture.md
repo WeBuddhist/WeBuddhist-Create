@@ -706,6 +706,36 @@ tests beside each agent in `lib/script/agents/`, a mock picture model for
 `tests/wav.ts`), a stand-in library (`tests/fake-library.ts`) and a
 stand-in bucket (`tests/fake-s3.ts`).
 
+## The Library tool
+
+The Library tool is listed in the studio as "Citation suggestions" and lives at `/studio/library`. A
+creator asks in their own words and gets passages of the WeBuddhist library to
+quote. The library's own search is literal (`lib/library/search.ts`), so the question goes to an agent,
+`lib/script/agents/finder.ts`. It sits beside the story agents because
+only those files may know the AI SDK. The finder searches with the same
+`search_library` tool the story agents use. It then chooses up to eight
+passages by id, best first, with a sentence on why each answers the question. An id
+the searches did not return is dropped, as a script's citation would be.
+When nothing fits, it chooses nothing and says what to ask instead.
+
+`app/api/library/find` streams the run as lines of JSON: the same search
+events a script run sends, then `done` with the passages or `failed`. The
+page shows them with the Write page's search trace
+(`components/library/search-trace.tsx`). Nothing is saved, and no run is
+counted against a day's limit. When the page goes away the search stops.
+
+Each passage can be copied as a citation (`citationText`) or taken to
+Write: "Write a story from this" opens
+`/studio/script?passage=<text>.<edition>.<segment>,…`. The address names
+the passage and carries none of its words (`parsePassageRef` in
+`lib/script/rules.ts`). The Write page reads it from the library to show
+it (`readPassage`). The brief request sends the reference again, and the
+generate route reads the passage once more. A passage the library will not
+give opens no script. The story agent starts with the passage on its shelf as `p1`, so it
+reaches the brief's sources, and from there the script's, like any passage
+the agent found itself. "Try again" on a failed story does not bring the
+passage back, because the row does not record which one was chosen.
+
 ## Under Next.js 16 with Cache Components
 
 - Anything that reads the session, the database, `params` or `searchParams` sits inside `<Suspense>`. The studio's frame and each page's heading are static; the rest streams in.

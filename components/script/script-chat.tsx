@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, type ReactNode } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
 import {
   ArrowCounterClockwiseIcon,
@@ -10,12 +10,12 @@ import {
   BooksIcon,
   ChatTextIcon,
   CopyIcon,
-  FunnelIcon,
   MagnifyingGlassIcon,
   MapTrifoldIcon,
   PenNibIcon,
   WarningCircleIcon,
   WifiSlashIcon,
+  XIcon,
 } from "@phosphor-icons/react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -42,13 +42,13 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace"
+import { count, searchLines, Step, type TraceStep } from "@/components/library/search-trace"
 import { BriefCard } from "@/components/script/brief-card"
 import { PromptInput } from "@/components/script/prompt-input"
 import { ReviseForm } from "@/components/script/revise-form"
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
-import { isOver, isRunning, openTurn, useGenerate, type Search, type Turn } from "@/components/script/use-generate"
+import { isOver, isRunning, openTurn, useGenerate, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
-import type { Cost } from "@/lib/library/search"
 import type { ScriptView } from "@/lib/scripts"
 import {
   citedKeys,
@@ -62,6 +62,7 @@ import {
   wordsFor,
   type Brief,
   type GenerateInput,
+  type ScriptSource,
 } from "@/lib/script/rules"
 import { cn } from "@/lib/utils"
 
@@ -75,6 +76,10 @@ type Props = {
   initialDuration?: number
   /** A story planned earlier and not yet written, to go on with: its brief opens the thread. */
   resume?: ScriptView | null
+  /** A passage of the WeBuddhist library to build the next story on, brought from the Library tool. */
+  passage?: ScriptSource | null
+  /** A passage was named in the address, and the library would not give it. */
+  passageMissing?: boolean
 }
 
 /* Requests to start from: the short one is the button, the long one is what it puts in the box. */
@@ -91,8 +96,6 @@ const HELP = "script-prompt-help"
    A script in it is not: a line that long is lost by the eye on its way
    back, so the words keep to a width that reads. */
 const MEASURE = "max-w-3xl"
-
-const count = (number: number, one: string) => `${number.toLocaleString("en")} ${one}${number === 1 ? "" : "s"}`
 
 /* The Write page: a conversation in which each message asks for a story.
 
@@ -120,8 +123,17 @@ const count = (number: number, one: string) => `${number.toLocaleString("en")} $
    The thread is the page's memory only: the stories themselves are saved
    as they go and are in My scripts whatever happens to this tab. A story
    planned earlier and left there is taken up again through `resume`. */
-export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initialDuration, resume = null }: Props) {
+export function ScriptChat({
+  modelReady,
+  libraryReady,
+  initialPrompt = "",
+  initialDuration,
+  resume = null,
+  passage = null,
+  passageMissing = false,
+}: Props) {
   const [prompt, setPrompt] = useState(initialPrompt)
+  const [chosen, setChosen] = useState(passage)
   const [duration, setDuration] = useState(initialDuration && isDuration(initialDuration) ? initialDuration : DEFAULT_DURATION)
   const { turns, start } = useGenerate(
     resume?.brief && (resume.status === "briefed" || resume.status === "failed") ? [resumed(resume)] : [],
@@ -142,8 +154,14 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
   }
   const ask = (input: GenerateInput, seconds: number) => void start(input, seconds)
   const send = () => {
-    ask({ stage: "brief", prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration }, duration)
+    const from = chosen && { textId: chosen.textId, editionId: chosen.editionId, segmentIds: chosen.segmentIds }
+    ask(
+      { stage: "brief", prompt: prompt.trim().slice(0, MAX_PROMPT_LENGTH), durationSeconds: duration, ...(from ? { passage: from } : {}) },
+      duration,
+    )
     setPrompt("")
+    // The passage goes with the one story it was brought for.
+    setChosen(null)
   }
 
   return (
@@ -186,6 +204,16 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
             <AlertDescription>Scripts are written without passages from the texts until it is.</AlertDescription>
           </Alert>
         ) : null}
+        {passageMissing ? (
+          <Alert>
+            <BooksIcon />
+            <AlertTitle>The passage could not be found</AlertTitle>
+            <AlertDescription>
+              The WeBuddhist library did not give the passage you chose. Write the story without it, or go back and try again.
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {chosen ? <ChosenPassage passage={chosen} onRemove={() => setChosen(null)} /> : null}
         <PromptInput
           prompt={prompt}
           onPrompt={setPrompt}
@@ -216,6 +244,29 @@ export function ScriptChat({ modelReady, libraryReady, initialPrompt = "", initi
           ))}
         </ul>
       ) : null}
+    </div>
+  )
+}
+
+/* The passage the next story is to be built on, brought from the Library
+   tool: where it is from and its first lines, and a way to write without it. */
+function ChosenPassage({ passage, onRemove }: { passage: ScriptSource; onRemove: () => void }) {
+  return (
+    <div className="flex items-start gap-3 border bg-muted/40 px-3 py-2.5 text-sm">
+      <BookOpenTextIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="text-pretty">
+          <span className="text-muted-foreground">Writing from </span>
+          <span className="font-medium">
+            {passage.title}
+            {passage.reference ? `, ${passage.reference}` : ""}
+          </span>
+        </p>
+        <p className="line-clamp-2 text-xs whitespace-pre-line text-muted-foreground">{passage.text}</p>
+      </div>
+      <Button variant="ghost" size="icon-sm" aria-label="Write without this passage" onClick={onRemove}>
+        <XIcon />
+      </Button>
     </div>
   )
 }
@@ -418,15 +469,6 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
   )
 }
 
-/** A line of the run: what a stage came to, and behind it, when there is more, what it was. */
-type Line = {
-  icon: ReactNode
-  title: string
-  description?: string | null
-  status?: "running" | "error"
-  detail?: ReactNode
-}
-
 /* What the agents did, as one line with the steps behind it: while the
    run goes the line is the step it is at, and once it is over the line
    is what the run came to. The caret opens the steps, each with its own
@@ -435,7 +477,7 @@ type Line = {
    whoever reads the page without eyes. */
 function Run({ turn, planned }: { turn: Turn; planned: boolean }) {
   const running = isRunning(turn)
-  const lines: Line[] = [
+  const lines: TraceStep[] = [
     {
       icon: <ChatTextIcon />,
       status: turn.phase === "starting" ? "running" : undefined,
@@ -478,7 +520,7 @@ function Run({ turn, planned }: { turn: Turn; planned: boolean }) {
 }
 
 /** The one line that stands for the run: the step it is at, the step it stopped at, or what its searches came to. */
-function summarize(turn: Turn, lines: Line[]): Line {
+function summarize(turn: Turn, lines: TraceStep[]): TraceStep {
   const last = lines[lines.length - 1]
   if (last.status === "running") return { ...last, detail: undefined }
   const halted = lines.find((line) => line.status === "error")
@@ -492,138 +534,6 @@ function summarize(turn: Turn, lines: Line[]): Line {
     }
   }
   return { ...last, detail: undefined }
-}
-
-/* One search of the WeBuddhist library, a line for each of its stages as
-   it is reached: the library is asked for each phrase, passages are chosen
-   from what it matched, and those passages are read whole. Behind each
-   line is what the stage came to, how many requests it sent to the
-   library and how long it took. Where those requests went is not shown,
-   and is not sent to the page. How many matches a phrase had is not shown
-   either: a match is a spot in a text, not a passage, and the number read
-   as more than it was. A phrase that matched nothing is said so. A stage
-   that never ended, because the run stopped or the library did not
-   answer, says so. */
-function searchLines(search: Search, running: boolean): Line[] {
-  const { matched, chosen, found } = search
-  const going = !isOver(search) && running
-  // Left where it was: the run ended under it, or the library stopped answering.
-  const halted = search.unanswered || (!isOver(search) && !running)
-  const waiting = going ? "running" : halted ? "error" : undefined
-  // Every phrase went unanswered: there is nothing to choose from.
-  const silent = matched !== null && matched.queries.every((query) => query.failed)
-  // No phrase matched anything, so there is nothing to choose from either.
-  const nothing = matched !== null && matched.queries.every((query) => query.hits === 0)
-
-  const lines: Line[] = [
-    {
-      icon: <MagnifyingGlassIcon />,
-      status: matched ? (silent ? "error" : undefined) : waiting,
-      title: silent
-        ? "The WeBuddhist library did not answer"
-        : matched || !waiting
-          ? "Searched the WeBuddhist library"
-          : going
-            ? "Searching the WeBuddhist library"
-            : search.unanswered
-              ? "Could not reach the WeBuddhist library"
-              : "Stopped searching the WeBuddhist library",
-      description: matched || search.queries.length > 0 ? count((matched?.queries ?? search.queries).length, "phrase") : null,
-      detail: matched ? (
-        <>
-          <Requests cost={matched} />
-          <ul>
-            {matched.queries.map((query) => (
-              <li key={query.query}>
-                <span className="text-foreground">{query.query}</span>
-                {query.failed ? ": the library did not answer" : query.hits === 0 ? ": no text has these words" : null}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : search.queries.length > 0 ? (
-        <p>Phrases: {search.queries.join(", ")}</p>
-      ) : (
-        <p>The words searched for were not kept.</p>
-      ),
-    },
-  ]
-
-  if (matched && !silent) {
-    lines.push({
-      icon: <FunnelIcon />,
-      status: chosen ? undefined : waiting,
-      title: chosen
-        ? chosen.passages > 0
-          ? `Chose ${count(chosen.passages, "passage")} from ${count(chosen.texts, "text")}`
-          : "Found no passage to read"
-        : going
-          ? "Choosing passages"
-          : halted
-            ? "Stopped choosing passages"
-            : "Chose passages",
-      description: nothing ? "no phrase matched" : null,
-      detail: chosen ? <Requests cost={chosen} /> : null,
-    })
-  }
-
-  if (found?.read.length || (chosen && chosen.passages > 0)) {
-    lines.push({
-      icon: <BookOpenTextIcon />,
-      status: found ? undefined : waiting,
-      title: found
-        ? `Read ${count(found.read.length, "passage")}`
-        : going
-          ? `Reading ${count(chosen?.passages ?? 0, "passage")}`
-          : "Stopped reading the passages",
-      description: found ? (found.passages === 0 ? "nothing new" : `${found.passages.toLocaleString("en")} new`) : null,
-      detail: found ? (
-        <>
-          <Requests cost={found} />
-          <ol className="list-inside list-decimal">
-            {found.read.map((passage) => (
-              <li key={passage.key}>
-                <span className="text-foreground">
-                  {passage.title}
-                  {passage.reference ? `, ${passage.reference}` : ""}
-                </span>
-                , found by “{passage.query}”{passage.fresh ? "" : ", seen in an earlier search"}
-              </li>
-            ))}
-          </ol>
-        </>
-      ) : null,
-    })
-  }
-
-  return lines
-}
-
-/** A line of the run, with what is behind it openable where there is anything. */
-function Step({ icon, title, description, status, detail }: Line) {
-  const line = (
-    <TraceLine status={status}>
-      <TraceIcon>{icon}</TraceIcon>
-      <TraceTitle>{title}</TraceTitle>
-      {description ? <TraceDescription>{description}</TraceDescription> : null}
-    </TraceLine>
-  )
-  if (!detail) return line
-  return (
-    <TraceCollapsible>
-      <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
-      <TraceCollapsibleContent className="flex flex-col gap-1.5 text-xs">{detail}</TraceCollapsibleContent>
-    </TraceCollapsible>
-  )
-}
-
-/** How many requests a stage sent to the library, and how long the stage took. */
-function Requests({ cost }: { cost: Cost }) {
-  return (
-    <p>
-      {count(cost.requests, "request")} · {(cost.ms / 1000).toFixed(1)} s
-    </p>
-  )
 }
 
 /** A script that is written and saved: its title, its text, the passages it cites, and how long it runs. */

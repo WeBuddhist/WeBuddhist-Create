@@ -6,8 +6,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ScriptChat } from "@/components/script/script-chat"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { isLibraryConfigured } from "@/lib/library/search"
+import { isLibraryConfigured, readPassage } from "@/lib/library/search"
 import { isModelConfigured } from "@/lib/script/model"
+import { parsePassageRef } from "@/lib/script/rules"
 import { getScript } from "@/lib/scripts"
 
 export const metadata: Metadata = { title: "New script" }
@@ -27,6 +28,11 @@ export const metadata: Metadata = { title: "New script" }
    scripts: where "Try again" on a failed one leads. `?resume=<script>`
    begins with the plan of one of their stories that was planned and not
    written: where "Go on with this story" on its page leads.
+   `?passage=<text>.<edition>.<segments>` begins with a passage of the
+   WeBuddhist library to build the story on: where "Write a story from
+   this" in the Library tool leads. The passage is read from the library
+   here, and again when the story is planned; one it will not give is
+   said so, and the page opens as usual.
 
    The thread is the conversation's state in the browser, and nothing else
    remembers it. Coming to this address while on it (the sidebar's
@@ -44,10 +50,12 @@ export default function NewScriptPage({ searchParams }: PageProps<"/studio/scrip
 }
 
 async function NewScript({ searchParams }: Pick<PageProps<"/studio/script">, "searchParams">) {
-  const { again, resume } = await searchParams
+  const { again, resume, passage: named } = await searchParams
   const user = await requireUser("/studio/script")
   const before = z.uuid().safeParse(again).success ? await getScript(db(), user.id, again as string) : null
   const planned = z.uuid().safeParse(resume).success ? await getScript(db(), user.id, resume as string) : null
+  const ref = parsePassageRef(named)
+  const passage = ref ? await readPassage(ref) : null
   return (
     <ScriptChat
       key={crypto.randomUUID()}
@@ -56,6 +64,8 @@ async function NewScript({ searchParams }: Pick<PageProps<"/studio/script">, "se
       initialPrompt={before?.prompt ?? ""}
       initialDuration={before?.mine ? before.durationSeconds : undefined}
       resume={planned?.mine ? planned : null}
+      passage={passage && { ...passage, key: "p1" }}
+      passageMissing={named !== undefined && passage === null}
     />
   )
 }

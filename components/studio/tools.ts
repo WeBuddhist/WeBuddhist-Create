@@ -4,6 +4,7 @@ import {
   BooksIcon,
   CompassIcon,
   FilmSlateIcon,
+  MagnifyingGlassIcon,
   FilesIcon,
   NotePencilIcon,
   PaperPlaneTiltIcon,
@@ -49,6 +50,8 @@ export const studioTools: StudioTool[] = [
     title: "Citation suggestions",
     description: "Ask in plain language and get passages from the WeBuddhist library, each with its source.",
     icon: BooksIcon,
+    href: "/studio/library",
+    places: [{ name: "Find passages", description: "Ask, and get passages to quote", icon: MagnifyingGlassIcon, href: "/studio/library" }],
   },
   {
     id: "script",
