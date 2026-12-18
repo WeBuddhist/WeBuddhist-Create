@@ -27,7 +27,7 @@ const suggestHref = `mailto:${legal.email}?${new URLSearchParams({
   .toString()
   .replaceAll("+", "%20")}`
 
-/* The studio's home: where Publish stands, the five tools and which of
+/* The studio's home: where Publish stands, the four tools and which of
    them can be opened, then the desk with the posts in hand, and the stories. */
 export default function StudioPage() {
   return (
@@ -51,15 +51,16 @@ export default function StudioPage() {
         {studioTools.map((tool) => (
           <li key={tool.id}>{tool.href ? <OpenTool tool={tool} href={tool.href} /> : <ComingTool tool={tool} />}</li>
         ))}
-        {/* Five tools leave one cell over in a grid of two or three columns. It asks for the sixth: a
-            dashed outline inside the grid's own lines, the shape of a tool that is not there yet. */}
-        <li className="bg-background p-2">
+        {/* After the four tools, a cell that asks for the fifth: a dashed outline inside the grid's own lines,
+            the shape of a tool that is not there yet. It takes the rest of its row, a whole row in two columns
+            and two cells in three, so the grid has no empty cell. */}
+        <li className="bg-background p-2 sm:col-span-2">
           <a
             href={suggestHref}
             className="group flex h-full flex-col gap-2 border border-dashed border-muted-foreground/40 p-3 -outline-offset-2 outline-primary hover:border-primary/60 hover:bg-muted/50 focus-visible:outline-2"
           >
             <LightbulbFilamentIcon className="size-5 text-primary" />
-            <span className="text-sm font-medium">What should the sixth tool be?</span>
+            <span className="text-sm font-medium">What should the fifth tool be?</span>
             <span className="text-sm leading-relaxed text-pretty text-muted-foreground">
               A tool you keep wishing for, a step that still takes too long, a network we are missing. Tell us and we will build what
               creators ask for most.

@@ -5,6 +5,7 @@ import {
   ArrowUpIcon,
   BalloonIcon,
   BookOpenIcon,
+  CalendarBlankIcon,
   CheckCircleIcon,
   CompassIcon,
   CopyIcon,
@@ -134,7 +135,7 @@ const formats: { icon: Icon; name: string }[] = [
   { icon: QuotesIcon, name: "Verse explainer" },
   { icon: BalloonIcon, name: "Children's story" },
   { icon: CompassIcon, name: "Guided meditation" },
-  { icon: BookOpenIcon, name: "Dharma talk recap" },
+  { icon: CalendarBlankIcon, name: "Holy day" },
 ]
 
 /** A point on a circle at `angle` degrees, counted from the right and
