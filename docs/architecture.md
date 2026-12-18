@@ -243,15 +243,18 @@ lasts is the `scripts` rows, so a finished turn reads its script from
 again from its page ("Go on with this story", which opens the Write page
 with `?resume=<id>` and the plan card open).
 
-The four tools are links in the studio's header
-(`components/studio/studio-nav.tsx`, from the list in
-`components/studio/tools.ts`). This tool's own pages (Write, My scripts
-and Directory) are `places` on the tool in that list, each with an icon and
-a line on what is there, and its name in the header opens a menu of them. Publish's (Post, Gallery and Accounts) are a
-row of tabs under the header, which its layout draws with
-`components/studio/tool-nav.tsx`. The header's height is the CSS variable
-`--studio-header` (`components/studio/studio-shell.tsx`), and the Write
-page reads it to fill what is left of the screen.
+The way around the studio is a sidebar down its left side
+(`components/studio/studio-sidebar.tsx`, from the list in
+`components/studio/tools.ts`): Home, then each built tool's name over its
+own pages, the tools still to come, and at the foot the docs, the
+appearance and the account. A tool's pages are `places` on the tool in that
+list, each with an icon and a line on what is there: Write, My scripts,
+Storybooks and Directory for this tool, Post, Gallery and Accounts for
+Publish. Below `lg` the sidebar is a drawer opened from a slim bar along the
+top (`components/studio/studio-drawer.tsx`). The Write page is marked
+`data-fill-screen`, and the shell (`components/studio/studio-shell.tsx`)
+then makes the page and its footer one screen tall together, so only the
+thread scrolls.
 
 ### A run, in stages
 
