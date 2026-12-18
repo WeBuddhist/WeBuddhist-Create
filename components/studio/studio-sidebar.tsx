@@ -95,12 +95,14 @@ function SidebarLink({
   icon: Glyph,
   current,
   onNavigate,
+  badge,
   children,
 }: {
   href: string
   icon: Icon
   current: boolean
   onNavigate?: () => void
+  badge?: string
   children: ReactNode
 }) {
   return (
@@ -111,6 +113,12 @@ function SidebarLink({
         className={cn("size-4 shrink-0", current ? "text-primary" : "text-muted-foreground group-hover/row:text-sidebar-foreground")}
       />
       <span className="truncate">{children}</span>
+      {badge ? (
+        <span className="ms-auto bg-primary/10 px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-primary">
+          <span className="sr-only">, </span>
+          {badge}
+        </span>
+      ) : null}
     </Link>
   )
 }
@@ -143,7 +151,7 @@ export function StudioSidebarLinks({ pathname, onNavigate }: { pathname: string 
             <Group key={tool.id} label={tool.name}>
               {(tool.places ?? []).map((place) => (
                 <li key={place.href}>
-                  <SidebarLink href={place.href} icon={place.icon} current={place === here} onNavigate={onNavigate}>
+                  <SidebarLink href={place.href} icon={place.icon} current={place === here} onNavigate={onNavigate} badge={place.badge}>
                     {place.name}
                   </SidebarLink>
                 </li>
