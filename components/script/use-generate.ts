@@ -49,6 +49,8 @@ export type Turn = {
   /** What the creator wrote for this turn: the request, or the notes for a revision. Empty for "write the script". */
   prompt: string
   durationSeconds: number
+  /** The skill a `brief` turn plans from (lib/script/skills.ts). Null for the studio's own story, and for other stages. */
+  skill: string | null
   phase: "starting" | "searching" | "writing" | "done" | "lost" | "failed"
   /** The script's id, once the server has said it. For every stage but `brief` it is known from the start. */
   id: string | null
@@ -133,6 +135,7 @@ export function openTurn(key: string, input: GenerateInput, durationSeconds: num
     stage: input.stage,
     prompt: input.stage === "brief" ? input.prompt : input.stage === "revise" ? input.notes : "",
     durationSeconds,
+    skill: input.stage === "brief" ? (input.skill ?? null) : null,
     phase: "starting",
     id: input.stage === "brief" ? null : input.id,
     text: "",

@@ -1,6 +1,6 @@
 "use client"
 
-import type { RefObject } from "react"
+import type { ReactNode, RefObject } from "react"
 import { ArrowUpIcon } from "@phosphor-icons/react"
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
@@ -14,6 +14,8 @@ type Props = {
   /** The story's length, with the slider to choose it. Left out where there is no length to choose (the Library tool's search). */
   duration?: number
   onDuration?: (seconds: number) => void
+  /** A control at the start of the box's foot, before the length: the Write page's choice of format. */
+  start?: ReactNode
   /** There is a request and nothing in its way: send it. */
   onSend: () => void
   /** A script is being written, so another cannot be asked for yet. What is typed meanwhile is kept. */
@@ -48,6 +50,7 @@ export function PromptInput({
   onPrompt,
   duration,
   onDuration,
+  start,
   onSend,
   busy,
   unavailable,
@@ -94,9 +97,10 @@ export function PromptInput({
           align="block-end"
           // A click on the foot of the box is a click on the box, unless it was on one of the foot's own controls.
           onClick={(event) => {
-            if (!(event.target as HTMLElement).closest("button, [data-slot=step-slider]")) textareaRef.current?.focus()
+            if (!(event.target as HTMLElement).closest("button, [role=menu], [data-slot=step-slider]")) textareaRef.current?.focus()
           }}
         >
+          {start}
           {duration !== undefined && onDuration ? (
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
               {/* Wide enough that the knob covers one stop's dot and no part of the next. */}
