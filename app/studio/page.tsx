@@ -5,10 +5,13 @@ import { ArrowRightIcon, LightbulbFilamentIcon } from "@phosphor-icons/react/dis
 import { Skeleton } from "@/components/ui/skeleton"
 import { DESK_ROWS, PublishDesk, PublishDeskSkeleton } from "@/components/studio/publish-desk"
 import { ConnectBanner, PublishingBanner, PublishStatusSkeleton } from "@/components/studio/publish-status"
-import { studioTools } from "@/components/studio/tools"
+import { STORY_COVERS, STORY_ROWS, StoryDesk, StoryDeskSkeleton } from "@/components/studio/story-desk"
+import { studioTools, type StudioTool } from "@/components/studio/tools"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { listPosts, scheduleSummary } from "@/lib/posts"
+import { listDirectory, listScripts } from "@/lib/scripts"
+import { listStorybooks } from "@/lib/storybooks"
 import { availableNetworks } from "@/lib/publish/adapters"
 import { allRules } from "@/lib/publish/registry"
 import { legal, site } from "@/lib/site"
@@ -25,7 +28,7 @@ const suggestHref = `mailto:${legal.email}?${new URLSearchParams({
   .replaceAll("+", "%20")}`
 
 /* The studio's home: where Publish stands, the five tools and which of
-   them can be opened, what is coming next, then the desk: the posts in hand. */
+   them can be opened, then the desk with the posts in hand, and the stories. */
 export default function StudioPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-10 sm:px-8">
@@ -35,7 +38,7 @@ export default function StudioPage() {
           <Greeting />
         </Suspense>
         <p className="text-sm text-muted-foreground">
-          Five tools take a teaching from the source text to every screen. Publish is the first to open.
+          Find a passage in the WeBuddhist library, write a story from it, and publish it to every network.
         </p>
       </div>
 
@@ -45,39 +48,9 @@ export default function StudioPage() {
       </Suspense>
 
       <ul className="grid grid-cols-1 gap-px border bg-border sm:grid-cols-2 lg:grid-cols-3">
-        {studioTools.map((tool) => {
-          const body = (
-            <>
-              <tool.icon className="size-5 text-primary" />
-              <span className="flex items-center gap-2 text-sm font-medium">
-                {tool.title}
-                {tool.href ? null : <span className="text-xs font-normal text-muted-foreground">Coming soon</span>}
-              </span>
-              <span className="text-sm leading-relaxed text-pretty text-muted-foreground">{tool.description}</span>
-              {tool.href ? (
-                <span className="mt-auto flex items-center gap-1 pt-2 text-sm font-medium text-primary">
-                  Open
-                  <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              ) : null}
-            </>
-          )
-          const cell = "flex h-full flex-col gap-2 bg-background p-5"
-          return (
-            <li key={tool.id}>
-              {tool.href ? (
-                <Link
-                  href={tool.href}
-                  className={cn(cell, "group -outline-offset-2 outline-primary hover:bg-muted/50 focus-visible:outline-2")}
-                >
-                  {body}
-                </Link>
-              ) : (
-                <div className={cn(cell, "opacity-70")}>{body}</div>
-              )}
-            </li>
-          )
-        })}
+        {studioTools.map((tool) => (
+          <li key={tool.id}>{tool.href ? <OpenTool tool={tool} href={tool.href} /> : <ComingTool tool={tool} />}</li>
+        ))}
         {/* Five tools leave one cell over in a grid of two or three columns. It asks for the sixth: a
             dashed outline inside the grid's own lines, the shape of a tool that is not there yet. */}
         <li className="bg-background p-2">
@@ -102,7 +75,47 @@ export default function StudioPage() {
       <Suspense fallback={<PublishDeskSkeleton />}>
         <Desk />
       </Suspense>
+
+      <section aria-labelledby="home-stories" className="flex flex-col gap-4">
+        <h2 id="home-stories" className="text-base font-heading font-semibold tracking-tight">
+          Stories
+        </h2>
+        <Suspense fallback={<StoryDeskSkeleton />}>
+          <Stories />
+        </Suspense>
+      </section>
     </main>
+  )
+}
+
+const cell = "flex h-full flex-col gap-2 bg-background p-5"
+
+/* A tool that can be opened: the whole cell is its link. */
+function OpenTool({ tool, href }: { tool: StudioTool; href: string }) {
+  return (
+    <Link href={href} className={cn(cell, "group -outline-offset-2 outline-primary hover:bg-muted/50 focus-visible:outline-2")}>
+      <tool.icon aria-hidden className="size-5 text-primary" />
+      <span className="text-sm font-medium">{tool.title}</span>
+      <span className="text-sm leading-relaxed text-pretty text-muted-foreground">{tool.description}</span>
+      <span className="mt-auto flex items-center gap-1 pt-2 text-sm font-medium text-primary">
+        Open
+        <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+      </span>
+    </Link>
+  )
+}
+
+/** A tool that is not built yet, said to be coming. */
+function ComingTool({ tool }: { tool: StudioTool }) {
+  return (
+    <div className={cn(cell, "opacity-70")}>
+      <tool.icon aria-hidden className="size-5 text-primary" />
+      <span className="flex items-center gap-2 text-sm font-medium">
+        {tool.title}
+        <span className="text-xs font-normal text-muted-foreground">Coming soon</span>
+      </span>
+      <span className="text-sm leading-relaxed text-pretty text-muted-foreground">{tool.description}</span>
+    </div>
   )
 }
 
@@ -124,6 +137,18 @@ async function PublishStatus() {
     return <ConnectBanner networks={open.length > 0 ? open : allRules.map((rules) => rules.id)} />
   }
   return <PublishingBanner accounts={accounts} schedule={await scheduleSummary(db(), user.id)} />
+}
+
+/* The story desk: the latest of the creator's scripts and storybooks, and
+   what others have lately shared to the directory. */
+async function Stories() {
+  const user = await requireUser(site.studioHref)
+  const [scripts, storybooks, directory] = await Promise.all([
+    listScripts(db(), user.id, STORY_ROWS),
+    listStorybooks(db(), user.id),
+    listDirectory(db(), { limit: STORY_ROWS }),
+  ])
+  return <StoryDesk scripts={scripts} storybooks={storybooks.slice(0, STORY_COVERS)} directory={directory} />
 }
 
 /* The desk: a few of what is scheduled, in draft, and in need of attention.
