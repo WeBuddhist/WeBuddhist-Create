@@ -22,7 +22,6 @@ import { isOver, readLines, takeSearch, type Search } from "@/components/script/
 import type { FindLine } from "@/app/api/library/find/route"
 import type { FoundPassage } from "@/lib/script/agents/finder"
 import { MAX_PROMPT_LENGTH } from "@/lib/script/rules"
-import { cn } from "@/lib/utils"
 
 type Props = {
   /** False where the deployment has no model to search with. */
@@ -54,12 +53,12 @@ type Found = {
 const CONNECTION = "The connection was lost before the search finished. Check that you are online and try again."
 
 /* The Library tool: ask in your own words, get passages of the WeBuddhist
-   library to quote. Before anything is asked it is a question, the box to
-   answer it in and a few things to look for. After, the box stays on top
-   and under it is the search: one line for what it did (the searches
-   behind a caret, as the Write page shows them), then the passages, each
-   with its source, a line on why it answers, and the way to copy it or
-   write a story from it.
+   library to quote. The question and the box to answer it in stand at the
+   top of the page, before a search and after. Before, a few things to
+   look for are under the box; after, the search is: one line for what it
+   did (the searches behind a caret, as the Write page shows them), then
+   the passages, each with its source, a line on why it answers, and the
+   way to copy it or write a story from it.
 
    A search lives on this page only. Asking again replaces it, and leaving
    the page stops it. */
@@ -118,11 +117,11 @@ export function LibrarySearch({ modelReady, libraryReady }: Props) {
   }
 
   return (
-    <div className={cn("flex flex-1 flex-col gap-4", !found && "justify-center")}>
-      <div className={cn("flex flex-col gap-2", !found && "text-center")}>
+    <div className="flex flex-1 flex-col gap-4">
+      <div className="flex flex-col gap-2">
         <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">What are you looking for?</h1>
         {found ? null : (
-          <p className="mx-auto max-w-prose text-sm text-pretty text-muted-foreground">
+          <p className="max-w-prose text-sm text-pretty text-muted-foreground">
             Ask in your own words: a teaching, a theme, a saying you half remember. You get passages from the WeBuddhist library, each with
             its source, ready to quote or to build a story on.
           </p>
@@ -165,7 +164,7 @@ export function LibrarySearch({ modelReady, libraryReady }: Props) {
       {found ? (
         <Results found={found} onAgain={() => void search(found.question)} />
       ) : (
-        <ul aria-label="Things to look for" className="flex flex-wrap justify-center gap-2">
+        <ul aria-label="Things to look for" className="flex flex-wrap gap-2">
           {suggestions.map((suggestion) => (
             <li key={suggestion.label}>
               <Button variant="outline" size="sm" disabled={unavailable} onClick={() => offer(suggestion.question)}>
