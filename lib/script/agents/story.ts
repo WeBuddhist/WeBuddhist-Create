@@ -2,7 +2,7 @@ import "server-only"
 import { generateText, isStepCount, Output } from "ai"
 
 import { isLibraryConfigured } from "@/lib/library/search"
-import { libraryTool, LIBRARY_INSTRUCTIONS, openShelf, sourcesOf } from "@/lib/script/agents/library-tool"
+import { libraryTool, LIBRARY_INSTRUCTIONS, openShelf, shelfAsText, sourcesOf } from "@/lib/script/agents/library-tool"
 import { counted, MAX_SEARCHES, MAX_STEPS, RUN_LIMIT_MS, RunError, SEARCH_LIMIT_MS, type RunEvent } from "@/lib/script/agents/run"
 import { scriptModel, type ScriptModel } from "@/lib/script/model"
 import { briefSchema, durationLabel, type Brief, type ScriptSource } from "@/lib/script/rules"
@@ -49,7 +49,12 @@ The video's length tells you how much story fits. Two minutes is about six scene
 
 Answer in the language of the creator's request, unless they ask for another. Each beat is a short paragraph of what happens, in plain words: two to four sentences for a short story, more for a long one. The teaching names the idea and, where you searched, the text it comes from. Do not write the story's words, the dialogue or the narration; that is the writer's work.`
 
-export type BriefInput = { prompt: string; durationSeconds: number }
+export type BriefInput = {
+  prompt: string
+  durationSeconds: number
+  /** A passage the creator chose in the Library tool to build the story on, read again from the library. It is p1. */
+  passage?: ScriptSource | null
+}
 
 export type BriefResult = {
   brief: Brief
@@ -65,13 +70,16 @@ export async function writeBrief(
   emit: (event: RunEvent) => void = () => {},
   using: ScriptModel = scriptModel(),
 ): Promise<BriefResult> {
-  const shelf = openShelf()
+  const shelf = openShelf(input.passage ? [{ ...input.passage, key: "p1" }] : [])
   const library = isLibraryConfigured()
   const search = libraryTool(shelf, emit, "Plan the story with what you have.")
 
   const request = [
     `The creator's idea:\n${input.prompt}`,
     `The finished video will run ${durationLabel(input.durationSeconds)}.`,
+    input.passage
+      ? `The creator chose this passage from the WeBuddhist library to build the story on. The story's teaching comes from it; cite it as p1, and search only if the story needs more.\n\n${shelfAsText(shelf)}`
+      : "",
     library ? "" : "The library cannot be searched today, so plan the story without a passage from the texts.",
   ]
     .filter(Boolean)

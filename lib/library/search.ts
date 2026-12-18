@@ -170,6 +170,14 @@ async function choose(candidates: Candidate[]): Promise<Candidate[]> {
   return chosen
 }
 
+/** A passage named by what it is in the library (a Library tool hand-off),
+    read again whole, or null when the library would not give it. Read as
+    a search would read it, from its first line when it is long. */
+export async function readPassage(passage: { textId: string; editionId: string; segmentIds: string[] }): Promise<Passage | null> {
+  if (!isLibraryConfigured()) return null
+  return read({ ...passage, context: "", score: 0, query: "" })
+}
+
 /** The whole passage a candidate points into, or null when the library would not give all of it. */
 async function read(candidate: Candidate): Promise<Passage | null> {
   try {

@@ -69,12 +69,38 @@ export const briefSchema = z.object({
 })
 export type Brief = z.infer<typeof briefSchema>
 
+/* A passage of the library by what it is there: its text, the edition
+   read, and its segments in reading order. It is how the Library tool
+   hands a passage to the Write page ("Write a story from this"), in the
+   address as `<text>.<edition>.<segment>,<segment>`. It names a passage
+   and carries none of its words: the server reads them from the library
+   again, so a hand-edited address cannot put words in a text's mouth. */
+const libraryId = z.string().regex(/^[\w-]{1,100}$/)
+export const passageRef = z.object({
+  textId: libraryId,
+  editionId: libraryId,
+  segmentIds: z.array(libraryId).min(1).max(12),
+})
+export type PassageRef = z.infer<typeof passageRef>
+
+export const encodePassageRef = (passage: PassageRef) => `${passage.textId}.${passage.editionId}.${passage.segmentIds.join(",")}`
+
+/** The passage an address names, or null for anything else. */
+export function parsePassageRef(value: unknown): PassageRef | null {
+  if (typeof value !== "string") return null
+  const [textId, editionId, segments, ...rest] = value.split(".")
+  if (rest.length > 0 || segments === undefined) return null
+  const parsed = passageRef.safeParse({ textId, editionId, segmentIds: segments.split(",") })
+  return parsed.success ? parsed.data : null
+}
+
 /* What the Write page sends to start a stage (app/api/scripts/generate):
-   `brief` plans a story from a request; `script` writes the script of a
-   planned story, from the brief as the creator edited it; `revise`
-   writes a finished script again, with the creator's notes. */
+   `brief` plans a story from a request, and from a passage of the library
+   when the creator came from the Library tool with one; `script` writes
+   the script of a planned story, from the brief as the creator edited it;
+   `revise` writes a finished script again, with the creator's notes. */
 export const generateInput = z.discriminatedUnion("stage", [
-  z.object({ stage: z.literal("brief"), prompt: z.string(), durationSeconds: z.number() }),
+  z.object({ stage: z.literal("brief"), prompt: z.string(), durationSeconds: z.number(), passage: passageRef.optional() }),
   z.object({ stage: z.literal("script"), id: z.uuid(), brief: briefSchema }),
   z.object({ stage: z.literal("revise"), id: z.uuid(), notes: z.string() }),
 ])
@@ -193,6 +219,12 @@ export function readerLink(source: Pick<ScriptSource, "editionId" | "segmentIds"
   link.searchParams.set("text_id", source.editionId)
   if (source.segmentIds[0]) link.searchParams.set("segment_id", source.segmentIds[0])
   return link.href
+}
+
+/** A passage as it is pasted where it is quoted: its words, where they are from, and the way to read them on WeBuddhist. */
+export function citationText(source: Pick<ScriptSource, "title" | "reference" | "text" | "editionId" | "segmentIds">): string {
+  const from = source.reference ? `${source.title}, ${source.reference}` : source.title
+  return `“${source.text.trim()}”\n— ${from}\n${readerLink(source)}`
 }
 
 /* In a script's text a passage is cited by its key in double brackets,

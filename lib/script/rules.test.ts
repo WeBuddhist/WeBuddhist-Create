@@ -2,18 +2,22 @@ import { describe, expect, it } from "vitest"
 
 import {
   castIn,
+  citationText,
   citedKeys,
   countWords,
   DEFAULT_DURATION,
   DEFAULT_VOICE,
   durationLabel,
   DURATIONS,
+  encodePassageRef,
+  generateInput,
   isDuration,
   isVoice,
   keepMarkers,
   MAX_TAG_LENGTH,
   MAX_TAGS,
   measuredDurations,
+  parsePassageRef,
   readerLink,
   scenes,
   scenesAsText,
@@ -282,5 +286,50 @@ describe("scenes", () => {
     expect(castIn(second, cast).map((member) => member.name)).toEqual(["A bowl"])
     const [third] = scenes("Nobody here.")
     expect(castIn(third, cast)).toEqual([])
+  })
+})
+
+describe("a passage handed from the Library tool", () => {
+  const passage = { textId: "BRDLwpwmbRLMQ9xUd0xI", editionId: "ed-1_a", segmentIds: ["s1", "s-2"] }
+
+  it("goes into an address and comes back the same", () => {
+    expect(encodePassageRef(passage)).toBe("BRDLwpwmbRLMQ9xUd0xI.ed-1_a.s1,s-2")
+    expect(parsePassageRef(encodePassageRef(passage))).toEqual(passage)
+  })
+
+  it("is nothing when the address does not name one", () => {
+    for (const value of [undefined, ["a.b.c"], "", "a.b", "a.b.c.d", "a..c", "a.b.", "a.b.c,,d", "a/b.c.d", "a.b.<script>"]) {
+      expect(parsePassageRef(value)).toBeNull()
+    }
+    expect(parsePassageRef(`a.b.${Array.from({ length: 13 }, (_, index) => `s${index}`).join(",")}`)).toBeNull()
+  })
+
+  it("may come with a request to plan a story, and only by what it is in the library", () => {
+    const asked = generateInput.parse({ stage: "brief", prompt: "a story", durationSeconds: 120, passage })
+    expect(asked).toMatchObject({ passage })
+    expect(generateInput.parse({ stage: "brief", prompt: "a story", durationSeconds: 120 })).not.toHaveProperty("passage")
+    expect(() =>
+      generateInput.parse({ stage: "brief", prompt: "a story", durationSeconds: 120, passage: { ...passage, segmentIds: [] } }),
+    ).toThrow()
+  })
+})
+
+describe("a citation to paste", () => {
+  const source = {
+    title: "The Dhammapada",
+    reference: "1-5",
+    text: "Hatred is never appeased by hatred.\n",
+    editionId: "e1",
+    segmentIds: ["s1"],
+  }
+
+  it("is the passage in quotes, where it is from, and the way to read it", () => {
+    expect(citationText(source)).toBe(
+      "“Hatred is never appeased by hatred.”\n— The Dhammapada, 1-5\nhttps://webuddhist.com/chapter?text_id=e1&segment_id=s1",
+    )
+  })
+
+  it("names the text alone when the passage has no number", () => {
+    expect(citationText({ ...source, reference: null })).toContain("\n— The Dhammapada\n")
   })
 })

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { getSegmentContent, getText, LibraryError, LibraryNotConfigured, resetLibrary, searchContent } from "@/lib/library/client"
-import { excerpt, searchLibrary, splitLines, type SearchStage } from "@/lib/library/search"
+import { excerpt, readPassage, searchLibrary, splitLines, type SearchStage } from "@/lib/library/search"
 import { english, hit, library, type Shelf } from "@/tests/fake-library"
 import { json, stubFetch, type Seen } from "@/tests/http"
 
@@ -263,5 +263,37 @@ describe("a long passage", () => {
   it("starts from the top when the match cannot be placed", () => {
     const cut = excerpt(lines, "nowhere to be found").split("\n")
     expect(cut).toEqual([...lines.slice(0, 4), "[…]"])
+  })
+})
+
+describe("a passage named by what it is", () => {
+  it("is read again whole, as a search would read it", async () => {
+    library({
+      texts: { dhp: english("The Dhammapada") },
+      segments: {
+        s1: { lines: ["Hatred is never appeased by hatred."], reference: "1-5" },
+        s2: { lines: ["By love alone is it appeased."] },
+      },
+    })
+    expect(await readPassage({ textId: "dhp", editionId: "ed-dhp", segmentIds: ["s1", "s2"] })).toEqual({
+      textId: "dhp",
+      editionId: "ed-dhp",
+      segmentIds: ["s1", "s2"],
+      title: "The Dhammapada",
+      reference: "1-5",
+      text: "Hatred is never appeased by hatred.\nBy love alone is it appeased.",
+      query: "",
+    })
+  })
+
+  it("is nothing when the library will not give it, or there is no library", async () => {
+    library({ texts: { dhp: english("The Dhammapada") }, segments: { s1: 404 } })
+    expect(await readPassage({ textId: "dhp", editionId: "ed-dhp", segmentIds: ["s1"] })).toBeNull()
+    expect(await readPassage({ textId: "nowhere", editionId: "ed", segmentIds: ["s2"] })).toBeNull()
+
+    delete process.env.LIBRARY_API_KEY
+    const seen = library({})
+    expect(await readPassage({ textId: "dhp", editionId: "ed-dhp", segmentIds: ["s1"] })).toBeNull()
+    expect(seen).toHaveLength(0)
   })
 })

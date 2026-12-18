@@ -2,18 +2,20 @@ import { after } from "next/server"
 
 import { withUser } from "@/lib/api"
 import { db } from "@/lib/db"
+import { readPassage } from "@/lib/library/search"
 import { explain, type RunEvent } from "@/lib/script/agents/run"
 import { writeScript } from "@/lib/script/agents/script"
 import { writeBrief } from "@/lib/script/agents/story"
 import { scriptModel, type ScriptModel } from "@/lib/script/model"
 import { generateInput, type Brief } from "@/lib/script/rules"
-import { failScript, finishBrief, finishScript, reviseScript, startFromBrief, startScript, type Writing } from "@/lib/scripts"
+import { failScript, finishBrief, finishScript, reviseScript, ScriptError, startFromBrief, startScript, type Writing } from "@/lib/scripts"
 
 /* Runs one stage of a story, and tells the page how it is going while it
    does. The stages:
 
    - `brief`: a new script row; the story agent plans the story from the
-     request, and the row ends `briefed`, holding the brief.
+     request (and from a passage chosen in the Library tool, when one
+     came with it), and the row ends `briefed`, holding the brief.
    - `script`: the creator has read the brief and sends it back as they
      edited it; the script agent writes the script from it, and the row
      ends `ready`.
@@ -70,11 +72,18 @@ export async function POST(request: Request) {
     const open = async (): Promise<{ id: string; work: () => Promise<void> }> => {
       switch (asked.stage) {
         case "brief": {
+          // A passage from the Library tool is read again here, not taken from the page: before a row is opened, so one the library will not give is refused.
+          const passage = asked.passage ? await readPassage(asked.passage) : null
+          if (asked.passage && !passage) {
+            throw new ScriptError(
+              "The passage you chose could not be read from the WeBuddhist library. Remove it, or try again in a minute.",
+            )
+          }
           const id = await startScript(db(), user.id, asked)
           return {
             id,
             work: async () => {
-              const planned = await writeBrief(asked, say, model)
+              const planned = await writeBrief({ ...asked, passage: passage && { ...passage, key: "p1" } }, say, model)
               await finishBrief(db(), id, planned)
               say({ type: "brief", brief: planned.brief })
             },
