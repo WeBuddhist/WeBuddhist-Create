@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { NewPostButton } from "@/components/publish/new-post-button"
+import { GalleryPager } from "@/components/publish/gallery-pager"
 import { PostGrid } from "@/components/publish/post-grid"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { listPosts, type PostFilter } from "@/lib/posts"
+import { GALLERY_PAGE_SIZE, listPostsPage, type PostFilter } from "@/lib/posts"
 import { isWorkerOn } from "@/lib/publish/ticker"
 import { listAccounts } from "@/lib/social-accounts"
 import { cn } from "@/lib/utils"
@@ -28,9 +29,14 @@ const filters: { id: PostFilter; label: string; none: string }[] = [
 const GALLERY = "/studio/publish/gallery"
 
 /* The gallery as a grid: a creator's posts, newest change first, or one
-   kind of them. The frame around it is the gallery's (layout.tsx); which
-   kind was asked for and whose posts they are come with the request, so
-   everything here streams in behind the boundary. */
+   kind of them, twelve to a page (?page=2). Only the page asked for is
+   read from the database, with a count for the way between pages. The
+   frame around it is the gallery's (layout.tsx); which kind and page were
+   asked for and whose posts they are come with the request, so everything
+   here streams in behind the boundary.
+
+   It fills the screen: the row of kinds stays at the top and the pager at
+   the foot, and only the cards scroll between them. */
 export default function GalleryPage({ searchParams }: PageProps<"/studio/publish/gallery">) {
   return (
     <Suspense fallback={<PostGridSkeleton />}>
@@ -40,16 +46,25 @@ export default function GalleryPage({ searchParams }: PageProps<"/studio/publish
 }
 
 async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">, "searchParams">) {
-  const { show } = await searchParams
+  const { show, page: asked } = await searchParams
   const filter = filters.find((item) => item.id === show) ?? filters[0]
   const user = await requireUser(GALLERY)
-  const [posts, accounts] = await Promise.all([listPosts(db(), user.id, filter.id), listAccounts(db(), user.id)])
+  const [{ posts, page, pageCount, total }, accounts] = await Promise.all([
+    listPostsPage(db(), user.id, filter.id, Number(asked) || 1),
+    listAccounts(db(), user.id),
+  ])
+  const pageHref = (to: number) => {
+    const query = new URLSearchParams()
+    if (filter.id !== "all") query.set("show", filter.id)
+    if (to > 1) query.set("page", String(to))
+    return query.size ? `${GALLERY}?${query}` : GALLERY
+  }
   // Nothing written and nothing connected: connecting comes first.
   const starting = filter.id === "all" && posts.length === 0 && accounts.length === 0
 
   return (
-    <>
-      <nav aria-label="Which posts" className="flex flex-wrap gap-1.5">
+    <div data-fill-screen className="flex min-h-0 flex-1 flex-col gap-6">
+      <nav aria-label="Which posts" className="flex shrink-0 flex-wrap gap-1.5">
         {filters.map((item) => (
           <Link
             key={item.id}
@@ -98,15 +113,21 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">
           ) : null}
         </Empty>
       ) : (
-        <PostGrid posts={posts} workerOn={isWorkerOn()} />
+        <>
+          {/* The cards scroll here, under the frame. The space around them keeps a focused card's outline in view. */}
+          <div className="-m-1 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
+            <PostGrid posts={posts} workerOn={isWorkerOn()} />
+          </div>
+          <GalleryPager page={page} pageCount={pageCount} total={total} shown={posts.length} size={GALLERY_PAGE_SIZE} href={pageHref} />
+        </>
       )}
-    </>
+    </div>
   )
 }
 
 function PostGridSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-6">
+    <div role="status" data-fill-screen className="flex min-h-0 flex-1 flex-col gap-6">
       <span className="sr-only">Loading your posts</span>
       {/* Where the row of kinds goes, and as tall. */}
       <Skeleton className="h-[26px] w-72 max-w-full" />

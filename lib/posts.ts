@@ -140,17 +140,49 @@ async function loadViews(db: Db, rows: (typeof posts.$inferSelect)[]): Promise<P
   )
 }
 
-/** A creator's posts, or one kind of them: the gallery's page. `limit` is
-    for a shorter list, as on the studio's home. */
+const postsOf = (userId: string, filter: PostFilter) =>
+  and(eq(posts.userId, userId), filter === "all" ? undefined : inArray(posts.status, filterStatuses[filter]))
+
+// What is coming up first for scheduled posts; otherwise the latest change
+// first. The id last, so posts that tie keep one order and a page never
+// repeats or skips one.
+const postOrder = (filter: PostFilter) => [filter === "scheduled" ? asc(posts.scheduledAt) : desc(posts.updatedAt), asc(posts.id)]
+
+/** A creator's latest posts, or of one kind: a short list, as on the studio's home. */
 export async function listPosts(db: Db, userId: string, filter: PostFilter = "all", limit = 100): Promise<PostView[]> {
   const rows = await db
     .select()
     .from(posts)
-    .where(and(eq(posts.userId, userId), filter === "all" ? undefined : inArray(posts.status, filterStatuses[filter])))
-    // What is coming up first for scheduled posts; otherwise the latest change first.
-    .orderBy(filter === "scheduled" ? asc(posts.scheduledAt) : desc(posts.updatedAt))
+    .where(postsOf(userId, filter))
+    .orderBy(...postOrder(filter))
     .limit(limit)
   return loadViews(db, rows)
+}
+
+export const GALLERY_PAGE_SIZE = 12
+
+export type PostPage = {
+  posts: PostView[]
+  /** The page these are, from 1: the one asked for, or the last there is when that is past the end. */
+  page: number
+  pageCount: number
+  total: number
+}
+
+/** One page of a creator's posts, or of one kind of them: the gallery's grid.
+    Only that page's rows are read, with a count of them all for the way between pages. */
+export async function listPostsPage(db: Db, userId: string, filter: PostFilter, page: number, size = GALLERY_PAGE_SIZE): Promise<PostPage> {
+  const [{ total }] = await db.select({ total: count() }).from(posts).where(postsOf(userId, filter))
+  const pageCount = Math.max(1, Math.ceil(total / size))
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount)
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(postsOf(userId, filter))
+    .orderBy(...postOrder(filter))
+    .limit(size)
+    .offset((current - 1) * size)
+  return { posts: await loadViews(db, rows), page: current, pageCount, total }
 }
 
 /** Posts that happen in a span of time: scheduled for it, or sent in it. For the calendar. */

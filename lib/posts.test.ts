@@ -9,6 +9,7 @@ import {
   getPost,
   listPosts,
   listPostsBetween,
+  listPostsPage,
   markTargetPublished,
   publishNow,
   reschedulePost,
@@ -126,6 +127,15 @@ describe("scheduling", () => {
     expect(await ids("drafts")).toHaveLength(1)
     expect(await ids("failed")).toEqual([])
     expect(await ids("all")).toHaveLength(3)
+
+    const paged = await listPostsPage(db(), userId, "all", 2, 2)
+    expect(paged).toMatchObject({ page: 2, pageCount: 2, total: 3 })
+    expect(paged.posts).toHaveLength(1)
+    const first = await listPostsPage(db(), userId, "all", 1, 2)
+    expect([...first.posts, ...paged.posts].map((post) => post.id).sort()).toEqual((await ids("all")).sort())
+    // Past the end is the last page; nothing at all is one empty page.
+    expect(await listPostsPage(db(), userId, "all", 9, 2)).toMatchObject({ page: 2 })
+    expect(await listPostsPage(db(), userId, "failed", 3, 2)).toMatchObject({ posts: [], page: 1, pageCount: 1, total: 0 })
 
     const day = await listPostsBetween(db(), userId, later(-60), later(60))
     expect(day.map((post) => post.id).sort()).toEqual([scheduled, sent].sort())
