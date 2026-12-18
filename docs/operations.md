@@ -229,8 +229,8 @@ anything that changed in between.
 | Uploads fail at once | The bucket's CORS does not allow the studio's origin | Fix the CORS rule |
 | Large uploads fail at the end | CORS does not expose `ETag` | Add it to `ExposeHeaders` |
 | Instagram, Facebook or Threads fail with a download error | The network could not fetch the file from the signed link | See "Networks that fetch files" |
-| YouTube: "used up today's upload allowance" | The project's daily quota (about six uploads until Google raises it) | Wait for midnight Pacific time; ask Google for more quota after the audit |
-| YouTube videos are private whatever was chosen | Google has not audited the API project | Complete the audit ([platform-setup.md](platform-setup.md)) |
+| YouTube: "used up today's upload allowance" | The project's daily allowance of 100 uploads | Wait for midnight Pacific time; if this keeps happening, ask Google for more through the audit and quota form ([platform-setup.md](platform-setup.md)) |
+| YouTube video is "Locked as private" | A restriction on that channel or video, not the API | The creator appeals in YouTube Studio |
 | A connected YouTube channel disappears from Accounts | Google stopped accepting its sign-in (the creator removed the studio in their Google account, or the grant ended), and the daily check disconnected it | Nothing to fix; the creator connects it again. `[accounts] disconnected youtube account` in the logs says why |
 | Every connected YouTube channel disappears after a week | The Google app is still in "Testing", where every sign-in ends after seven days | Publish the OAuth app in Google Cloud |
 

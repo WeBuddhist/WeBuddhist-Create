@@ -2,8 +2,8 @@ import { noMedia, validateCommon, type NetworkRules } from "@/lib/publish/types"
 
 /* YouTube: one video with a title; the post's text is its description.
    YouTube decides by itself whether a short vertical video is a Short.
-   Until Google has audited the studio's API project, every upload is
-   locked to private whatever is chosen here. */
+   The privacy chosen here is the one YouTube uses: since December 2026
+   uploads are no longer locked to private before an API audit. */
 const base: Omit<NetworkRules, "validate"> = {
   id: "youtube",
   name: "YouTube",

@@ -31,7 +31,7 @@ Bluesky only takes video from an account whose email address is confirmed
 Before opening it to everyone:
 
 - **Publish the OAuth app and pass Google's verification** (both scopes are "sensitive"). It needs the studio's privacy policy (`/privacy`) and terms (`/terms`), and a short video of the consent screen and the upload.
-- **Pass the YouTube API compliance audit.** Until it does, every video the studio uploads is locked to private, and the project is limited to about six uploads a day. The audit form asks how the app uses the API; the quota increase is requested on the same form.
+- **No YouTube API audit is needed for now.** Since December 2026, Google counts uploads (`videos.insert`) as 1 unit each in a separate allowance of 100 uploads a day, and uploads from an unaudited project keep the privacy the creator chose (tested 18 December 2026: a Public upload stayed Public). Ask for more through the audit and quota form (`support.google.com/youtube/contact/yt_api_form`) only if the studio needs more than 100 uploads a day.
 
 ## LinkedIn
 
