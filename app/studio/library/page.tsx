@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: "Library" }
    begins empty. */
 export default function LibraryPage() {
   return (
-    <main className="mx-auto flex min-h-112 w-full max-w-6xl flex-1 flex-col px-5 pt-4 pb-8 sm:px-8">
+    <main className="mx-auto flex min-h-112 w-full max-w-6xl flex-1 flex-col px-5 py-8 sm:px-8">
       <Suspense fallback={<SearchSkeleton />}>
         <Library />
       </Suspense>
