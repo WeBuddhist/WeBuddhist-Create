@@ -41,9 +41,9 @@ function EditorSkeleton() {
       <span className="sr-only">Loading the storybook</span>
       <Skeleton className="h-15 w-72 max-w-full" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        {/* The editor opens on the cover: square, half the column wide (components/storybook/storybook-editor.tsx). */}
+        {/* The editor opens on the cover: one page of a 16:9 book (the default), half the column wide (components/storybook/storybook-editor.tsx). */}
         <div className="flex min-w-0 flex-col gap-3">
-          <Skeleton className="mx-auto aspect-square w-full sm:w-1/2" />
+          <Skeleton className="mx-auto aspect-[8/9] w-full sm:w-1/2" />
           <Skeleton className="h-7" />
           <Skeleton className="h-20" />
         </div>

@@ -54,12 +54,19 @@ async function MyStorybooks() {
   return <StorybookList storybooks={storybooks} />
 }
 
+/* Laid out as StorybookList (components/storybook/storybook-list.tsx) lays out its
+   cards: the same columns, a cover one page of a 16:9 book (the default) in
+   shape, its title and its line of pages and time. */
 function ListSkeleton() {
   return (
-    <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-6">
+    <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-6">
       <span className="sr-only">Loading the storybooks</span>
-      {Array.from({ length: 4 }, (_, index) => (
-        <Skeleton key={index} className="aspect-video" />
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="flex min-w-0 flex-col gap-2">
+          <Skeleton className="aspect-[8/9] w-full" />
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
       ))}
     </div>
   )
