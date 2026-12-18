@@ -90,13 +90,16 @@ describe("the editor", () => {
 })
 
 describe("the reader and the list", () => {
-  it("open at the cover, which is one page in size", () => {
+  it("open at the cover, which is one page in size, and on a phone as tall as the first page under it", () => {
     const html = render(<StorybookReader storybook={storybook()} />)
     expect(html).toContain(`src="https://pictures.example/${ids[0]}.png"`)
     expect(html).toContain('aria-label="The next page"')
-    expect(html).not.toContain("The fox came.")
+    // The first page is there only as an unseen copy that gives a narrow screen's cover its height.
+    const sizer = html.match(/<div aria-hidden="true" inert="" class="invisible sm:hidden">.*?The fox came\./)
+    expect(sizer).not.toBeNull()
+    expect(html.replace(sizer![0], "")).not.toContain("The fox came.")
     expect(html).toContain("aspect-(--one)")
-    expect(html).not.toContain("aspect-(--both)")
+    expect(html).toContain("max-sm:aspect-auto max-sm:h-full")
   })
 
   it("offer to read the book aloud where a page has its voice, and say how to record one where none has", () => {

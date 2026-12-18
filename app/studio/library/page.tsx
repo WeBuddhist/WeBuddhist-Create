@@ -40,12 +40,30 @@ async function Library() {
   return <LibrarySearch key={crypto.randomUUID()} modelReady={isModelConfigured()} libraryReady={isLibraryConfigured()} />
 }
 
+/* Drawn in the shape of the page it stands for (components/library/
+   library-search.tsx): the heading and its two lines at the top left, the
+   question box, its help line, and the row of suggestions. */
 function SearchSkeleton() {
   return (
-    <div role="status" className="flex flex-1 flex-col justify-center gap-4">
+    <div role="status" className="flex flex-1 flex-col gap-4">
       <span className="sr-only">Loading the page</span>
-      <Skeleton className="mx-auto h-8 w-72 max-w-full" />
-      <Skeleton className="h-28 w-full" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-8 w-72 max-w-full" />
+        <div className="flex max-w-prose flex-col gap-1.5 py-0.5">
+          <Skeleton className="h-3.5 w-full" />
+          <Skeleton className="h-3.5 w-2/3" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-27 w-full" />
+        <Skeleton className="h-3 w-80 max-w-full" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-7 w-52" />
+        <Skeleton className="h-7 w-40" />
+        <Skeleton className="h-7 w-28" />
+        <Skeleton className="h-7 w-20" />
+      </div>
     </div>
   )
 }

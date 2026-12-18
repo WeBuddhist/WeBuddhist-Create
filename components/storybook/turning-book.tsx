@@ -160,6 +160,7 @@ function settle(stage: HTMLElement, closed: "front" | "back", open: number) {
 function PlaceView({ at, last, book, pictureOf }: Pages & { at: number; last: number }) {
   const pictures = useRef<HTMLDivElement>(null)
   const opening = book.openings[at - 1]
+  const first = at === 0 ? book.openings[0] : undefined
   const picture = pictureOf(opening ? opening.pictureId : book.cover.pictureId)
   const url = picture?.url
 
@@ -185,7 +186,16 @@ function PlaceView({ at, last, book, pictureOf }: Pages & { at: number; last: nu
               <Binding left book={book} picture={picture} />
             </div>
           ) : (
-            <CoverView whole={book} cover={book.cover} picture={picture} />
+            // On a narrow screen the first page is the words over the picture, taller than one page: the cover is as tall
+            // as it, as a book's cover is as large as its pages. An unseen copy of that page gives the height.
+            <div className="grid *:[grid-area:1/1]">
+              {first ? (
+                <div aria-hidden inert className="invisible sm:hidden">
+                  <OpeningView whole={book} opening={first} picture={pictureOf(first.pictureId)} stacks />
+                </div>
+              ) : null}
+              <CoverView whole={book} cover={book.cover} picture={picture} fills />
+            </div>
           )}
           <div aria-hidden className={cn("pointer-events-none absolute inset-0", at === 0 ? HINGE.front : HINGE.back)} />
         </div>

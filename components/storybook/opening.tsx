@@ -60,6 +60,7 @@ function Sheet({
   single = false,
   stacks = false,
   halves = false,
+  fills = false,
   children,
 }: {
   whole: Whole
@@ -67,10 +68,12 @@ function Sheet({
   single?: boolean
   stacks?: boolean
   halves?: boolean
+  /** As tall as the box around it on a narrow screen, not of its own shape. */
+  fills?: boolean
   children: ReactNode
 }) {
   return (
-    <div className="@container w-full">
+    <div className={cn("@container w-full", fills && "max-sm:h-full")}>
       <div
         className={cn(
           // Figures as the face has them, whatever is around the book: asked for
@@ -79,6 +82,7 @@ function Sheet({
           single ? "aspect-(--one) [--page:100cqw]" : "aspect-(--both) [--page:50cqw]",
           stacks && "max-sm:[--page:100cqw]",
           stacks && (halves ? "max-sm:aspect-auto max-sm:flex-col" : "max-sm:aspect-(--one)"),
+          fills && "max-sm:aspect-auto max-sm:h-full",
         )}
         style={
           {
@@ -188,17 +192,20 @@ export const CoverView = memo(function CoverView({
   picture,
   onFit,
   handle,
+  fills = false,
 }: {
   whole: Whole
   cover: Cover
   picture: MediaView | null
+  /** As tall as the box around it on a narrow screen, as the reader has it: the picture is cut to fill it, and the words keep their places. */
+  fills?: boolean
   onFit?: (fit: number) => void
   /** What makes a line one that can be taken hold of, in the editor. */
   handle?: (line: CoverLine) => ComponentProps<"div">
 }) {
   const { style } = whole
   return (
-    <Sheet whole={whole} style={style} single>
+    <Sheet whole={whole} style={style} single fills={fills}>
       <Picture place={cover} picture={picture} />
       {COVER_LINES.map(({ key }) => {
         if (!cover[key].trim()) return null
