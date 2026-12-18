@@ -17,7 +17,14 @@ export const metadata: Metadata = { title: "Library" }
    behind the frame, as the Write page does.
 
    Unlike Write it is not held to one screen: the passages are a list
-   that grows down the page, and the page scrolls as any other. */
+   that grows down the page, and the page scrolls as any other.
+
+   A search is the page's state in the browser, and nothing else
+   remembers it. Coming back to this address (the sidebar's "Find
+   passages") is not a new page to Next: the dynamic part is fetched again
+   and the same component kept, search and all. So, as on Write, the
+   search is keyed to the request that rendered it, and every visit
+   begins empty. */
 export default function LibraryPage() {
   return (
     <main className="mx-auto flex min-h-112 w-full max-w-6xl flex-1 flex-col px-5 pt-4 pb-8 sm:px-8">
@@ -30,7 +37,7 @@ export default function LibraryPage() {
 
 async function Library() {
   await requireUser("/studio/library")
-  return <LibrarySearch modelReady={isModelConfigured()} libraryReady={isLibraryConfigured()} />
+  return <LibrarySearch key={crypto.randomUUID()} modelReady={isModelConfigured()} libraryReady={isLibraryConfigured()} />
 }
 
 function SearchSkeleton() {
