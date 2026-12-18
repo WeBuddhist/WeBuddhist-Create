@@ -108,7 +108,9 @@ function render(node: ReactNode, client = new QueryClient()) {
 
 describe("the publisher's screens render", () => {
   it("composer: text, each chosen network's count, its preview, and the accounts", () => {
-    const html = render(<Composer storageReady post={post({ targets: [target({ status: "pending" })] })} accounts={accounts} />)
+    const html = render(
+      <Composer connectable={[]} storageReady post={post({ targets: [target({ status: "pending" })] })} accounts={accounts} />,
+    )
     expect(html).toContain("A verse for today")
     expect(html).toContain("Bluesky 17 / 300")
     expect(html).toContain("needs reconnecting")
@@ -119,7 +121,7 @@ describe("the publisher's screens render", () => {
   })
 
   it("composer: blank on the front page, with no draft yet to delete or go back from", () => {
-    const html = render(<Composer storageReady post={null} accounts={accounts} />)
+    const html = render(<Composer connectable={[]} storageReady post={null} accounts={accounts} />)
     expect(html).toContain("What do you want to share?")
     expect(html).toContain("Publish now")
     expect(html).toContain("Choose at least one account.")
@@ -127,8 +129,20 @@ describe("the publisher's screens render", () => {
     expect(html).not.toContain("Back to gallery")
   })
 
+  it("composer: names the networks not connected yet, with the way to connect them", () => {
+    const html = render(
+      <Composer connectable={["instagram", "bluesky", "youtube", "threads"]} storageReady post={null} accounts={accounts} />,
+    )
+    expect(html).toContain("Also on Instagram or Threads?")
+    expect(html).toContain("Connect an account")
+    expect(html).toContain('href="/studio/publish/accounts"')
+
+    const all = render(<Composer connectable={["bluesky", "youtube"]} storageReady post={null} accounts={accounts} />)
+    expect(all).not.toContain("Also on")
+  })
+
   it("composer: a draft opened from the gallery can be deleted, and leads back there", () => {
-    const html = render(<Composer storageReady post={post({})} accounts={accounts} />)
+    const html = render(<Composer connectable={[]} storageReady post={post({})} accounts={accounts} />)
     expect(html).toContain("Delete")
     expect(html).toContain('href="/studio/publish/gallery"')
   })
@@ -136,6 +150,7 @@ describe("the publisher's screens render", () => {
   it("composer: a network's own caption, its settings, and what it will not take", () => {
     const html = render(
       <Composer
+        connectable={[]}
         storageReady
         accounts={accounts}
         post={post({
@@ -163,7 +178,12 @@ describe("the publisher's screens render", () => {
 
   it("composer: text past a network's limit says by how much, not only in red", () => {
     const html = render(
-      <Composer storageReady post={post({ body: "a".repeat(310), targets: [target({ status: "pending" })] })} accounts={accounts} />,
+      <Composer
+        connectable={[]}
+        storageReady
+        post={post({ body: "a".repeat(310), targets: [target({ status: "pending" })] })}
+        accounts={accounts}
+      />,
     )
     expect(html).toContain("Bluesky 310 / 300 (10 over)")
     // The buttons that cannot be pressed point at the line that says why.
@@ -172,7 +192,7 @@ describe("the publisher's screens render", () => {
   })
 
   it("composer: says so when there are no accounts, and when uploads are not set up", () => {
-    const html = render(<Composer storageReady={false} post={post({})} accounts={[]} />)
+    const html = render(<Composer connectable={[]} storageReady={false} post={post({})} accounts={[]} />)
     expect(html).toContain("Connect an account to get started")
     expect(html).toContain('href="/studio/publish/accounts"')
     expect(html).not.toContain("Sandbox")

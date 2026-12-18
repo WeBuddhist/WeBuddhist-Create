@@ -6,6 +6,7 @@ import { z } from "zod"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Composer } from "@/components/publish/composer"
 import { PostProgress } from "@/components/publish/post-progress"
+import { availableNetworks } from "@/lib/publish/adapters"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getPost } from "@/lib/posts"
@@ -49,7 +50,7 @@ async function Post({ params }: Pick<PageProps<"/studio/publish/[postId]">, "par
   return (
     <>
       <h1 className="text-2xl font-heading font-semibold tracking-tight">Draft</h1>
-      <Composer post={post} accounts={accounts} storageReady={isStorageConfigured()} />
+      <Composer post={post} accounts={accounts} connectable={availableNetworks()} storageReady={isStorageConfigured()} />
     </>
   )
 }

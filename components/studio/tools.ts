@@ -4,6 +4,7 @@ import {
   BooksIcon,
   CompassIcon,
   FilmSlateIcon,
+  MagnifyingGlassIcon,
   FilesIcon,
   NotePencilIcon,
   PaperPlaneTiltIcon,
@@ -27,6 +28,8 @@ export type StudioPlace = {
   href: string
   /** Current at its own address only, not on the pages under it: for a front page whose address begins pages that are not its own. */
   exact?: boolean
+  /** A word beside the name, such as "New", for a place creators have not seen before. */
+  badge?: string
 }
 
 export type StudioTool = {
@@ -49,6 +52,8 @@ export const studioTools: StudioTool[] = [
     title: "Citation suggestions",
     description: "Ask in plain language and get passages from the WeBuddhist library, each with its source.",
     icon: BooksIcon,
+    href: "/studio/library",
+    places: [{ name: "Find passages", description: "Ask, and get passages to quote", icon: MagnifyingGlassIcon, href: "/studio/library" }],
   },
   {
     id: "script",
@@ -62,7 +67,13 @@ export const studioTools: StudioTool[] = [
     places: [
       { name: "Write", description: "Plan a story and have it written", icon: PenNibIcon, href: "/studio/script", exact: true },
       { name: "My scripts", description: "Every story you have started", icon: FilesIcon, href: "/studio/script/scripts" },
-      { name: "Storybooks", description: "Picture books made from your stories", icon: BookOpenIcon, href: "/studio/script/storybooks" },
+      {
+        name: "Storybooks",
+        description: "Picture books made from your stories",
+        icon: BookOpenIcon,
+        href: "/studio/script/storybooks",
+        badge: "New",
+      },
       { name: "Directory", description: "Scripts other creators have shared", icon: UsersThreeIcon, href: "/studio/script/directory" },
     ],
   },

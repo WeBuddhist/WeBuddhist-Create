@@ -11,8 +11,9 @@ import { DEFAULT_DURATION, durationLabel, DURATIONS, MAX_PROMPT_LENGTH, wordsFor
 type Props = {
   prompt: string
   onPrompt: (prompt: string) => void
-  duration: number
-  onDuration: (seconds: number) => void
+  /** The story's length, with the slider to choose it. Left out where there is no length to choose (the Library tool's search). */
+  duration?: number
+  onDuration?: (seconds: number) => void
   /** There is a request and nothing in its way: send it. */
   onSend: () => void
   /** A script is being written, so another cannot be asked for yet. What is typed meanwhile is kept. */
@@ -23,6 +24,11 @@ type Props = {
   /** The id of the line under the box that says how it works. */
   describedBy: string
   textareaRef: RefObject<HTMLTextAreaElement | null>
+  /** The box's id, its name for screen readers, and what the button says it does and is doing. A story's, unless said otherwise. */
+  id?: string
+  label?: string
+  sendLabel?: string
+  busyLabel?: string
 }
 
 /** The length as the slider says it: the time, and the words it comes to. */
@@ -48,6 +54,10 @@ export function PromptInput({
   placeholder,
   describedBy,
   textareaRef,
+  id = "script-prompt",
+  label = "What the story is about",
+  sendLabel = "Write the story",
+  busyLabel = "A story is being written",
 }: Props) {
   return (
     <form
@@ -62,9 +72,9 @@ export function PromptInput({
       <InputGroup>
         <InputGroupTextarea
           ref={textareaRef}
-          id="script-prompt"
+          id={id}
           name="prompt"
-          aria-label="What the story is about"
+          aria-label={label}
           aria-describedby={describedBy}
           value={prompt}
           onChange={(event) => onPrompt(event.target.value)}
@@ -87,23 +97,25 @@ export function PromptInput({
             if (!(event.target as HTMLElement).closest("button, [data-slot=step-slider]")) textareaRef.current?.focus()
           }}
         >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            {/* Wide enough that the knob covers one stop's dot and no part of the next. */}
-            <div className="w-36 sm:w-44">
-              <StepSlider
-                aria-label="Length"
-                stops={DURATIONS.length}
-                value={Math.max(0, DURATIONS.indexOf(duration as (typeof DURATIONS)[number]))}
-                onValueChange={(stop) => onDuration(DURATIONS[stop] ?? DEFAULT_DURATION)}
-                getAriaValueText={(stop) => lengthText(DURATIONS[stop] ?? DEFAULT_DURATION)}
-                disabled={unavailable}
-              />
+          {duration !== undefined && onDuration ? (
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+              {/* Wide enough that the knob covers one stop's dot and no part of the next. */}
+              <div className="w-36 sm:w-44">
+                <StepSlider
+                  aria-label="Length"
+                  stops={DURATIONS.length}
+                  value={Math.max(0, DURATIONS.indexOf(duration as (typeof DURATIONS)[number]))}
+                  onValueChange={(stop) => onDuration(DURATIONS[stop] ?? DEFAULT_DURATION)}
+                  getAriaValueText={(stop) => lengthText(DURATIONS[stop] ?? DEFAULT_DURATION)}
+                  disabled={unavailable}
+                />
+              </div>
+              <span className="text-foreground tabular-nums">
+                {durationLabel(duration)}
+                <span className="font-normal text-muted-foreground"> · about {wordsFor(duration).toLocaleString("en")} words</span>
+              </span>
             </div>
-            <span className="text-foreground tabular-nums">
-              {durationLabel(duration)}
-              <span className="font-normal text-muted-foreground"> · about {wordsFor(duration).toLocaleString("en")} words</span>
-            </span>
-          </div>
+          ) : null}
           <div className="ml-auto flex items-center gap-1">
             {/* With nothing typed, or while a script is being written, the button cannot send. It keeps its place in the tab
               order and is not disabled outright: the box around it dims when anything inside it is, and the box is still usable. */}
@@ -111,7 +123,7 @@ export function PromptInput({
               type="submit"
               variant="default"
               size="icon-sm"
-              aria-label={busy ? "A story is being written" : "Write the story"}
+              aria-label={busy ? busyLabel : sendLabel}
               disabled={busy || unavailable || !prompt.trim()}
               focusableWhenDisabled={!unavailable}
               className="data-disabled:opacity-50"

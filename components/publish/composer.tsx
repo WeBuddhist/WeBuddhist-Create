@@ -37,6 +37,8 @@ type Props = {
   /** The draft being written, or null in the blank composer, where there is none yet. */
   post: PostView | null
   accounts: AccountView[]
+  /** The networks this deployment can connect, for the picker to point to those not connected yet. */
+  connectable: string[]
   /** False where the deployment has no bucket yet. */
   storageReady: boolean
 }
@@ -90,6 +92,7 @@ export function Composer(props: Props) {
 function ComposerForm({
   post,
   accounts,
+  connectable,
   storageReady,
   onPostLeft,
 }: Props & { /** The post was sent or deleted. */ onPostLeft: () => void }) {
@@ -261,7 +264,7 @@ function ComposerForm({
 
           <MediaTray items={items} storageReady={storageReady} onAdd={add} onRemove={remove} onAltText={describe} />
 
-          <AccountPicker accounts={accounts} selected={selected} onToggle={toggleAccount} />
+          <AccountPicker accounts={accounts} connectable={connectable} selected={selected} onToggle={toggleAccount} />
         </FieldGroup>
 
         {error ? (

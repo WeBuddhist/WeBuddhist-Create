@@ -4,11 +4,13 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 
 import type { CurrentUser } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { resetLibrary } from "@/lib/library/client"
 import { users } from "@/lib/db/schema"
 import { ModelNotConfigured } from "@/lib/script/model"
 import type { Brief } from "@/lib/script/rules"
 import { getScript, listScripts } from "@/lib/scripts"
 import { findOrCreateUser } from "@/lib/users"
+import { english, library } from "@/tests/fake-library"
 
 import { POST, type GenerateLine } from "./route"
 
@@ -120,7 +122,10 @@ beforeEach(async () => {
   delete process.env.LIBRARY_API_KEY
   vi.spyOn(console, "error").mockImplementation(() => {})
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 afterAll(async () => {
   await db().$client.end()
 })
@@ -145,6 +150,49 @@ describe("POST /api/scripts/generate", () => {
       prompt: "a story about a fox and a promise",
       durationSeconds: 120,
     })
+  })
+
+  it("plans from a passage brought from the Library tool, read again from the library, and keeps it as p1", async () => {
+    process.env.LIBRARY_API_KEY = "library-key"
+    resetLibrary()
+    library({
+      texts: { dhp: english("The Dhammapada") },
+      segments: { s1: { lines: ["The gift of the teaching surpasses all gifts."], reference: "24-21" } },
+    })
+    const passage = { textId: "dhp", editionId: "ed-dhp", segmentIds: ["s1"] }
+
+    const lines = await linesOf(await ask({ stage: "brief", prompt: "a fox and a gift", durationSeconds: 120, passage }))
+    expect(lines.at(-1)?.type).toBe("done")
+    expect(JSON.stringify(model instanceof Error ? null : model.doGenerateCalls[0].prompt)).toContain(
+      "The gift of the teaching surpasses all gifts.",
+    )
+    const id = lines[0].type === "started" ? lines[0].id : ""
+    expect((await getScript(db(), caller!.id, id))?.sources).toEqual([
+      expect.objectContaining({
+        key: "p1",
+        title: "The Dhammapada",
+        reference: "24-21",
+        textId: "dhp",
+        editionId: "ed-dhp",
+        segmentIds: ["s1"],
+      }),
+    ])
+  })
+
+  it("opens no script when the passage it was brought cannot be read", async () => {
+    process.env.LIBRARY_API_KEY = "library-key"
+    resetLibrary()
+    library({ texts: { dhp: english("The Dhammapada") }, segments: { s1: 404 } })
+
+    const response = await ask({
+      stage: "brief",
+      prompt: "a fox and a gift",
+      durationSeconds: 120,
+      passage: { textId: "dhp", editionId: "ed", segmentIds: ["s1"] },
+    })
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ message: expect.stringMatching(/could not be read from the WeBuddhist library/) })
+    expect(await listScripts(db(), caller!.id)).toEqual([])
   })
 
   it("writes the script from the brief as the creator edited it", async () => {

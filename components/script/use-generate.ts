@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
+import type { RunEvent } from "@/lib/script/agents/run"
 import type { Brief, GenerateInput, Stage } from "@/lib/script/rules"
 
 /* The Write page's thread, as the page sees it: each turn is one request
@@ -66,24 +67,31 @@ export const isRunning = (turn: Turn) => turn.phase === "starting" || turn.phase
 
 const CONNECTION = "The connection was lost before anything was started. Check that you are online and try again."
 
+type SearchLine = Extract<RunEvent, { type: "searching" | "matched" | "chosen" | "found" | "unanswered" }>
+
+/** The searches of a run after one more line about them: a new search, or the next stage of the one still open. */
+export function takeSearch(searches: Search[], line: SearchLine): Search[] {
+  if (line.type === "searching") return [...searches, asked(line.queries)]
+  // A stage of the search still open. One with no search before it is kept as a search for nothing.
+  const open = searches.findIndex((search) => !isOver(search))
+  const all = open < 0 ? [...searches, asked([])] : searches
+  const at = open < 0 ? all.length - 1 : open
+  const stage: Partial<Search> = line.type === "unanswered" ? { unanswered: true } : { [line.type]: line }
+  return all.map((search, index) => (index === at ? { ...search, ...stage } : search))
+}
+
 /** A turn after one more line of its answer. */
 export function takeLine(turn: Turn, line: GenerateLine): Turn {
   switch (line.type) {
     case "started":
       return { ...turn, id: line.id }
     case "searching":
-      return { ...turn, phase: "searching", text: "", searches: [...turn.searches, asked(line.queries)] }
+      return { ...turn, phase: "searching", text: "", searches: takeSearch(turn.searches, line) }
     case "matched":
     case "chosen":
     case "found":
-    case "unanswered": {
-      // A stage of the search still open. One with no search before it is kept as a search for nothing.
-      const open = turn.searches.findIndex((search) => !isOver(search))
-      const searches = open < 0 ? [...turn.searches, asked([])] : turn.searches
-      const at = open < 0 ? searches.length - 1 : open
-      const stage: Partial<Search> = line.type === "unanswered" ? { unanswered: true } : { [line.type]: line }
-      return { ...turn, searches: searches.map((search, index) => (index === at ? { ...search, ...stage } : search)) }
-    }
+    case "unanswered":
+      return { ...turn, searches: takeSearch(turn.searches, line) }
     case "text":
       return { ...turn, phase: "writing", text: turn.text + line.delta }
     case "brief":

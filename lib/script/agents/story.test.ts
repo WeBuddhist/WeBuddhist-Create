@@ -100,6 +100,32 @@ describe("planning a story", () => {
     expect(events.map((event) => event.type)).toEqual(["searching", "matched", "chosen", "found"])
   })
 
+  it("starts from a passage the creator chose, which is p1 and is kept, and a search after it is p2", async () => {
+    library({ ...shelf, searches: { giving: [hit("dhp", ["s9"], 3)] }, segments: { s9: { lines: ["Give, even from a little."] } } })
+    const mock = model([searches(["giving"]), says(brief)])
+    const chosen = {
+      key: "p1",
+      title: "The Sutra of Generosity",
+      reference: "3",
+      text: "A gift given gladly returns as joy.",
+      textId: "gen",
+      editionId: "ed-gen",
+      segmentIds: ["g1"],
+    }
+    const result = await writeBrief({ prompt: "a fox and a gift", durationSeconds: 120, passage: chosen }, () => {}, {
+      name: "test:model",
+      model: mock,
+    })
+    expect(sent(mock, 0)).toContain("chose this passage")
+    expect(sent(mock, 0)).toContain("[p1] The Sutra of Generosity, 3")
+    expect(sent(mock, 0)).toContain("A gift given gladly returns as joy.")
+    expect(sent(mock, 1)).toContain('"id":"p2"')
+    expect(result.passages.map((passage) => [passage.key, passage.title])).toEqual([
+      ["p1", "The Sutra of Generosity"],
+      ["p2", "The Dhammapada"],
+    ])
+  })
+
   it("plans without the library when there is none, and says so to the model", async () => {
     delete process.env.LIBRARY_API_KEY
     const mock = model([says(brief)])
