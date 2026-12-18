@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { skillFor, STORY, type Skill } from "@/lib/script/skills"
+
 /* What a script is, in the parts the browser and the server both need:
    the lengths a creator can ask for, the shape of a story's brief,
    how a citation is written into the text, and what a tag may
@@ -34,40 +36,59 @@ export const RUN_TIMEOUT_MS = 10 * 60_000
 
 /* A story is planned before it is written. The brief is the plan: what the
    story means in one sentence, who it is about and what they want, where
-   it happens, the six beats every story of ours has (the structure the
-   team's coach teaches), and the teaching behind it. The story agent
-   writes it, the creator edits it, and the script is written from it. */
-export const BEATS = [
-  { key: "hook", label: "Hook", hint: "The first thing seen or heard, which makes the listener stay." },
-  { key: "conflict", label: "Conflict", hint: "What goes wrong for the character, or what they want and cannot have." },
-  { key: "journey", label: "Journey", hint: "What they try, and what it costs them." },
-  { key: "turningPoint", label: "Turning point", hint: "The moment something is seen differently." },
-  { key: "transformation", label: "Transformation", hint: "How the character has changed, shown in what they do." },
-  { key: "lesson", label: "Lesson", hint: "What the listener carries away, said once and lightly." },
-] as const
-export type BeatKey = (typeof BEATS)[number]["key"]
+   it happens, its beats, and the teaching behind it. The story agent
+   writes it, the creator edits it, and the script is written from it.
+
+   The beats are the skill's (lib/script/skills.ts): a brief planned from
+   a skill names it, and one that names none is the studio's own story, in
+   the six beats every story of ours has (the structure the team's coach
+   teaches). Every brief written before skills is one of those. */
+export const BEATS = STORY.beats
+export type BeatKey = string
 
 const line = (most: number) => z.string().trim().min(1).max(most)
-export const briefSchema = z.object({
+const BEAT_LENGTH = 1_000
+
+/** A brief's parts other than its beats, as the story agent writes them. */
+const briefParts = {
   /** What the story means, in one sentence. */
   meaning: line(300),
-  /** The main character, and what they want. */
+  /** The main character, and what they want: who the pictures follow. */
   character: line(600),
   /** Where and when it happens. */
   setting: line(600),
-  /** The six beats, each a short paragraph. */
-  beats: z.object({
-    hook: line(1_000),
-    conflict: line(1_000),
-    journey: line(1_000),
-    turningPoint: line(1_000),
-    transformation: line(1_000),
-    lesson: line(1_000),
-  }),
   /** The teaching behind the story, and where it comes from. */
   teaching: line(1_000),
-})
+}
+
+export const briefSchema = z
+  .object({
+    ...briefParts,
+    /** The skill it was planned from. Absent for the studio's own story. */
+    skill: z.string().max(40).optional(),
+    /** Each of the skill's beats, by its key, a short paragraph. */
+    beats: z.record(z.string(), line(BEAT_LENGTH)),
+  })
+  .superRefine((brief, context) => {
+    const skill = skillFor(brief.skill)
+    if (!skill) {
+      context.addIssue({ code: "custom", path: ["skill"], message: "No such skill." })
+      return
+    }
+    const keys = Object.keys(brief.beats)
+    if (keys.length !== skill.beats.length || skill.beats.some((beat) => !keys.includes(beat.key))) {
+      context.addIssue({ code: "custom", path: ["beats"], message: `The beats are not ${skill.name}'s.` })
+    }
+  })
 export type Brief = z.infer<typeof briefSchema>
+
+/** The brief as the story agent answers it for `skill`: its own beats, each required. The skill's id is added after. */
+export function planSchema(skill: Skill) {
+  return z.object({
+    ...briefParts,
+    beats: z.object(Object.fromEntries(skill.beats.map((beat) => [beat.key, line(BEAT_LENGTH)]))),
+  })
+}
 
 /* A passage of the library by what it is there: its text, the edition
    read, and its segments in reading order. It is how the Library tool
@@ -100,7 +121,14 @@ export function parsePassageRef(value: unknown): PassageRef | null {
    the script of a planned story, from the brief as the creator edited it;
    `revise` writes a finished script again, with the creator's notes. */
 export const generateInput = z.discriminatedUnion("stage", [
-  z.object({ stage: z.literal("brief"), prompt: z.string(), durationSeconds: z.number(), passage: passageRef.optional() }),
+  z.object({
+    stage: z.literal("brief"),
+    prompt: z.string(),
+    durationSeconds: z.number(),
+    passage: passageRef.optional(),
+    /** The skill to plan it from; none is the studio's own story. */
+    skill: z.string().max(40).optional(),
+  }),
   z.object({ stage: z.literal("script"), id: z.uuid(), brief: briefSchema }),
   z.object({ stage: z.literal("revise"), id: z.uuid(), notes: z.string() }),
 ])
