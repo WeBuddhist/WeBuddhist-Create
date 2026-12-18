@@ -195,6 +195,13 @@ describe("POST /api/scripts/generate", () => {
     expect(await listScripts(db(), caller!.id)).toEqual([])
   })
 
+  it("opens no script for a skill the studio does not have", async () => {
+    const response = await ask({ stage: "brief", prompt: "a fox and a gift", durationSeconds: 120, skill: "no-such-skill" })
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ message: expect.stringMatching(/not one the studio has/) })
+    expect(await listScripts(db(), caller!.id)).toEqual([])
+  })
+
   it("writes the script from the brief as the creator edited it", async () => {
     const id = await planned()
     model = writes(["# The fox who waited\n\n", "[Visual: a henhouse at night]\n", "The fox waited."])
