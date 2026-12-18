@@ -394,7 +394,7 @@ function Thumbnail({
       >
         <span
           aria-hidden
-          className="block overflow-hidden outline-1 outline-border group-hover:outline-foreground/40 group-focus-visible:outline-2 group-focus-visible:outline-ring group-aria-[current=page]:outline-2 group-aria-[current=page]:outline-primary"
+          className="block overflow-hidden opacity-45 outline-1 outline-border transition-opacity duration-150 ease-out group-hover:opacity-100 group-hover:outline-foreground/40 group-focus-visible:opacity-100 group-aria-[current=page]:opacity-100 motion-reduce:transition-none group-focus-visible:outline-2 group-focus-visible:outline-ring group-aria-[current=page]:outline-2 group-aria-[current=page]:outline-primary"
           style={{ width: (THUMB_WIDTH * pages) / 2, height }}
         >
           <span
@@ -412,6 +412,9 @@ function Thumbnail({
 
 /* ---------- what can be changed ---------- */
 
+/** The panel's groups, one under another with a rule between. */
+const SECTIONS = "flex flex-col divide-y *:py-5 *:first:pt-0 *:last:pb-0"
+
 function OpeningFields({
   book,
   opening,
@@ -426,7 +429,7 @@ function OpeningFields({
   const id = useId()
   const own = Object.keys(opening.style).length > 0
   return (
-    <div className="flex flex-col gap-6">
+    <div className={SECTIONS}>
       <Choices
         legend="Layout"
         className="grid grid-cols-2"
@@ -458,7 +461,7 @@ function OpeningFields({
         />
       )}
       {opening.layout === "picture" ? null : (
-        <details className="border-t pt-4">
+        <details>
           <summary className="cursor-pointer text-xs font-medium">A look of its own for this page</summary>
           <div className="flex flex-col gap-4 pt-4">
             <StyleFields
@@ -503,7 +506,7 @@ function CoverFields({
   const id = useId()
   const [notes, setNotes] = useState("")
   return (
-    <div className="flex flex-col gap-6">
+    <div className={SECTIONS}>
       <div className="flex flex-col gap-4">
         {COVER_LINES.map(({ key, label }) => (
           <Field key={key}>
@@ -522,7 +525,7 @@ function CoverFields({
       <LineFields cover={cover} line={line} onChoose={onChoose} onChange={onChange} />
       <PictureFields placed={cover} pictures={storybook.pictures} ratio={pageRatio(format)} onChange={onChange} />
       {drawable || busy ? (
-        <div className="flex flex-col gap-3 border-t pt-4">
+        <div className="flex flex-col gap-3">
           <Field>
             <FieldLabel htmlFor={`${id}-notes`}>A new picture for the cover</FieldLabel>
             <Textarea
