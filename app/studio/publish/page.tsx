@@ -3,6 +3,7 @@ import { Suspense } from "react"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { Composer } from "@/components/publish/composer"
+import { availableNetworks } from "@/lib/publish/adapters"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { listAccounts } from "@/lib/social-accounts"
@@ -29,7 +30,7 @@ export default function NewPostPage() {
 async function NewPost() {
   const user = await requireUser("/studio/publish")
   const accounts = await listAccounts(db(), user.id)
-  return <Composer post={null} accounts={accounts} storageReady={isStorageConfigured()} />
+  return <Composer post={null} accounts={accounts} connectable={availableNetworks()} storageReady={isStorageConfigured()} />
 }
 
 /* The composer's two columns (Composer's own grid), so the page keeps its
