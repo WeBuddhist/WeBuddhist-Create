@@ -34,9 +34,9 @@ describe("the studio's sidebar", () => {
 
   it("says which tools are still coming, and does not link to them", () => {
     const html = render("/studio")
-    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2)
-    expect(html.match(/, coming soon/g)).toHaveLength(2)
-    for (const name of ["Library", "Skills"]) expect(html).toContain(name)
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(3)
+    expect(html.match(/, coming soon/g)).toHaveLength(3)
+    for (const name of ["Library", "Skills", "Clipper"]) expect(html).toContain(name)
   })
 
   it("marks the page you are on, and only that one", () => {

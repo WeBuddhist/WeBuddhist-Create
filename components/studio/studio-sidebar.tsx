@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { Icon } from "@phosphor-icons/react"
-import { FileTextIcon, HouseIcon } from "@phosphor-icons/react/dist/ssr"
+import { ArrowUpRightIcon, FileTextIcon, HouseIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { LogoMark } from "@/components/home/logo"
 import { Appearance } from "@/components/studio/appearance"
@@ -62,6 +62,11 @@ export function StudioSidebar({ account, onNavigate }: Props) {
         <Link href={site.docsHref} onClick={onNavigate} className={row}>
           <FileTextIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           Docs
+          {/* The docs have their own layout, away from the studio's: the arrow says the link leaves this frame. */}
+          <ArrowUpRightIcon
+            aria-hidden
+            className="ms-auto size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5"
+          />
         </Link>
         <div className="flex h-9 items-center justify-between gap-3 ps-2.5 text-sm text-sidebar-foreground/80">
           <span aria-hidden>Appearance</span>

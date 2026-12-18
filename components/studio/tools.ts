@@ -3,6 +3,7 @@ import {
   BookOpenIcon,
   BooksIcon,
   CompassIcon,
+  FilmSlateIcon,
   FilesIcon,
   NotePencilIcon,
   PaperPlaneTiltIcon,
@@ -13,7 +14,7 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
-/* The studio's four tools, in the order a piece of work moves through
+/* The studio's five tools, in the order a piece of work moves through
    them. The sidebar (components/studio/studio-sidebar.tsx) and the studio's
    home page both read this list. A tool without an `href` is not built yet
    and is shown as coming. */
@@ -71,6 +72,13 @@ export const studioTools: StudioTool[] = [
     title: "Start from a skill",
     description: "A directory of formats made for Buddhist content, from verse explainers to guided meditations.",
     icon: CompassIcon,
+  },
+  {
+    id: "clipper",
+    name: "Clipper",
+    title: "Clip a long video",
+    description: "Bring a talk or a teaching and get short clips cut from its strongest moments, captioned and sized for each network.",
+    icon: FilmSlateIcon,
   },
   {
     id: "publish",
