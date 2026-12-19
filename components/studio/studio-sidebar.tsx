@@ -3,10 +3,9 @@
 import { Suspense, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import type { Icon } from "@phosphor-icons/react"
-import { ArrowUpRightIcon, FileTextIcon, HouseIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { LogoMark } from "@/components/home/logo"
+import { ArrowUpRightIcon, FileTextIcon, HouseIcon, type Icon } from "@/components/icons"
 import { Appearance } from "@/components/studio/appearance"
 import { McpAnnouncement } from "@/components/studio/mcp-announcement"
 import { studioTools, type StudioPlace } from "@/components/studio/tools"
@@ -109,7 +108,6 @@ function SidebarLink({
     <Link href={href} onClick={onNavigate} aria-current={current ? "page" : undefined} className={row}>
       <Glyph
         aria-hidden
-        weight={current ? "fill" : "regular"}
         className={cn("size-4 shrink-0", current ? "text-primary" : "text-muted-foreground group-hover/row:text-sidebar-foreground")}
       />
       <span className="truncate">{children}</span>

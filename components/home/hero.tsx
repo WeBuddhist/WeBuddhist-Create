@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { ArrowDownIcon, ArrowRightIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { HeroStage } from "@/components/home/hero-stage"
 import { Appearance } from "@/components/studio/appearance"

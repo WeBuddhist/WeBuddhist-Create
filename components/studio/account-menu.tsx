@@ -1,8 +1,8 @@
 "use client"
 
 import { useRef, type ReactNode } from "react"
-import { CaretUpDownIcon, SignOutIcon } from "@phosphor-icons/react"
 
+import { CaretUpDownIcon, SignOutIcon } from "@/components/icons"
 import {
   DropdownMenu,
   DropdownMenuContent,

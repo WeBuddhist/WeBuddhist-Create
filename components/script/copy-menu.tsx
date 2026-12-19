@@ -1,7 +1,6 @@
 "use client"
 
-import { CaretDownIcon, CopyIcon, FilmStripIcon, TableIcon, TextAlignLeftIcon, type Icon } from "@phosphor-icons/react"
-
+import { CaretDownIcon, CopyIcon, FilmStripIcon, TableIcon, TextAlignLeftIcon, type Icon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,

@@ -3,8 +3,8 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { CalendarBlankIcon, SquaresFourIcon } from "@phosphor-icons/react"
 
+import { CalendarBlankIcon, SquaresFourIcon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
 const views = [

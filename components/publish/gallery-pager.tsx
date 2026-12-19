@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { CaretLeftIcon, CaretRightIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 
 /* The way between the gallery's pages, at the foot of the grid: which posts

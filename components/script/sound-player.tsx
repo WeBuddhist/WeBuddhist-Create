@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Slider } from "@base-ui/react/slider"
 import { useQuery } from "@tanstack/react-query"
-import { PauseIcon, PlayIcon } from "@phosphor-icons/react"
 import { cn } from "cn"
 
 import type { LevelsResponse } from "@/app/api/scripts/[scriptId]/voice/[clipId]/levels/route"
+import { PauseIcon, PlayIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { timeLabel } from "@/lib/script/rules"
 
@@ -225,8 +225,8 @@ export function SoundPlayer({
           className="relative size-10 rounded-full bg-foreground text-background hover:bg-foreground/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <span className="grid place-items-center *:[grid-area:1/1]">
-            <PlayIcon weight="fill" className={cn(ICON, playing && GONE)} />
-            <PauseIcon weight="fill" className={cn(ICON, !playing && GONE)} />
+            <PlayIcon className={cn(ICON, playing && GONE)} />
+            <PauseIcon className={cn(ICON, !playing && GONE)} />
           </span>
           {/* Only for a wait long enough to notice. */}
           <span

@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+
 import {
   BookmarkSimpleIcon,
   ChatCircleIcon,
@@ -16,8 +17,7 @@ import {
   ThumbsUpIcon,
   YoutubeLogoIcon,
   type Icon,
-} from "@phosphor-icons/react"
-
+} from "@/components/icons"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { MediaThumb } from "@/components/publish/media-thumb"
 import { NetworkIcon } from "@/components/publish/network-icon"
@@ -203,7 +203,7 @@ function YouTube({ who, text, options, media }: LayoutProps) {
           <MediaThumb media={video} className="aspect-video" />
         ) : (
           <Missing className="aspect-video">
-            <YoutubeLogoIcon aria-hidden weight="fill" className="size-8 opacity-60" />
+            <YoutubeLogoIcon aria-hidden className="size-8 opacity-60" />
             No video yet
           </Missing>
         )}
@@ -239,7 +239,7 @@ function Threads({ who, text, media }: LayoutProps) {
         <p className="flex items-center gap-2 text-sm leading-tight">
           <span className="truncate font-semibold">{who.handle ?? who.name}</span>
           <span className="text-muted-foreground">now</span>
-          <DotsThreeIcon aria-hidden weight="bold" className="ms-auto size-4 text-muted-foreground" />
+          <DotsThreeIcon aria-hidden className="ms-auto size-4 text-muted-foreground" />
         </p>
         {text.trim() || media.length > 0 ? <Words text={text} /> : <Nothing />}
         <Pictures media={media} rounded />
@@ -262,7 +262,7 @@ function Instagram({ who, text, media }: LayoutProps) {
       <div className="flex items-center gap-2.5 px-3 py-2.5">
         <Picture who={who} className="size-8" />
         <span className="truncate text-sm font-semibold">{name}</span>
-        <DotsThreeIcon aria-hidden weight="bold" className="ms-auto size-5" />
+        <DotsThreeIcon aria-hidden className="ms-auto size-5" />
       </div>
       <div className="relative">
         {first ? (

@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react"
 import Image from "next/image"
-import type { Icon } from "@phosphor-icons/react"
+
+import { LogoMark } from "@/components/home/logo"
 import {
   ArticleIcon,
   CalendarBlankIcon,
@@ -19,9 +20,8 @@ import {
   TextAlignLeftIcon,
   ThreadsLogoIcon,
   YoutubeLogoIcon,
-} from "@phosphor-icons/react/dist/ssr"
-
-import { LogoMark } from "@/components/home/logo"
+  type Icon,
+} from "@/components/icons"
 import { BrandMark } from "@/components/publish/network-brand"
 import { cn } from "@/lib/utils"
 import monastery from "@/public/home/monastery.webp"
@@ -199,7 +199,7 @@ export function HooksCard({ className }: CardProps) {
                 index === 0 && "border-primary bg-primary text-primary-foreground",
               )}
             >
-              {index === 0 ? <CheckIcon weight="bold" className="size-2.5" /> : null}
+              {index === 0 ? <CheckIcon className="size-2.5" /> : null}
             </span>
             <span>{hook}</span>
           </div>
@@ -280,7 +280,7 @@ export function PublishCard({ className }: CardProps) {
               <BrandMark network={channel.network} icon={channel.icon} className="size-4 shrink-0" />
               <span className="font-medium">{channel.name}</span>
               <span className="ml-auto flex items-center gap-1 text-muted-foreground tabular-nums">
-                {channel.ready ? <CheckIcon weight="bold" className="size-3 text-primary" /> : <ClockIcon className="size-3" />}
+                {channel.ready ? <CheckIcon className="size-3 text-primary" /> : <ClockIcon className="size-3" />}
                 {channel.status}
               </span>
             </div>

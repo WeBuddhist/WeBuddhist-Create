@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import Link from "next/link"
-import { ArrowRightIcon, LightbulbFilamentIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { ArrowRightIcon, LightbulbFilamentIcon } from "@/components/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DESK_ROWS, PublishDesk, PublishDeskSkeleton } from "@/components/studio/publish-desk"
 import { ConnectBanner, PublishingBanner, PublishStatusSkeleton } from "@/components/studio/publish-status"

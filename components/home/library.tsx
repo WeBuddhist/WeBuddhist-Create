@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Caveat } from "next/font/google"
-import type { Icon } from "@phosphor-icons/react"
+
 import {
   ArrowUpIcon,
   BalloonIcon,
@@ -13,8 +13,8 @@ import {
   FilmStripIcon,
   QuotesIcon,
   XIcon,
-} from "@phosphor-icons/react/dist/ssr"
-
+  type Icon,
+} from "@/components/icons"
 import { DURATIONS } from "@/lib/script/rules"
 import { cn } from "@/lib/utils"
 
@@ -85,7 +85,7 @@ function AskPicture() {
                 <span className="truncate tabular-nums">2 min, about 280 words</span>
               </span>
               <span className="flex size-7 shrink-0 items-center justify-center bg-primary text-primary-foreground">
-                <ArrowUpIcon weight="bold" className="size-3.5" />
+                <ArrowUpIcon className="size-3.5" />
               </span>
             </span>
           </span>
@@ -187,7 +187,6 @@ function SkillPicture() {
                 y={y - 11}
                 width={22}
                 height={22}
-                weight={on ? "fill" : "regular"}
                 className={on ? "text-primary-foreground" : "text-muted-foreground"}
               />
             </g>
@@ -214,7 +213,7 @@ function CitationPicture() {
       </span>
       <div className="flex flex-col border bg-stage-card">
         <div className="flex h-9 items-center justify-end gap-2.5 border-b px-3 text-muted-foreground">
-          <DotsThreeIcon weight="bold" className="size-4" />
+          <DotsThreeIcon className="size-4" />
           <CheckCircleIcon className="size-4" />
           <XIcon className="size-3.5" />
         </div>
@@ -227,7 +226,7 @@ function CitationPicture() {
           <div className="flex h-9 items-center gap-2 border border-primary p-0.5 pl-2.5">
             <span className="truncate text-muted-foreground">Ask about this verse</span>
             <span className="ml-auto flex h-full w-8 shrink-0 items-center justify-center bg-primary/60 text-primary-foreground">
-              <ArrowUpIcon weight="bold" className="size-3.5" />
+              <ArrowUpIcon className="size-3.5" />
             </span>
           </div>
         </div>

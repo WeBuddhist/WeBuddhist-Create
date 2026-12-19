@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
+
 import {
   ArrowClockwiseIcon,
   ArrowSquareOutIcon,
@@ -10,8 +11,7 @@ import {
   CheckIcon,
   PencilSimpleIcon,
   WarningCircleIcon,
-} from "@phosphor-icons/react"
-
+} from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"

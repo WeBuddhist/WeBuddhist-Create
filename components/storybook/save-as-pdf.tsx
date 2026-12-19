@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { FilePdfIcon } from "@phosphor-icons/react"
 
+import { FilePdfIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { bookFonts } from "@/components/storybook/fonts"

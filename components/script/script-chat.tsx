@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 import Link from "next/link"
+
 import {
   ArrowCounterClockwiseIcon,
   ArrowRightIcon,
@@ -16,8 +17,7 @@ import {
   WarningCircleIcon,
   WifiSlashIcon,
   XIcon,
-} from "@phosphor-icons/react"
-
+} from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
 import { Button } from "@/components/ui/button"

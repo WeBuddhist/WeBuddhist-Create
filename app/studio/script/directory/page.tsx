@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { PenNibIcon, UsersThreeIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { PenNibIcon, UsersThreeIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { ListSkeleton, ScriptList } from "@/components/script/script-list"

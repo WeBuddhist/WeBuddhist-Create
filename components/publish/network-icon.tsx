@@ -7,15 +7,14 @@ import {
   ThreadsLogoIcon,
   YoutubeLogoIcon,
   type Icon,
-} from "@phosphor-icons/react"
-
+} from "@/components/icons"
 import { BrandMark } from "@/components/publish/network-brand"
 import { cn } from "@/lib/utils"
 
 /* Each network's own mark, by its id in lib/publish/registry.ts. Bluesky's
    is the butterfly. A network without one here gets a globe, so adding a
    network never breaks a page. Its colour comes from network-brand.tsx. */
-const icons: Record<string, Icon> = {
+export const networkIcons: Record<string, Icon> = {
   instagram: InstagramLogoIcon,
   facebook: FacebookLogoIcon,
   threads: ThreadsLogoIcon,
@@ -31,8 +30,7 @@ export function NetworkIcon({ network, muted, className }: { network: string; mu
   return (
     <BrandMark
       network={network}
-      icon={icons[network] ?? GlobeIcon}
-      weight="fill"
+      icon={networkIcons[network] ?? GlobeIcon}
       muted={muted}
       className={cn("size-4 shrink-0", muted && "text-muted-foreground opacity-60", className)}
     />

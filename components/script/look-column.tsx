@@ -3,8 +3,8 @@
 import { useId, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useMutation } from "@tanstack/react-query"
-import { CheckIcon, LockOpenIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from "@phosphor-icons/react"
 
+import { CheckIcon, LockOpenIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from "@/components/icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"

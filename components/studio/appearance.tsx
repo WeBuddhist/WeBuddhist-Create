@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react"
 import { useTheme } from "next-themes"
-import { DesktopIcon, MoonIcon, SunIcon, type Icon } from "@phosphor-icons/react"
+
+import { DesktopIcon, MoonIcon, SunIcon, type Icon } from "@/components/icons"
 
 /* Light, dark or the system's choice: three radio buttons, so the arrow
    keys move between them. The choice holds across pages

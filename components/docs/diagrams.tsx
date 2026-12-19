@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { ArrowRightIcon, CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { LogoMark } from "@/components/home/logo"
+import { ArrowRightIcon, CheckCircleIcon, XCircleIcon } from "@/components/icons"
 import { NetworkMark } from "@/components/publish/network-mark"
 import { DOCS_CONNECT_PATH, connects } from "@/components/docs/networks"
 import { allRules } from "@/lib/publish/registry"
@@ -110,7 +110,7 @@ export function Fit({ ok = false, status, title, children }: { ok?: boolean; sta
     <li className={cn("flex flex-col gap-1 border p-4", ok ? "bg-card" : "border-dashed bg-muted/40")}>
       {/* The mark and the words say the same thing: neither colour nor shape is left to say it alone. */}
       <p className={cn("flex items-center gap-1.5 text-xs font-medium", ok ? "text-foreground" : "text-muted-foreground")}>
-        <Mark weight="fill" aria-hidden className="size-4 shrink-0" />
+        <Mark aria-hidden className="size-4 shrink-0" />
         {status ?? (ok ? "Can be connected" : "Cannot be connected")}
       </p>
       <p className={cn("mt-1 font-medium", !ok && "text-muted-foreground")}>{title}</p>

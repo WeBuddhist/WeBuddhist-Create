@@ -2,8 +2,8 @@
 
 import { useId, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { PaintBrushIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { PaintBrushIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"

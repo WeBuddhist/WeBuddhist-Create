@@ -1,5 +1,7 @@
 import { useId } from "react"
-import type { Icon, IconWeight } from "@phosphor-icons/react"
+
+import type { Icon } from "@/components/icons"
+import { BRAND_BOX } from "@/components/icons/brands"
 
 /* Each network's own colour, by its id in lib/publish/registry.ts. Threads'
    mark is black, so it takes the page's ink. A network without a colour here
@@ -17,38 +19,31 @@ const colors: Record<string, string> = {
 const INSTAGRAM = ["#FFD600", "#FF7A00", "#FF0069", "#D300C5", "#7638FA"]
 
 /**
- * A network's mark in the network's own colour. The icon is handed in, not
- * imported, so this works with either build of the icon set: the one for
- * server components and the one for client components.
+ * A network's mark in the network's own colour.
  *
  * `muted` drops the colour, for an account that is no longer connected: the
  * mark then takes the colour of the text around it.
  *
  * Decorative: whoever shows it says the network's name beside it.
  */
-export function BrandMark({
-  network,
-  icon: Mark,
-  weight,
-  muted,
-  className,
-}: {
-  network: string
-  icon: Icon
-  weight?: IconWeight
-  muted?: boolean
-  className?: string
-}) {
+export function BrandMark({ network, icon: Mark, muted, className }: { network: string; icon: Icon; muted?: boolean; className?: string }) {
   const gradient = useId()
 
-  if (muted) return <Mark weight={weight} aria-hidden className={className} />
+  if (muted) return <Mark aria-hidden className={className} />
 
   if (network === "instagram") {
     return (
-      <Mark weight={weight} aria-hidden className={className} fill={`url(#${gradient})`}>
+      <Mark aria-hidden className={className} fill={`url(#${gradient})`}>
         <defs>
-          {/* In the icon's own 256 by 256 box. */}
-          <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="32" y1="224" x2="224" y2="32">
+          {/* Across the mark's own box, corner to corner, a little in from its edges. */}
+          <linearGradient
+            id={gradient}
+            gradientUnits="userSpaceOnUse"
+            x1={BRAND_BOX / 8}
+            y1={BRAND_BOX - BRAND_BOX / 8}
+            x2={BRAND_BOX - BRAND_BOX / 8}
+            y2={BRAND_BOX / 8}
+          >
             {INSTAGRAM.map((color, index) => (
               <stop key={color} offset={index / (INSTAGRAM.length - 1)} stopColor={color} />
             ))}
@@ -58,5 +53,5 @@ export function BrandMark({
     )
   }
 
-  return <Mark weight={weight} aria-hidden className={className} style={{ color: colors[network] }} />
+  return <Mark aria-hidden className={className} style={{ color: colors[network] }} />
 }

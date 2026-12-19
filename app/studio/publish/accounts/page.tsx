@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DOCS_CONNECT_PATH } from "@/components/docs/networks"

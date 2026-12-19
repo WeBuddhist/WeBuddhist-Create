@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { ImagesIcon } from "@phosphor-icons/react"
 
+import { ImagesIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { LocalTime } from "@/components/local-time"
 import { MediaThumb } from "@/components/publish/media-thumb"

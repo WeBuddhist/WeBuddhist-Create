@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
-import { ArrowRightIcon, BookOpenIcon } from "@phosphor-icons/react"
 
+import { ArrowRightIcon, BookOpenIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { unwrap } from "@/components/publish/unwrap"

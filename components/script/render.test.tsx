@@ -321,7 +321,8 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain("2 phrases")
     // How many spots a phrase matched is not a number a creator can use, so it is not shown.
     expect(html).not.toContain("places")
-    expect(html).not.toContain("41")
+    // Looked for in the page's words alone: an icon's outline is written in numbers too.
+    expect(html.replace(/<[^>]+>/g, " ")).not.toContain("41")
     expect(html).toContain("Chose 5 passages from 2 texts")
     expect(html).toContain("Read 5 passages")
     expect(html).toContain("3 new")

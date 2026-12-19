@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { PlugsIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { PlugsIcon, WarningCircleIcon } from "@/components/icons"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -93,7 +93,7 @@ export function PublishingBanner({ accounts, schedule }: { accounts: AccountView
           </p>
           {broken.length > 0 ? (
             <p className="flex items-start gap-1.5 text-sm text-pretty text-destructive">
-              <WarningCircleIcon weight="fill" className="mt-0.5 size-4 shrink-0" />
+              <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
               {broken.length === 1
                 ? `${broken[0].displayName} on ${networkName(broken[0].network)} needs reconnecting.`
                 : `${broken.length} accounts need reconnecting.`}

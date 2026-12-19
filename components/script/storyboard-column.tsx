@@ -3,8 +3,8 @@
 import { startTransition, useOptimistic, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useMutation } from "@tanstack/react-query"
-import { CaretDownIcon, FilmStripIcon, MicrophoneIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { CaretDownIcon, FilmStripIcon, MicrophoneIcon, WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"

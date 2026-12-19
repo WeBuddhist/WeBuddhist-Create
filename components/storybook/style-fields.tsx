@@ -1,8 +1,8 @@
 "use client"
 
 import { useId } from "react"
-import { WarningCircleIcon } from "@phosphor-icons/react"
 
+import { WarningCircleIcon } from "@/components/icons"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Choices } from "@/components/storybook/choices"

@@ -1,10 +1,9 @@
-import type { Icon } from "@phosphor-icons/react"
 import {
   BookOpenIcon,
   BooksIcon,
+  FilesIcon,
   FilmSlateIcon,
   MagnifyingGlassIcon,
-  FilesIcon,
   NotePencilIcon,
   PaperPlaneTiltIcon,
   PenNibIcon,
@@ -12,7 +11,8 @@ import {
   SquaresFourIcon,
   TextAlignLeftIcon,
   UsersThreeIcon,
-} from "@phosphor-icons/react/dist/ssr"
+  type Icon,
+} from "@/components/icons"
 
 /* The studio's four tools, the built ones first, in the order a piece of
    work moves through them. The sidebar (components/studio/studio-sidebar.tsx) and the studio's

@@ -1,8 +1,8 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { BookOpenTextIcon, FunnelIcon, MagnifyingGlassIcon } from "@phosphor-icons/react"
 
+import { BookOpenTextIcon, FunnelIcon, MagnifyingGlassIcon } from "@/components/icons"
 import {
   Trace,
   TraceCollapsible,

@@ -1,8 +1,8 @@
 import * as React from "react"
 import { cn } from "cn"
 
+import { CaretRightIcon } from "@/components/icons"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { CaretRightIcon } from "@phosphor-icons/react"
 
 function Trace({ className, ...props }: React.ComponentProps<"div">) {
   return (

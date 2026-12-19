@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import type { Icon } from "@phosphor-icons/react"
-import { ArrowRightIcon, CalendarBlankIcon, ImagesIcon, PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { ArrowRightIcon, CalendarBlankIcon, ImagesIcon, PencilSimpleIcon, type Icon } from "@/components/icons"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LocalTime } from "@/components/local-time"

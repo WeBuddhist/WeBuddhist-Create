@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { cn } from "cn"
-import { ArrowSquareOutIcon, CopyIcon, PenNibIcon } from "@phosphor-icons/react"
 
+import { ArrowSquareOutIcon, CopyIcon, PenNibIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import type { FoundPassage } from "@/lib/script/agents/finder"

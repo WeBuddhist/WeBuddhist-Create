@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { ArrowSquareOutIcon, PlugsIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { ArrowSquareOutIcon, PlugsIcon, WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,

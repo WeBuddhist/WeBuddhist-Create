@@ -1,9 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { ListIcon } from "@phosphor-icons/react"
 
 import { DocsNav } from "@/components/docs/docs-nav"
+import { ListIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import type { DocsNavNode } from "@/lib/docs"

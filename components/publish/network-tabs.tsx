@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { WarningCircleIcon } from "@phosphor-icons/react"
 
+import { WarningCircleIcon } from "@/components/icons"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { NetworkIcon } from "@/components/publish/network-icon"
 import { NetworkPanel } from "@/components/publish/network-panel"
@@ -65,7 +65,7 @@ export function NetworkTabs({ networks, chosen, body, media, hasAccounts, onOver
                 {rules.name}
                 {blocked ? (
                   <>
-                    <WarningCircleIcon aria-hidden weight="fill" className="size-3.5 text-destructive" />
+                    <WarningCircleIcon aria-hidden className="size-3.5 text-destructive" />
                     <span className="sr-only">has a problem</span>
                   </>
                 ) : null}

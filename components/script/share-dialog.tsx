@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { CheckIcon, ShareNetworkIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react"
 
+import { CheckIcon, ShareNetworkIcon, WarningCircleIcon, XIcon } from "@/components/icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {

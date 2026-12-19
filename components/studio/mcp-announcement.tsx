@@ -1,4 +1,4 @@
-import { PlugsConnectedIcon } from "@phosphor-icons/react/dist/ssr"
+import { PlugsConnectedIcon } from "@/components/icons"
 
 /* The news at the foot of the sidebar: the WeBuddhist library is coming to
    whatever assistant someone already writes in, over MCP. A small card on

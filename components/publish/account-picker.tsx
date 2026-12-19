@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { PlugsIcon } from "@phosphor-icons/react"
 
+import { PlugsIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"

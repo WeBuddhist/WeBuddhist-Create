@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import type { Icon } from "@phosphor-icons/react"
-import { ArrowRightIcon, BookOpenIcon, TextAlignLeftIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { ArrowRightIcon, BookOpenIcon, TextAlignLeftIcon, type Icon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"

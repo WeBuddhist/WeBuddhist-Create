@@ -1,8 +1,8 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { ArrowClockwiseIcon, PaintBrushIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { ArrowClockwiseIcon, PaintBrushIcon, TrashIcon, WarningCircleIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"

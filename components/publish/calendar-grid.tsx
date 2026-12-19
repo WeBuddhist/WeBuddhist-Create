@@ -2,8 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react"
 import Link from "next/link"
-import { CheckIcon, ClockIcon, PaperPlaneTiltIcon, PencilSimpleIcon, WarningIcon, type Icon } from "@phosphor-icons/react"
 
+import { CheckIcon, ClockIcon, PaperPlaneTiltIcon, PencilSimpleIcon, WarningIcon, type Icon } from "@/components/icons"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { postStatusLabel } from "@/components/publish/status"
@@ -222,7 +222,7 @@ function PostChip({ post, spelled = false }: { post: PostView; spelled?: boolean
       )}
     >
       <span className="flex items-center gap-1 font-medium tabular-nums">
-        <Mark aria-hidden weight="bold" className={cn("shrink-0", spelled ? "size-3.5" : "size-3")} />
+        <Mark aria-hidden className={cn("shrink-0", spelled ? "size-3.5" : "size-3")} />
         <span>{time.format(momentOf(post))}</span>
         <span className={spelled ? "font-normal" : "sr-only"}>
           {spelled ? "· " : ", "}

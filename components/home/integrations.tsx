@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
-import type { Icon } from "@phosphor-icons/react"
+
+import { LogoMark } from "@/components/home/logo"
 import {
   BooksIcon,
   HourglassIcon,
@@ -8,9 +9,8 @@ import {
   PuzzlePieceIcon,
   SparkleIcon,
   TerminalWindowIcon,
-} from "@phosphor-icons/react/dist/ssr"
-
-import { LogoMark } from "@/components/home/logo"
+  type Icon,
+} from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 

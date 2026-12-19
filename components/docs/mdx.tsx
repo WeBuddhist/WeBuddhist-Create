@@ -1,17 +1,10 @@
 import type { ComponentProps, ReactNode } from "react"
 import Link from "next/link"
 import type { MDXComponents } from "mdx/types"
-import {
-  ArrowRightIcon,
-  ArrowSquareOutIcon,
-  CaretRightIcon,
-  InfoIcon,
-  WarningCircleIcon,
-  WarningIcon,
-} from "@phosphor-icons/react/dist/ssr"
 
 import { Fit, Fits, Flow, Hop, Networks } from "@/components/docs/diagrams"
 import { Limits } from "@/components/docs/limits"
+import { ArrowRightIcon, ArrowSquareOutIcon, CaretRightIcon, InfoIcon, WarningCircleIcon, WarningIcon } from "@/components/icons"
 import { NetworkMark } from "@/components/publish/network-mark"
 import { connectProblems, type ConnectProblem } from "@/lib/publish/connect-problems"
 import { cn } from "@/lib/utils"
