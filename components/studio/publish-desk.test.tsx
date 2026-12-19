@@ -38,7 +38,7 @@ const target = (over: Partial<PostView["targets"][number]>): PostView["targets"]
 })
 
 describe("with nothing in hand", () => {
-  const html = renderToStaticMarkup(<PublishDesk scheduled={[]} drafts={[]} attention={[]} />)
+  const html = renderToStaticMarkup(<PublishDesk scheduled={[]} drafts={[]} />)
 
   it("says so in each panel and leads to the composer", () => {
     expect(html).toContain("No scheduled posts")
@@ -48,10 +48,6 @@ describe("with nothing in hand", () => {
     expect(html).toContain("Nothing is waiting to be finished.")
     expect(html).toContain("Write a post")
     expect(html).toContain('href="/studio/publish"')
-  })
-
-  it("keeps the attention panel off the page", () => {
-    expect(html).not.toContain("Needs attention")
   })
 })
 
@@ -63,8 +59,7 @@ describe("with posts in hand", () => {
     targets: [target({ id: "t1" }), target({ id: "t2", network: "youtube", options: { title: "Why we sit" } })],
   })
   const draft = post({ id: "d1", body: "", media: [], targets: [] })
-  const failed = post({ id: "f1", status: "partial", targets: [target({ id: "t3", status: "failed" })] })
-  const html = renderToStaticMarkup(<PublishDesk scheduled={[scheduled]} drafts={[draft]} attention={[failed]} />)
+  const html = renderToStaticMarkup(<PublishDesk scheduled={[scheduled]} drafts={[draft]} />)
 
   it("opens each post from its row, with its time and where it goes", () => {
     expect(html).toContain('href="/studio/publish/s1"')
@@ -76,16 +71,17 @@ describe("with posts in hand", () => {
     expect(html).toContain("Why we sit")
   })
 
-  it("names an empty draft, and says how a failed post stands", () => {
+  it("names an empty draft", () => {
     expect(html).toContain('href="/studio/publish/d1"')
     expect(html).toContain("Empty draft")
-    expect(html).toContain("Needs attention")
-    expect(html).toContain("Partly published")
   })
 
-  it("leads to the calendar and to each kind in the gallery", () => {
+  it("leads to the calendar and to the drafts in the gallery", () => {
     expect(html).toContain('href="/studio/publish/gallery/calendar"')
     expect(html).toContain('href="/studio/publish/gallery?show=drafts"')
-    expect(html).toContain('href="/studio/publish/gallery?show=failed"')
+  })
+
+  it("has no panel for what needs attention: that stands at the top of the page", () => {
+    expect(html).not.toContain("Needs attention")
   })
 })

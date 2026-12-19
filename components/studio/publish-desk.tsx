@@ -7,17 +7,16 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { LocalTime } from "@/components/local-time"
 import { MediaThumb } from "@/components/publish/media-thumb"
 import { NetworkMark } from "@/components/publish/network-mark"
-import { postStatusLabel } from "@/components/publish/status-labels"
 import type { PostView } from "@/lib/posts"
 import { networkName } from "@/lib/publish/registry"
 import { cn } from "@/lib/utils"
 
 /* The desk, under the tools on the studio's home: the posts a creator has
-   in hand. What is next on the schedule, what is still a draft, and, only
-   when there is any, what did not reach every account. Each panel shows a
-   few and leads to the whole list in the gallery; a post's row opens the
-   post itself. The lists are short, so this is read, not watched: nothing
-   here polls. */
+   in hand. What is next on the schedule and what is still a draft; what did
+   not reach every account stands at the top of the page instead
+   (attention-menu.tsx). Each panel shows a few and leads to the whole list
+   in the gallery; a post's row opens the post itself. The lists are short,
+   so this is read, not watched: nothing here polls. */
 
 /** How many posts each panel shows. The page asks for this many. */
 export const DESK_ROWS = 4
@@ -29,11 +28,9 @@ type Props = {
   scheduled: PostView[]
   /** The drafts, latest change first. */
   drafts: PostView[]
-  /** Posts that failed, or reached only some of their accounts. */
-  attention: PostView[]
 }
 
-export function PublishDesk({ scheduled, drafts, attention }: Props) {
+export function PublishDesk({ scheduled, drafts }: Props) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] gap-4">
       <Panel
@@ -74,21 +71,6 @@ export function PublishDesk({ scheduled, drafts, attention }: Props) {
           </>
         )}
       />
-      {attention.length > 0 ? (
-        <Panel
-          id="desk-attention"
-          title="Needs attention"
-          count={attention.length}
-          tone="destructive"
-          more={{ href: `${GALLERY}?show=failed`, label: "See all" }}
-          posts={attention}
-          when={(post) => (
-            <>
-              {postStatusLabel(post.status)} · <LocalTime iso={post.updatedAt} />
-            </>
-          )}
-        />
-      ) : null}
     </div>
   )
 }
@@ -98,7 +80,6 @@ type PanelProps = {
   title: string
   /** How many are shown. The whole count is in the gallery, a link away. */
   count: number
-  tone?: "destructive"
   /** To the whole list. */
   more: { href: string; label: string }
   /** What to say, and what to do, when there is none. Left out for a panel that is only shown when there are some. */
@@ -108,14 +89,11 @@ type PanelProps = {
   when: (post: PostView) => ReactNode
 }
 
-function Panel({ id, title, count, tone, more, empty, posts, when }: PanelProps) {
+function Panel({ id, title, count, more, empty, posts, when }: PanelProps) {
   return (
-    <section
-      aria-labelledby={id}
-      className={cn("flex min-w-0 flex-col overflow-hidden rounded-lg border", tone === "destructive" && "border-destructive/40")}
-    >
+    <section aria-labelledby={id} className="flex min-w-0 flex-col overflow-hidden rounded-lg border">
       <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-4 py-2.5">
-        <h2 id={id} className={cn("flex items-baseline gap-1.5 text-sm font-medium", tone === "destructive" && "text-destructive")}>
+        <h2 id={id} className="flex items-baseline gap-1.5 text-sm font-medium">
           {title}
           {count > 0 ? (
             <span className="text-xs font-normal text-muted-foreground tabular-nums">

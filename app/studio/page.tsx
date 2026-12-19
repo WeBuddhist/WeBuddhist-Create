@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 
 import { Skeleton } from "@/components/ui/skeleton"
+import { AttentionMenu } from "@/components/studio/attention-menu"
 import { DESK_ROWS, PublishDesk, PublishDeskSkeleton } from "@/components/studio/publish-desk"
 import { ConnectBanner, PublishingBanner, PublishStatusSkeleton } from "@/components/studio/publish-status"
 import { STORY_COVERS, STORY_ROWS, StoryDesk, StoryDeskSkeleton } from "@/components/studio/story-desk"
@@ -8,7 +9,7 @@ import { SuggestCard, ToolCard } from "@/components/studio/tool-cards"
 import { studioTools } from "@/components/studio/tools"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { listPosts, scheduleSummary } from "@/lib/posts"
+import { listPosts, listPostsPage, scheduleSummary } from "@/lib/posts"
 import { listDirectory, listScripts } from "@/lib/scripts"
 import { listStorybooks } from "@/lib/storybooks"
 import { availableNetworks } from "@/lib/publish/adapters"
@@ -25,20 +26,26 @@ const suggestHref = `mailto:${legal.email}?${new URLSearchParams({
   .toString()
   .replaceAll("+", "%20")}`
 
-/* The studio's home: where Publish stands, the four tools as pictures and
-   which of them can be opened, then the desk with the posts in hand, and
-   the stories. */
+/* The studio's home: the welcome, with what needs attention across from
+   it; where Publish stands; the four tools as pictures and which of them
+   can be opened; then the desk with the posts in hand, and the stories. */
 export default function StudioPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-10 sm:px-8">
-      <div className="flex flex-col gap-2">
-        {/* The session is request data, so the greeting streams in behind a boundary. */}
-        <Suspense fallback={<Skeleton className="h-8 w-64" />}>
-          <Greeting />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+        <div className="flex flex-col gap-2">
+          {/* The session is request data, so the greeting streams in behind a boundary. */}
+          <Suspense fallback={<Skeleton className="h-8 w-64" />}>
+            <Greeting />
+          </Suspense>
+          <p className="text-sm text-muted-foreground">
+            Find a passage in the WeBuddhist library, write a story from it, and publish it to every network.
+          </p>
+        </div>
+        {/* Nothing stands here until a post fails, so there is nothing to show while it loads. */}
+        <Suspense fallback={null}>
+          <Attention />
         </Suspense>
-        <p className="text-sm text-muted-foreground">
-          Find a passage in the WeBuddhist library, write a story from it, and publish it to every network.
-        </p>
       </div>
 
       {/* Whose accounts, and what is scheduled, come with the request too. */}
@@ -82,6 +89,14 @@ async function Greeting() {
   return <h1 className="text-2xl font-heading font-semibold tracking-tight">{first ? `Welcome, ${first}` : "Welcome"}</h1>
 }
 
+/* The posts that did not reach every account: the latest few for the
+   menu, and how many there are in all for its count. */
+async function Attention() {
+  const user = await requireUser(site.studioHref)
+  const { posts, total } = await listPostsPage(db(), user.id, "failed", 1, DESK_ROWS)
+  return <AttentionMenu posts={posts} total={total} />
+}
+
 /* The banner for Publish. With no account connected, it asks for one and
    shows the networks this person can connect; the accounts page would
    list the same ones. If none is open here, every network is shown: the
@@ -108,16 +123,15 @@ async function Stories() {
   return <StoryDesk scripts={scripts} storybooks={storybooks.slice(0, STORY_COVERS)} directory={directory} />
 }
 
-/* The desk: a few of what is scheduled, in draft, and in need of attention.
-   Before anything is connected or written there is nothing to put on it,
-   and the banner above is already asking for an account. */
+/* The desk: a few of what is scheduled and what is in draft. Before
+   anything is connected or written there is nothing to put on it, and the
+   banner above is already asking for an account. */
 async function Desk() {
   const user = await requireUser(site.studioHref)
-  const [scheduled, drafts, attention] = await Promise.all([
+  const [scheduled, drafts] = await Promise.all([
     listPosts(db(), user.id, "scheduled", DESK_ROWS),
     listPosts(db(), user.id, "drafts", DESK_ROWS),
-    listPosts(db(), user.id, "failed", DESK_ROWS),
   ])
-  if (scheduled.length + drafts.length + attention.length === 0 && (await listAccounts(db(), user.id)).length === 0) return null
-  return <PublishDesk scheduled={scheduled} drafts={drafts} attention={attention} />
+  if (scheduled.length + drafts.length === 0 && (await listAccounts(db(), user.id)).length === 0) return null
+  return <PublishDesk scheduled={scheduled} drafts={drafts} />
 }
