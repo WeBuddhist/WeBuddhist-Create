@@ -50,7 +50,7 @@ export function Limits({ network }: { network: string }) {
   const rules = getRules(network)
   if (!rules) return null
   return (
-    <dl className="mt-6 border text-sm first:mt-0">
+    <dl className="mt-6 overflow-hidden rounded-lg border text-sm first:mt-0">
       {rows(rules).map(([name, value]) => (
         <div key={name} className="grid gap-x-4 gap-y-0.5 border-b px-3 py-2.5 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)]">
           <dt className="font-medium">{name}</dt>

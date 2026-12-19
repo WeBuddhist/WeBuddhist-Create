@@ -52,7 +52,7 @@ export function NetworkTabs({ networks, chosen, body, media, hasAccounts, onOver
       className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:pt-[calc(var(--text-xs)*var(--leading-snug)+var(--spacing)*2)]"
     >
       {networks.length === 0 ? (
-        <p className="border border-dashed p-4 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           {hasAccounts ? "Choose an account and" : "Once an account is connected and chosen"} its network appears here: a preview, its own
           wording if it needs one, and anything it will not accept.
         </p>

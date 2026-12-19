@@ -48,7 +48,7 @@ function MockCard({
   children: ReactNode
 }) {
   return (
-    <div className={cn("flex flex-col border bg-stage-card text-xs text-card-foreground", className)}>
+    <div className={cn("flex flex-col overflow-hidden rounded-lg border bg-stage-card text-xs text-card-foreground", className)}>
       <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3">
         <Glyph className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="font-medium">{label}</span>
@@ -86,7 +86,7 @@ export function LibraryCard({ className }: CardProps) {
   return (
     <MockCard icon={LibraryMark} label="Library" meta="3 passages" className={className}>
       <div className="flex flex-col gap-2 p-3">
-        <div className="flex h-8 items-center gap-2 border px-2.5">
+        <div className="flex h-8 items-center gap-2 rounded-md border px-2.5">
           <MagnifyingGlassIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">where does happiness come from</span>
         </div>
@@ -191,11 +191,14 @@ export function HooksCard({ className }: CardProps) {
         {hooks.map((hook, index) => (
           <div
             key={hook}
-            className={cn("flex items-start gap-2 border px-2.5 py-2 leading-normal", index === 0 && "border-primary bg-primary/5")}
+            className={cn(
+              "flex items-start gap-2 rounded-md border px-2.5 py-2 leading-normal",
+              index === 0 && "border-primary bg-primary/5",
+            )}
           >
             <span
               className={cn(
-                "mt-0.5 flex size-3.5 shrink-0 items-center justify-center border",
+                "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-xs border",
                 index === 0 && "border-primary bg-primary text-primary-foreground",
               )}
             >
@@ -238,7 +241,7 @@ export function SkillsCard({ className }: CardProps) {
       <div className="flex flex-col p-1.5">
         {skills.map((skill, index) => (
           <div key={skill.name} className={cn("flex items-center gap-2.5 px-1.5 py-2", index === 0 && "bg-primary/5")}>
-            <span className="flex size-8 shrink-0 items-center justify-center border">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md border">
               <skill.icon className="size-4" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">

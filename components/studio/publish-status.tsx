@@ -19,7 +19,7 @@ import type { AccountView } from "@/lib/social-accounts"
 
 const ACCOUNTS = "/studio/publish/accounts"
 
-const banner = "flex flex-col gap-5 border p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
+const banner = "flex flex-col gap-5 rounded-lg border p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
 
 /** Nothing is connected yet. `networks` are the ones this person can connect, so the marks are a promise the accounts page keeps. */
 export function ConnectBanner({ networks }: { networks: string[] }) {

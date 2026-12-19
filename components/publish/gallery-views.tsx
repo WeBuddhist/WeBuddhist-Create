@@ -35,14 +35,14 @@ function CurrentViewLinks() {
 function ViewLinks({ pathname }: { pathname: string | null }) {
   return (
     // As tall as the button beside it, and its edge drawn the same way.
-    <nav aria-label="Show the gallery as" className="flex h-8 border p-0.5">
+    <nav aria-label="Show the gallery as" className="flex h-8 rounded-md border p-0.5">
       {views.map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
           href={href}
           aria-current={href === pathname ? "page" : undefined}
           className={cn(
-            "flex items-center gap-1.5 px-2.5 text-xs text-muted-foreground outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2",
+            "flex items-center gap-1.5 rounded-sm px-2.5 text-xs text-muted-foreground outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2",
             "aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground",
           )}
         >

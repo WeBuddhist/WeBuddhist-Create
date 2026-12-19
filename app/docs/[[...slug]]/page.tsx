@@ -100,7 +100,7 @@ async function Doc({ params }: Pick<PageProps<"/docs/[[...slug]]">, "params">) {
               <Link
                 prefetch
                 href={previous.url}
-                className="group flex flex-col gap-1 border p-4 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2"
+                className="group flex flex-col gap-1 rounded-lg border p-4 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2"
               >
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <ArrowLeftIcon aria-hidden className="size-3.5" />
@@ -113,7 +113,7 @@ async function Doc({ params }: Pick<PageProps<"/docs/[[...slug]]">, "params">) {
               <Link
                 prefetch
                 href={next.url}
-                className="group flex flex-col gap-1 border p-4 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2 sm:col-start-2 sm:items-end sm:text-right"
+                className="group flex flex-col gap-1 rounded-lg border p-4 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2 sm:col-start-2 sm:items-end sm:text-right"
               >
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   Next

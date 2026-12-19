@@ -66,7 +66,7 @@ export function StyleFields({ style, onChange }: { style: Style; onChange: (chan
               aria-label={label}
               title={label}
               onClick={() => onChange({ paper, ink }, null)}
-              className="size-8 border font-heading text-sm font-medium outline-offset-2 outline-primary focus-visible:outline-2 aria-pressed:outline-2"
+              className="size-8 rounded-md border font-heading text-sm font-medium outline-offset-2 outline-primary focus-visible:outline-2 aria-pressed:outline-2"
               style={{ backgroundColor: paper, color: ink }}
             >
               A
@@ -97,7 +97,7 @@ export function Colour({ id, label, value, onChange }: { id: string; label: stri
         type="color"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-8 w-10 cursor-pointer border bg-transparent p-0.5 outline-primary focus-visible:outline-2"
+        className="h-8 w-10 cursor-pointer rounded-md border bg-transparent p-0.5 outline-primary focus-visible:outline-2"
       />
       {label}
     </label>

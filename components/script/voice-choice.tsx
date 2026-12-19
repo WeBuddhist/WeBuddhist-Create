@@ -55,7 +55,7 @@ export function VoiceChoice({
       <audio ref={sample} preload="none" onEnded={() => setPlaying(null)} className="hidden" />
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {VOICES.map((voice) => (
-          <li key={voice.key} className="flex items-center border pe-1 text-sm has-checked:border-primary">
+          <li key={voice.key} className="flex items-center rounded-md border pe-1 text-sm has-checked:border-primary">
             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 ps-3 has-disabled:cursor-not-allowed has-disabled:opacity-50">
               <input
                 type="radio"

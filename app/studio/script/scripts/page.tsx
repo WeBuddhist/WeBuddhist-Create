@@ -31,7 +31,7 @@ async function MyScripts() {
   const scripts = await listScripts(db(), user.id)
   if (scripts.length === 0) {
     return (
-      <Empty className="border">
+      <Empty className="rounded-lg border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <TextAlignLeftIcon />

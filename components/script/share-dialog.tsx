@@ -112,7 +112,7 @@ function ShareForm({ script, onDone }: { script: ScriptView; onDone: () => void 
         {tags.length > 0 ? (
           <ul aria-label="Chosen tags" className="flex flex-wrap gap-1.5">
             {tags.map((tag) => (
-              <li key={tag} className="flex items-center border bg-muted/50 ps-2 text-xs">
+              <li key={tag} className="flex items-center rounded-md border bg-muted/50 ps-2 text-xs">
                 {tag}
                 <Button
                   type="button"

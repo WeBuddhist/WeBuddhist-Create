@@ -78,7 +78,7 @@ export function ScriptReader({
     const planning = !script.brief
     return (
       <Frame title={planning ? "Your story is being planned" : "Your script is being written"}>
-        <div role="status" className="flex items-start gap-3 border p-4 text-sm">
+        <div role="status" className="flex items-start gap-3 rounded-lg border p-4 text-sm">
           <Spinner className="mt-0.5" />
           <p className="text-pretty">
             This can take a few minutes. The page shows the {planning ? "plan" : "script"} as soon as it is ready, and you do not have to
@@ -95,7 +95,7 @@ export function ScriptReader({
       <Frame title="Your story is planned, and not yet written">
         <Asked script={script} />
         {script.brief ? (
-          <section aria-labelledby="brief-heading" className="flex flex-col gap-3 border p-4">
+          <section aria-labelledby="brief-heading" className="flex flex-col gap-3 rounded-lg border p-4">
             <h2 id="brief-heading" className="font-heading text-sm font-medium">
               The plan
             </h2>

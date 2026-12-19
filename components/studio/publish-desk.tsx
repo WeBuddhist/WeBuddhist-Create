@@ -110,8 +110,11 @@ type PanelProps = {
 
 function Panel({ id, title, count, tone, more, empty, posts, when }: PanelProps) {
   return (
-    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col border", tone === "destructive" && "border-destructive/40")}>
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-2.5">
+    <section
+      aria-labelledby={id}
+      className={cn("flex min-w-0 flex-col overflow-hidden rounded-lg border", tone === "destructive" && "border-destructive/40")}
+    >
+      <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-4 py-2.5">
         <h2 id={id} className={cn("flex items-baseline gap-1.5 text-sm font-medium", tone === "destructive" && "text-destructive")}>
           {title}
           {count > 0 ? (
@@ -210,8 +213,8 @@ export function PublishDeskSkeleton() {
     <div role="status" className="grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] gap-4">
       <span className="sr-only">Loading your posts</span>
       {[0, 1].map((panel) => (
-        <div key={panel} className="flex flex-col border">
-          <div className="flex items-center justify-between border-b px-4 py-2.5">
+        <div key={panel} className="flex flex-col overflow-hidden rounded-lg border">
+          <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">
             <Skeleton className="h-4 w-20" />
             <Skeleton className="h-3 w-24" />
           </div>

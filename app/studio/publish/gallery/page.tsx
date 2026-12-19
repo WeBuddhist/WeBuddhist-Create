@@ -71,7 +71,7 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">
             href={item.id === "all" ? GALLERY : `${GALLERY}?show=${item.id}`}
             aria-current={item.id === filter.id ? "true" : undefined}
             className={cn(
-              "border px-2.5 py-1 text-xs text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2",
+              "rounded-md border px-2.5 py-1 text-xs text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2",
               "aria-[current=true]:border-primary aria-[current=true]:bg-primary/10 aria-[current=true]:font-medium aria-[current=true]:text-primary",
             )}
           >
@@ -80,7 +80,7 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">
         ))}
       </nav>
       {starting ? (
-        <Empty className="border">
+        <Empty className="rounded-lg border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <PlugsIcon />
@@ -98,7 +98,7 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">
           </EmptyContent>
         </Empty>
       ) : posts.length === 0 ? (
-        <Empty className="border">
+        <Empty className="rounded-lg border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <PaperPlaneTiltIcon />
@@ -134,7 +134,7 @@ function PostGridSkeleton() {
       {/* The grid's own columns (PostGrid) and a card's height, so nothing moves when the posts arrive. */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3">
         {[0, 1, 2].map((card) => (
-          <div key={card} className="flex flex-col gap-3 border p-4">
+          <div key={card} className="flex flex-col gap-3 rounded-lg border p-4">
             <div className="flex min-h-15 flex-col gap-2">
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-1/2" />

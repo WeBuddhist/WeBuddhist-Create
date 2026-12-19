@@ -238,13 +238,13 @@ function PostChip({ post, spelled = false }: { post: PostView; spelled?: boolean
 function Agenda({ days, byDay, today }: { days: Date[]; byDay: Map<string, PostView[]>; today: string | null }) {
   if (days.length === 0) {
     return (
-      <p className="border border-dashed p-4 text-sm text-muted-foreground">
+      <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
         Nothing is scheduled for this month, and nothing went out in it.
       </p>
     )
   }
   return (
-    <ol className="flex flex-col border">
+    <ol className="flex flex-col rounded-lg border">
       {days.map((day) => {
         const key = dayKey(day)
         return (

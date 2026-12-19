@@ -33,7 +33,7 @@ function CurrentMenu(props: Props) {
 }
 
 const link =
-  "block px-2 py-1.5 text-sm text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2 " +
+  "block rounded-md px-2 py-1.5 text-sm text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2 " +
   "aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground"
 
 function Menu({ nodes, onNavigate, pathname }: Props & { pathname: string | null }) {
@@ -43,7 +43,7 @@ function Menu({ nodes, onNavigate, pathname }: Props & { pathname: string | null
         {node.title}
       </Link>
     ) : (
-      <span className="block px-2 py-1.5 text-sm text-muted-foreground">{node.title}</span>
+      <span className="block rounded-md px-2 py-1.5 text-sm text-muted-foreground">{node.title}</span>
     )
 
   const list = (children: DocsNavNode[], nested: boolean) => (

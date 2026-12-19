@@ -77,7 +77,7 @@ function AccountsSkeleton() {
     <div role="status" className="flex flex-col gap-3">
       <span className="sr-only">Loading your accounts</span>
       {Array.from({ length: 4 }, (_, card) => (
-        <div key={card} className="flex flex-col gap-4 border p-4">
+        <div key={card} className="flex flex-col gap-4 rounded-lg border p-4">
           <div className="flex flex-col gap-2">
             <Skeleton className="h-4 w-28" />
             <Skeleton className="h-3 w-full max-w-md" />

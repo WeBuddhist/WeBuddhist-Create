@@ -53,7 +53,7 @@ export function McpAnnouncement() {
   return (
     <section
       aria-labelledby="mcp-title"
-      className="relative isolate mb-2 flex gap-3 overflow-hidden border border-blueprint-line bg-blueprint p-3 text-blueprint-ink"
+      className="relative isolate mb-2 flex gap-3 overflow-hidden rounded-lg border border-blueprint-line bg-blueprint p-3 text-blueprint-ink"
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(to_right,transparent_60%,black)]">
         <pre className="absolute right-0 bottom-0 font-mono text-[10px] leading-3 text-blueprint-ink/30 select-none">{sheet}</pre>
@@ -70,7 +70,7 @@ export function McpAnnouncement() {
           <span className="sr-only">, coming soon</span>
           <span
             aria-hidden
-            className="ms-auto shrink-0 border border-blueprint-ink/30 bg-blueprint px-1.5 py-px text-[0.6875rem] leading-4 font-medium whitespace-nowrap"
+            className="ms-auto shrink-0 rounded-sm border border-blueprint-ink/30 bg-blueprint px-1.5 py-px text-[0.6875rem] leading-4 font-medium whitespace-nowrap"
           >
             Soon
           </span>

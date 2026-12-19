@@ -34,7 +34,7 @@ export function AccountPicker({ accounts, connectable, selected, onToggle }: Pro
     <FieldSet>
       <FieldLegend variant="label">Publish to</FieldLegend>
       {accounts.length === 0 ? (
-        <Empty className="border">
+        <Empty className="rounded-lg border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <PlugsIcon />

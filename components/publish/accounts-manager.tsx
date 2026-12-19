@@ -63,7 +63,7 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
           const own = accounts.filter((account) => account.network === id)
           const mendable = connect?.kind === "credentials" && own.some((account) => account.status === "needs_reauth")
           return (
-            <li key={id} className="flex flex-col gap-4 border p-4">
+            <li key={id} className="flex flex-col gap-4 rounded-lg border p-4">
               <div className="flex flex-col gap-1">
                 <h2 className="flex items-center gap-2 text-sm font-medium">
                   <NetworkIcon network={id} />

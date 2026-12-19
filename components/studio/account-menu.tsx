@@ -38,7 +38,7 @@ export function AccountMenu({ name, email, children }: Props) {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`Account: ${name ?? email}`}
-          className="flex w-full min-w-0 cursor-pointer items-center gap-3 border border-sidebar-border bg-background p-2 text-start outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted focus-visible:outline-2 data-popup-open:bg-muted dark:bg-sidebar-accent/40"
+          className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-md border border-sidebar-border bg-background p-2 text-start outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted focus-visible:outline-2 data-popup-open:bg-muted dark:bg-sidebar-accent/40"
         >
           {children}
           <span className="flex min-w-0 flex-1 flex-col">

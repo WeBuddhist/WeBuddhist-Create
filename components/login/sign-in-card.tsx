@@ -126,7 +126,7 @@ export function SignInCard({
 
       <div role="alert">
         {problem ? (
-          <p className="mt-6 flex items-start gap-2.5 border bg-muted px-3.5 py-3 text-sm leading-normal">
+          <p className="mt-6 flex items-start gap-2.5 rounded-lg border bg-muted px-3.5 py-3 text-sm leading-normal">
             <WarningCircleIcon aria-hidden="true" className="mt-px size-4.5 shrink-0 text-destructive" />
             {problem}
           </p>

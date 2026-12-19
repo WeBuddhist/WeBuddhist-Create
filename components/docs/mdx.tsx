@@ -86,7 +86,7 @@ function Table({ className, ...props }: ComponentProps<"table">) {
       role="region"
       aria-label="Table"
       tabIndex={0}
-      className="mt-6 overflow-x-auto border -outline-offset-2 outline-primary first:mt-0 focus-visible:outline-2"
+      className="mt-6 overflow-x-auto rounded-lg border -outline-offset-2 outline-primary first:mt-0 focus-visible:outline-2"
     >
       <table className={cn("w-full min-w-[32rem] border-collapse text-left text-sm", className)} {...props} />
     </div>
@@ -99,7 +99,9 @@ function Table({ className, ...props }: ComponentProps<"table">) {
 export function Callout({ type = "note", title, children }: { type?: "note" | "warning"; title?: string; children: ReactNode }) {
   const Mark = type === "warning" ? WarningIcon : InfoIcon
   return (
-    <aside className={cn("mt-6 flex gap-3 border bg-muted/40 p-4 first:mt-0", type === "warning" && "border-l-2 border-l-foreground")}>
+    <aside
+      className={cn("mt-6 flex gap-3 rounded-lg border bg-muted/40 p-4 first:mt-0", type === "warning" && "border-l-2 border-l-foreground")}
+    >
       <Mark aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1 text-[0.9375rem]">
         {title ? <p className="font-medium">{title}</p> : null}
@@ -124,7 +126,7 @@ export function Step({ title, children }: { title: string; children?: ReactNode 
     <li className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4 pb-8 [counter-increment:step] before:absolute before:top-7 before:bottom-0 before:left-[calc(0.875rem-0.5px)] before:w-px before:bg-border last:pb-0 last:before:hidden">
       <span
         aria-hidden
-        className="flex size-7 items-center justify-center border bg-background text-xs font-medium tabular-nums before:content-[counter(step)]"
+        className="flex size-7 items-center justify-center rounded-md border bg-background text-xs font-medium tabular-nums before:content-[counter(step)]"
       />
       <div className="min-w-0 pt-0.5">
         <h3 className="font-heading leading-snug font-semibold">{title}</h3>
@@ -148,7 +150,7 @@ export function Path({ steps }: { steps: string }) {
               <span className="sr-only">then</span>
             </>
           ) : null}
-          <span className="border bg-muted/40 px-2 py-0.5 font-medium">{name}</span>
+          <span className="rounded-sm border bg-muted/40 px-2 py-0.5 font-medium">{name}</span>
         </span>
       ))}
     </p>
@@ -160,7 +162,7 @@ export function Path({ steps }: { steps: string }) {
     (lib/publish/connect-problems.ts); otherwise they are the children. */
 export function Message({ code, children }: { code?: ConnectProblem; children?: ReactNode }) {
   return (
-    <div className="mt-4 flex gap-2 border bg-card px-3 py-2.5 text-sm text-destructive first:mt-0">
+    <div className="mt-4 flex gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm text-destructive first:mt-0">
       <WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div className="min-w-0">
         <p className="font-medium">
@@ -183,7 +185,7 @@ export function Card({ href, title, network, children }: { href: string; title: 
       <Link
         prefetch
         href={href}
-        className="group flex flex-1 flex-col gap-1 border p-4 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2"
+        className="group flex flex-1 flex-col gap-1 rounded-lg border p-4 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2"
       >
         <span className="flex items-center gap-2 font-medium">
           {network ? <NetworkMark network={network} className="size-4" /> : null}
@@ -215,7 +217,9 @@ export const mdxComponents: MDXComponents = {
   td: ({ className, ...props }) => (
     <td className={cn("border-b px-3 py-2.5 align-top leading-normal [tr:last-child>&]:border-b-0", className)} {...props} />
   ),
-  code: ({ className, ...props }) => <code className={cn("bg-muted px-1 py-0.5 font-mono text-[0.875em]", className)} {...props} />,
+  code: ({ className, ...props }) => (
+    <code className={cn("rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.875em]", className)} {...props} />
+  ),
   Callout,
   Steps,
   Step,

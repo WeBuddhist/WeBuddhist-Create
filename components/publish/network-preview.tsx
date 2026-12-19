@@ -59,7 +59,7 @@ export function NetworkPreview({ rules, account, text, options, media }: Props) 
         <NetworkIcon network={rules.id} />
         How it looks on {rules.name}
       </figcaption>
-      <div className="overflow-hidden border bg-background text-foreground">
+      <div className="overflow-hidden rounded-lg border bg-background text-foreground">
         <Layout who={who} text={text} options={options} media={shown} />
       </div>
     </figure>

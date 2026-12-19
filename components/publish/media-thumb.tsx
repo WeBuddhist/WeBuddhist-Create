@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
    tenth, never a palette colour, so it does not tint the picture's edge. */
 export function MediaThumb({ media, className }: { media: Pick<MediaView, "kind" | "url" | "altText" | "filename">; className?: string }) {
   const frame = cn(
-    "relative flex aspect-square items-center justify-center overflow-hidden bg-muted outline -outline-offset-1 outline-black/10",
+    "relative flex aspect-square items-center justify-center overflow-hidden rounded-md bg-muted outline -outline-offset-1 outline-black/10",
     className,
   )
   if (!media.url) {

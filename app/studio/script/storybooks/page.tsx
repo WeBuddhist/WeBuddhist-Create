@@ -31,7 +31,7 @@ async function MyStorybooks() {
   const storybooks = await listStorybooks(db(), user.id)
   if (storybooks.length === 0) {
     return (
-      <Empty className="border">
+      <Empty className="rounded-lg border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <BookOpenIcon />

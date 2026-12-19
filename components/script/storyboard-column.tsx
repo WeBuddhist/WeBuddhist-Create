@@ -240,7 +240,7 @@ export function StoryboardColumn({ script, drawing, speaking, storybooks, durati
         {list.map(({ scene, frames, clips }) => {
           const headingId = `scene-${scene.index}`
           return (
-            <li key={scene.index} aria-labelledby={headingId} className="@container flex flex-col gap-4 border p-4 text-sm">
+            <li key={scene.index} aria-labelledby={headingId} className="@container flex flex-col gap-4 rounded-lg border p-4 text-sm">
               <header className="flex flex-wrap items-center gap-2">
                 <h3 id={headingId} className="font-heading font-medium text-primary tabular-nums">
                   Scene {scene.index}

@@ -46,7 +46,7 @@ function PostCard({ post: initial, workerOn }: { post: PostView; workerOn: boole
     <li className="flex min-w-0">
       <Link
         href={`/studio/publish/${post.id}`}
-        className="flex min-w-0 flex-1 flex-col gap-3 border p-4 -outline-offset-2 outline-primary hover:bg-muted/50 focus-visible:outline-2"
+        className="flex min-w-0 flex-1 flex-col gap-3 rounded-lg border p-4 -outline-offset-2 outline-primary hover:bg-muted/50 focus-visible:outline-2"
       >
         <div className="flex min-h-15 items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm break-words">

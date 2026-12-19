@@ -598,7 +598,7 @@ function LineFields({
               aria-label={label}
               title={label}
               onClick={() => set({ ink }, null)}
-              className="size-7 border outline-offset-2 outline-primary focus-visible:outline-2 aria-pressed:outline-2"
+              className="size-7 rounded-md border outline-offset-2 outline-primary focus-visible:outline-2 aria-pressed:outline-2"
               style={{ backgroundColor: ink }}
             />
           ))}

@@ -49,7 +49,7 @@ export const studioTools: StudioTool[] = [
     id: "library",
     name: "Library",
     title: "Citation suggestions",
-    description: "Ask in plain language and get passages from the WeBuddhist library, each with its source.",
+    description: "Ask in plain language, and get passages from the WeBuddhist library with their sources.",
     icon: BooksIcon,
     href: "/studio/library",
     places: [{ name: "Find passages", description: "Ask, and get passages to quote", icon: MagnifyingGlassIcon, href: "/studio/library" }],
@@ -58,8 +58,7 @@ export const studioTools: StudioTool[] = [
     id: "script",
     name: "Script",
     title: "Write a Buddhist story",
-    description:
-      "Say what it is about, or start from a skill such as a guided meditation. It is written scene by scene, with its WeBuddhist library passages beside it.",
+    description: "Say what it is about, and it is written scene by scene with its WeBuddhist library passages beside it.",
     icon: TextAlignLeftIcon,
     href: "/studio/script",
     // "Write" is only its own address: a script's page is under it, and is none of these.
@@ -80,7 +79,7 @@ export const studioTools: StudioTool[] = [
     id: "publish",
     name: "Publish",
     title: "Publish everywhere",
-    description: "Write one post, tailor it for each network, and publish it now or on a schedule.",
+    description: "One post, tailored for each network, sent now or on a schedule.",
     icon: PaperPlaneTiltIcon,
     href: "/studio/publish",
     // "Post" is also a post's own page, which is under it; the gallery's pages are the gallery's.
@@ -99,7 +98,7 @@ export const studioTools: StudioTool[] = [
     id: "clipper",
     name: "Clipper",
     title: "Clip a long video",
-    description: "Bring a talk or a teaching and get short clips cut from its strongest moments, captioned and sized for each network.",
+    description: "Short clips cut from a long talk, captioned and sized for each network.",
     icon: FilmSlateIcon,
   },
 ]

@@ -38,7 +38,7 @@ const pen = Caveat({ subsets: ["latin"], weight: "600", preload: false })
 /** What is selected, the way a design tool marks it: a hairline in the
     brand's red, a step outside the thing itself. */
 function Selected({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={cn("border border-primary p-0.5", className)}>{children}</span>
+  return <span className={cn("rounded-sm border border-primary p-0.5", className)}>{children}</span>
 }
 
 /* The big shapes fade from the brand's red at the top to nothing at the
@@ -76,7 +76,7 @@ function AskPicture() {
           <span className="flex w-full flex-col gap-3 bg-stage-card p-3">
             <span className="text-sm leading-normal">A story about patience, for a child whose friend was unkind to them</span>
             <span className="flex items-center justify-between gap-3">
-              <span className="flex h-7 min-w-0 items-center gap-2 border px-2.5 text-muted-foreground">
+              <span className="flex h-7 min-w-0 items-center gap-2 rounded-md border px-2.5 text-muted-foreground">
                 <span className="flex shrink-0 items-center gap-0.5">
                   {DURATIONS.map((seconds) => (
                     <span key={seconds} className={cn("size-1 rounded-full", seconds <= 120 ? "bg-primary" : "bg-border")} />
@@ -112,7 +112,7 @@ function ScenesPicture() {
           <path d="M110 80 220 36v264H110z" />
         </g>
       </svg>
-      <div className="absolute bottom-6 left-4 flex w-[calc(100%-2rem)] max-w-64 flex-col border bg-stage-card text-xs">
+      <div className="absolute bottom-6 left-4 flex w-[calc(100%-2rem)] max-w-64 flex-col rounded-lg border bg-stage-card text-xs">
         <div className="flex h-9 items-center gap-2 border-b px-3">
           <FilmStripIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="font-medium">Scene 2 of 7</span>
@@ -194,7 +194,7 @@ function SkillPicture() {
         })}
       </svg>
       <span
-        className="absolute flex h-8 -translate-x-1/2 -translate-y-full items-center border border-primary bg-stage-card px-2.5 text-xs font-medium whitespace-nowrap"
+        className="absolute flex h-8 -translate-x-1/2 -translate-y-full items-center rounded-md border border-primary bg-stage-card px-2.5 text-xs font-medium whitespace-nowrap"
         style={{ left: `${(nameX / 360) * 100}%`, top: `${(nameY / 240) * 100}%` }}
       >
         {formats[TURNED_TO].name}
@@ -211,7 +211,7 @@ function CitationPicture() {
       <span className="absolute top-0 left-0 flex size-8 items-center justify-center bg-primary text-sm font-semibold text-primary-foreground">
         1
       </span>
-      <div className="flex flex-col border bg-stage-card">
+      <div className="flex flex-col overflow-hidden rounded-lg border bg-stage-card">
         <div className="flex h-9 items-center justify-end gap-2.5 border-b px-3 text-muted-foreground">
           <DotsThreeIcon className="size-4" />
           <CheckCircleIcon className="size-4" />
@@ -223,7 +223,7 @@ function CitationPicture() {
             <span className="shrink-0 tabular-nums">8.129</span>
           </div>
           <p className="text-sm leading-normal">Whatever joy there is in this world comes from wishing others to be happy.</p>
-          <div className="flex h-9 items-center gap-2 border border-primary p-0.5 pl-2.5">
+          <div className="flex h-9 items-center gap-2 rounded-md border border-primary p-0.5 pl-2.5">
             <span className="truncate text-muted-foreground">Ask about this verse</span>
             <span className="ml-auto flex h-full w-8 shrink-0 items-center justify-center bg-primary/60 text-primary-foreground">
               <ArrowUpIcon className="size-3.5" />
@@ -289,9 +289,12 @@ function CheckPicture() {
 function OriginalPicture() {
   return (
     <div className="flex w-full max-w-72 flex-col items-center gap-3 text-xs">
-      <div className="w-full border bg-stage-card p-1.5">
+      <div className="w-full rounded-lg border bg-stage-card p-1.5">
         {/* A pecha's page: wide, with a ruled red margin. */}
-        <div lang="bo" className="flex flex-col items-center gap-2 border border-primary/35 bg-foreground/5 px-3 py-4 text-center">
+        <div
+          lang="bo"
+          className="flex flex-col items-center gap-2 rounded-md border border-primary/35 bg-foreground/5 px-3 py-4 text-center"
+        >
           <span className="text-[0.625rem] text-muted-foreground">༄༅། །བྱང་ཆུབ་སེམས་དཔའི་སྤྱོད་པ་ལ་འཇུག་པ།</span>
           <p className="text-[0.8125rem] leading-[1.9]">
             <span className="inline-block bg-primary/15 px-2">
@@ -307,11 +310,11 @@ function OriginalPicture() {
         </div>
       </div>
       <div className="flex items-center gap-2 text-muted-foreground">
-        <span className="flex h-8 items-center gap-1.5 border bg-stage-card px-2.5">
+        <span className="flex h-8 items-center gap-1.5 rounded-md border bg-stage-card px-2.5">
           <BookOpenIcon className="size-3.5" />
           Open text
         </span>
-        <span className="flex h-8 items-center gap-1.5 border bg-stage-card px-2.5">
+        <span className="flex h-8 items-center gap-1.5 rounded-md border bg-stage-card px-2.5">
           <CopyIcon className="size-3.5" />
           Copy citation
         </span>
