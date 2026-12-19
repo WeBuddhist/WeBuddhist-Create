@@ -4,7 +4,7 @@ import Link from "next/link"
 
 import { Logo } from "@/components/home/logo"
 import { SignInCard } from "@/components/login/sign-in-card"
-import { StudioBackdrop } from "@/components/login/studio-backdrop"
+import { SignInPicture } from "@/components/login/sign-in-picture"
 import { DEFAULT_RETURN_TO, safeReturnTo } from "@/lib/sign-in"
 import { site } from "@/lib/site"
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-/* The sign-in page. The sign-in block on the left, and from lg the studio's canvas on the right; on a phone the
+/* The sign-in page. The sign-in block on the left, and from lg a picture on the right; on a phone the
    block stands alone.
 
    The block needs ?returnTo, which is request data, so it
@@ -51,7 +51,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         </footer>
       </div>
 
-      <StudioBackdrop />
+      <SignInPicture />
     </main>
   )
 }
