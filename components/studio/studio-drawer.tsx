@@ -2,9 +2,9 @@
 
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
-import { ListIcon } from "@phosphor-icons/react"
 
 import { LogoMark } from "@/components/home/logo"
+import { ListIcon } from "@/components/icons"
 import { StudioSidebar } from "@/components/studio/studio-sidebar"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"

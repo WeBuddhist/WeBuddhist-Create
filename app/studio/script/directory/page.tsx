@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { PenNibIcon, UsersThreeIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { PenNibIcon, UsersThreeIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { ListSkeleton, ScriptList } from "@/components/script/script-list"
@@ -45,7 +45,7 @@ async function Directory({ searchParams }: Pick<PageProps<"/studio/script/direct
 
   if (tags.length === 0) {
     return (
-      <Empty className="border">
+      <Empty className="rounded-lg border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <UsersThreeIcon />
@@ -84,7 +84,7 @@ async function Directory({ searchParams }: Pick<PageProps<"/studio/script/direct
         ))}
       </nav>
       {scripts.length === 0 ? (
-        <Empty className="border">
+        <Empty className="rounded-lg border">
           <EmptyHeader>
             <EmptyTitle>No shared script is tagged “{current}”</EmptyTitle>
             <EmptyDescription>It may have been taken out of the directory, or its tags may have changed.</EmptyDescription>
@@ -108,7 +108,7 @@ function TagLink({ href, current, children }: { href: string; current: boolean; 
       href={href}
       aria-current={current ? "true" : undefined}
       className={cn(
-        "border px-2.5 py-1 text-xs text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2",
+        "rounded-md border px-2.5 py-1 text-xs text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2",
         "aria-[current=true]:border-primary aria-[current=true]:bg-primary/10 aria-[current=true]:font-medium aria-[current=true]:text-primary",
       )}
     >

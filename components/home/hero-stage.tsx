@@ -216,7 +216,7 @@ export function HeroStage({
         <div
           ref={outlineRef}
           aria-hidden="true"
-          className={`${WINDOW_INSET} pointer-events-none bottom-[max(0.75rem,5svh)] border opacity-0`}
+          className={`${WINDOW_INSET} pointer-events-none bottom-[max(0.75rem,5svh)] rounded-xl border opacity-0`}
         />
       </div>
     </section>

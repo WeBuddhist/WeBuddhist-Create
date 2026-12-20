@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { PenNibIcon, TextAlignLeftIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { PenNibIcon, TextAlignLeftIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { ListSkeleton, ScriptList } from "@/components/script/script-list"
@@ -31,7 +31,7 @@ async function MyScripts() {
   const scripts = await listScripts(db(), user.id)
   if (scripts.length === 0) {
     return (
-      <Empty className="border">
+      <Empty className="rounded-lg border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <TextAlignLeftIcon />

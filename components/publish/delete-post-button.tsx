@@ -1,8 +1,8 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { TrashIcon } from "@phosphor-icons/react"
 
+import { TrashIcon } from "@/components/icons"
 import {
   AlertDialog,
   AlertDialogAction,

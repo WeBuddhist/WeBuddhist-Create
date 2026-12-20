@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { ArrowDownIcon, ArrowRightIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { HeroStage } from "@/components/home/hero-stage"
 import { Appearance } from "@/components/studio/appearance"
@@ -83,7 +83,7 @@ function HeroCard() {
         aria-hidden="true"
         className="relative mt-10 min-h-0 w-full flex-1 overflow-hidden px-5 [mask-image:linear-gradient(to_bottom,black_45%,transparent)] sm:px-8"
       >
-        <div className="mx-auto h-full max-w-5xl overflow-hidden border border-b-0 bg-stage">
+        <div className="mx-auto h-full max-w-5xl overflow-hidden rounded-t-xl border border-b-0 bg-stage">
           <div className="h-10 border-b bg-stage-card" />
           <div className="flex items-start justify-center gap-5 p-5">
             <LibraryCard className="w-72 shrink-0" />

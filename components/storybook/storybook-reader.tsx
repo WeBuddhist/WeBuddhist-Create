@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
 import Link from "next/link"
+import { cn } from "cn"
+
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -12,9 +14,7 @@ import {
   PlayIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
-} from "@phosphor-icons/react"
-import { cn } from "cn"
-
+} from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { bookFonts } from "@/components/storybook/fonts"
 import { Narrator } from "@/components/storybook/narrator"
@@ -119,7 +119,7 @@ export function StorybookReader({ storybook: initial }: { storybook: StorybookVi
               aria-label={playing ? "Pause" : "Read to me"}
               className="max-sm:size-9 max-sm:p-0!"
             >
-              {playing ? <PauseIcon weight="fill" data-icon="inline-start" /> : <PlayIcon weight="fill" data-icon="inline-start" />}
+              {playing ? <PauseIcon data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
               {/* Both words take the room of the longer, so the button keeps its size. */}
               <span aria-hidden className="grid text-start *:[grid-area:1/1] max-sm:hidden">
                 <span className={cn(playing && "invisible")}>Read to me</span>

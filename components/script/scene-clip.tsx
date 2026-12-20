@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { ArrowClockwiseIcon, DownloadSimpleIcon, MicrophoneIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { ArrowClockwiseIcon, DownloadSimpleIcon, MicrophoneIcon, TrashIcon, WarningCircleIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"

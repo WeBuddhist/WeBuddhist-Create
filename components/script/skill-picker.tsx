@@ -1,7 +1,6 @@
 "use client"
 
-import { CaretDownIcon } from "@phosphor-icons/react"
-
+import { CaretDownIcon } from "@/components/icons"
 import { SkillIcon, skillIcon } from "@/components/script/skill-icons"
 import { InputGroupButton } from "@/components/ui/input-group"
 import {

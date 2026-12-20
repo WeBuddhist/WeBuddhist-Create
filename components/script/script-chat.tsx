@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 import Link from "next/link"
+
 import {
   ArrowCounterClockwiseIcon,
   ArrowRightIcon,
@@ -16,8 +17,7 @@ import {
   WarningCircleIcon,
   WifiSlashIcon,
   XIcon,
-} from "@phosphor-icons/react"
-
+} from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
 import { Button } from "@/components/ui/button"
@@ -275,7 +275,7 @@ export function ScriptChat({
    tool: where it is from and its first lines, and a way to write without it. */
 function ChosenPassage({ passage, onRemove }: { passage: ScriptSource; onRemove: () => void }) {
   return (
-    <div className="flex items-start gap-3 border bg-muted/40 px-3 py-2.5 text-sm">
+    <div className="flex items-start gap-3 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm">
       <BookOpenTextIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-pretty">

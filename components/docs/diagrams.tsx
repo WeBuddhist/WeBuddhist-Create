@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { ArrowRightIcon, CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { LogoMark } from "@/components/home/logo"
+import { ArrowRightIcon, CheckCircleIcon, XCircleIcon } from "@/components/icons"
 import { NetworkMark } from "@/components/publish/network-mark"
 import { DOCS_CONNECT_PATH, connects } from "@/components/docs/networks"
 import { allRules } from "@/lib/publish/registry"
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 function Figure({ caption, className, children }: { caption?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <figure className="mt-6">
-      <div className={cn("border bg-stage", className)}>{children}</div>
+      <div className={cn("rounded-lg border bg-stage", className)}>{children}</div>
       {caption ? <figcaption className="mt-2 text-sm text-pretty text-muted-foreground">{caption}</figcaption> : null}
     </figure>
   )
@@ -74,11 +74,11 @@ export function Hop({ at, title, children }: { at: string; title: string; childr
     <li className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 [counter-increment:hop] sm:col-span-3 sm:grid-cols-subgrid sm:gap-x-0">
       <span
         aria-hidden
-        className="relative z-10 flex size-7 items-center justify-center border bg-background text-xs font-medium tabular-nums before:content-[counter(hop)] sm:col-start-2 sm:row-start-1"
+        className="relative z-10 flex size-7 items-center justify-center rounded-md border bg-background text-xs font-medium tabular-nums before:content-[counter(hop)] sm:col-start-2 sm:row-start-1"
       />
       <div
         className={cn(
-          "relative border bg-stage-card p-3 sm:row-start-1",
+          "relative rounded-lg border bg-stage-card p-3 sm:row-start-1",
           // The tick from the number to its card.
           "sm:after:absolute sm:after:top-3.5 sm:after:h-px sm:after:w-4 sm:after:bg-border",
           studio ? "sm:col-start-1 sm:mr-4 sm:after:-right-4" : "sm:col-start-3 sm:ml-4 sm:after:-left-4",
@@ -107,10 +107,10 @@ export function Fits({ children }: { children: ReactNode }) {
 export function Fit({ ok = false, status, title, children }: { ok?: boolean; status?: string; title: string; children?: ReactNode }) {
   const Mark = ok ? CheckCircleIcon : XCircleIcon
   return (
-    <li className={cn("flex flex-col gap-1 border p-4", ok ? "bg-card" : "border-dashed bg-muted/40")}>
+    <li className={cn("flex flex-col gap-1 rounded-lg border p-4", ok ? "bg-card" : "border-dashed bg-muted/40")}>
       {/* The mark and the words say the same thing: neither colour nor shape is left to say it alone. */}
       <p className={cn("flex items-center gap-1.5 text-xs font-medium", ok ? "text-foreground" : "text-muted-foreground")}>
-        <Mark weight="fill" aria-hidden className="size-4 shrink-0" />
+        <Mark aria-hidden className="size-4 shrink-0" />
         {status ?? (ok ? "Can be connected" : "Cannot be connected")}
       </p>
       <p className={cn("mt-1 font-medium", !ok && "text-muted-foreground")}>{title}</p>
@@ -138,7 +138,7 @@ export function Networks({ caption }: { caption?: ReactNode }) {
 
   return (
     <Figure caption={caption} className="p-4 sm:grid sm:grid-cols-[minmax(0,13rem)_3.5rem_minmax(0,1fr)] sm:items-center sm:p-6">
-      <div className="flex items-center gap-3 border bg-stage-card p-3 max-sm:mb-3">
+      <div className="flex items-center gap-3 rounded-lg border bg-stage-card p-3 max-sm:mb-3">
         <LogoMark className="size-8" />
         <p className="text-sm leading-snug">
           <span className="block font-medium">One post</span>
@@ -167,7 +167,7 @@ export function Networks({ caption }: { caption?: ReactNode }) {
             <Link
               prefetch
               href={`${DOCS_CONNECT_PATH}/${rules.id}`}
-              className="group flex min-h-14 items-center gap-3 border bg-stage-card px-3 py-2 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-background focus-visible:outline-2 sm:h-14 sm:py-0"
+              className="group flex min-h-14 items-center gap-3 rounded-lg border bg-stage-card px-3 py-2 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-background focus-visible:outline-2 sm:h-14 sm:py-0"
             >
               <NetworkMark network={rules.id} className="size-5" />
               <span className="flex min-w-0 flex-1 flex-col text-sm leading-snug">

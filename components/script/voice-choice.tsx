@@ -1,8 +1,8 @@
 "use client"
 
 import { useId, useRef, useState } from "react"
-import { GenderFemaleIcon, GenderMaleIcon, PlayIcon, StopIcon } from "@phosphor-icons/react"
 
+import { GenderFemaleIcon, GenderMaleIcon, PlayIcon, StopIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field"
 import { VOICES, type Voice } from "@/lib/script/rules"
@@ -55,7 +55,7 @@ export function VoiceChoice({
       <audio ref={sample} preload="none" onEnded={() => setPlaying(null)} className="hidden" />
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {VOICES.map((voice) => (
-          <li key={voice.key} className="flex items-center border pe-1 text-sm has-checked:border-primary">
+          <li key={voice.key} className="flex items-center rounded-md border pe-1 text-sm has-checked:border-primary">
             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 ps-3 has-disabled:cursor-not-allowed has-disabled:opacity-50">
               <input
                 type="radio"
@@ -68,9 +68,9 @@ export function VoiceChoice({
               />
               <span className="flex min-w-0 items-center gap-1">
                 {voice.gender === "female" ? (
-                  <GenderFemaleIcon aria-hidden weight="fill" className="size-4 shrink-0 text-pink-500 dark:text-pink-400" />
+                  <GenderFemaleIcon aria-hidden className="size-4 shrink-0 text-pink-500 dark:text-pink-400" />
                 ) : (
-                  <GenderMaleIcon aria-hidden weight="fill" className="size-4 shrink-0 text-blue-500 dark:text-blue-400" />
+                  <GenderMaleIcon aria-hidden className="size-4 shrink-0 text-blue-500 dark:text-blue-400" />
                 )}
                 {voice.label}
                 <span className="sr-only">, {voice.gender} voice,</span>
@@ -83,7 +83,7 @@ export function VoiceChoice({
               onClick={() => listen(voice.key)}
               aria-label={playing === voice.key ? `Stop ${voice.label}` : `Listen to ${voice.label}`}
             >
-              {playing === voice.key ? <StopIcon weight="fill" /> : <PlayIcon weight="fill" />}
+              {playing === voice.key ? <StopIcon /> : <PlayIcon />}
             </Button>
           </li>
         ))}

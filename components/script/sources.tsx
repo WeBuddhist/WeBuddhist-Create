@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { cn } from "cn"
-import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { ArrowSquareOutIcon } from "@/components/icons"
 import { sourceAnchor } from "@/components/script/script-text"
 import { citedKeys, readerLink, type ScriptSource } from "@/lib/script/rules"
 

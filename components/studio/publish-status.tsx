@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { PlugsIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { PlugsIcon, WarningCircleIcon } from "@/components/icons"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,7 +19,7 @@ import type { AccountView } from "@/lib/social-accounts"
 
 const ACCOUNTS = "/studio/publish/accounts"
 
-const banner = "flex flex-col gap-5 border p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
+const banner = "flex flex-col gap-5 rounded-lg border p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
 
 /** Nothing is connected yet. `networks` are the ones this person can connect, so the marks are a promise the accounts page keeps. */
 export function ConnectBanner({ networks }: { networks: string[] }) {
@@ -93,7 +93,7 @@ export function PublishingBanner({ accounts, schedule }: { accounts: AccountView
           </p>
           {broken.length > 0 ? (
             <p className="flex items-start gap-1.5 text-sm text-pretty text-destructive">
-              <WarningCircleIcon weight="fill" className="mt-0.5 size-4 shrink-0" />
+              <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
               {broken.length === 1
                 ? `${broken[0].displayName} on ${networkName(broken[0].network)} needs reconnecting.`
                 : `${broken.length} accounts need reconnecting.`}

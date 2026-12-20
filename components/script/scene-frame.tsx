@@ -1,8 +1,8 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { ArrowClockwiseIcon, PaintBrushIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { ArrowClockwiseIcon, PaintBrushIcon, TrashIcon, WarningCircleIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -153,7 +153,7 @@ function Picture({ frame, label }: { frame: FrameView; label: string }) {
       alt={label}
       width={frame.picture.width ?? undefined}
       height={frame.picture.height ?? undefined}
-      className="max-h-128 w-full bg-muted object-contain outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+      className="max-h-128 w-full rounded-md bg-muted object-contain outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
     />
   )
 }

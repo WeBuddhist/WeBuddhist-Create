@@ -3,8 +3,8 @@
 import { useId, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useMutation } from "@tanstack/react-query"
-import { CheckIcon, LockOpenIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from "@phosphor-icons/react"
 
+import { CheckIcon, LockOpenIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from "@/components/icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -82,7 +82,7 @@ export function LookColumn({ script, drawing, onError }: Props) {
   return (
     <div className="flex flex-col gap-4">
       {proposed ? (
-        <section aria-labelledby="look-heading" className="flex flex-col gap-3 border p-4 text-sm">
+        <section aria-labelledby="look-heading" className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id="look-heading" className="font-heading font-medium">
               The look
@@ -143,7 +143,7 @@ export function LookColumn({ script, drawing, onError }: Props) {
           ) : null}
         </section>
       ) : script.mine ? (
-        <section aria-labelledby="look-heading" className="flex flex-col gap-3 border p-4 text-sm">
+        <section aria-labelledby="look-heading" className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
           <h3 id="look-heading" className="font-heading font-medium">
             The look
           </h3>
@@ -190,7 +190,7 @@ export function LookColumn({ script, drawing, onError }: Props) {
 
       {script.mine ? (
         adding ? (
-          <div className="border p-4">
+          <div className="rounded-lg border p-4">
             <MemberForm
               onSave={(words) => unwrap(addCharacterAction(script.id, words))}
               onDone={() => setAdding(false)}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DOCS_CONNECT_PATH } from "@/components/docs/networks"
@@ -77,7 +77,7 @@ function AccountsSkeleton() {
     <div role="status" className="flex flex-col gap-3">
       <span className="sr-only">Loading your accounts</span>
       {Array.from({ length: 4 }, (_, card) => (
-        <div key={card} className="flex flex-col gap-4 border p-4">
+        <div key={card} className="flex flex-col gap-4 rounded-lg border p-4">
           <div className="flex flex-col gap-2">
             <Skeleton className="h-4 w-28" />
             <Skeleton className="h-3 w-full max-w-md" />

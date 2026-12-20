@@ -1,8 +1,8 @@
 "use client"
 
 import { useId, useState } from "react"
-import { ArrowCounterClockwiseIcon, PenNibIcon } from "@phosphor-icons/react"
 
+import { ArrowCounterClockwiseIcon, PenNibIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"

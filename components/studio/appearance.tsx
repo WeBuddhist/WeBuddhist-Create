@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react"
 import { useTheme } from "next-themes"
-import { DesktopIcon, MoonIcon, SunIcon, type Icon } from "@phosphor-icons/react"
+
+import { DesktopIcon, MoonIcon, SunIcon, type Icon } from "@/components/icons"
 
 /* Light, dark or the system's choice: three radio buttons, so the arrow
    keys move between them. The choice holds across pages
@@ -36,7 +37,7 @@ export function Appearance({ className }: { className?: string }) {
         {choices.map(({ value, label, icon: Glyph }) => (
           <label
             key={value}
-            className="flex size-8 cursor-pointer items-center justify-center opacity-70 outline-offset-2 outline-current transition-opacity duration-150 has-checked:bg-current/15 has-checked:opacity-100 has-focus-visible:outline-2 hover:opacity-100"
+            className="flex size-8 cursor-pointer items-center justify-center rounded-md opacity-70 outline-offset-2 outline-current transition-opacity duration-150 has-checked:bg-current/15 has-checked:opacity-100 has-focus-visible:outline-2 hover:opacity-100"
           >
             <input
               type="radio"

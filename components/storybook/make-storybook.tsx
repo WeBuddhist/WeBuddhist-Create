@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
-import { ArrowRightIcon, BookOpenIcon } from "@phosphor-icons/react"
 
+import { ArrowRightIcon, BookOpenIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { unwrap } from "@/components/publish/unwrap"
@@ -45,7 +45,7 @@ export function MakeStorybook({
   const made = storybooks[0]
 
   return (
-    <section aria-labelledby="storybook-heading" className="flex flex-col gap-3 border p-4 text-sm">
+    <section aria-labelledby="storybook-heading" className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h3 id="storybook-heading" className="font-heading font-medium">

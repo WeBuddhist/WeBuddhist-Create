@@ -30,7 +30,7 @@ export async function Account() {
 /* The card's shape, so nothing moves when the account arrives. */
 export function AccountSkeleton() {
   return (
-    <div className="flex items-center gap-3 border border-sidebar-border p-2">
+    <div className="flex items-center gap-3 rounded-md border border-sidebar-border p-2">
       <Skeleton className="size-8 shrink-0 rounded-full" />
       {/* The name's line and the address's, each at its full height (components/studio/account-menu.tsx). */}
       <div className="flex flex-1 flex-col">

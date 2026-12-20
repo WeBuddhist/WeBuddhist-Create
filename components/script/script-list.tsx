@@ -22,7 +22,7 @@ export function ScriptList({ scripts, directory = false }: { scripts: ScriptCard
         <li key={script.id} className="flex min-w-0">
           <Link
             href={`/studio/script/${script.id}`}
-            className="flex min-w-0 flex-1 flex-col gap-3 border p-4 -outline-offset-2 outline-primary hover:bg-muted/50 focus-visible:outline-2"
+            className="flex min-w-0 flex-1 flex-col gap-3 rounded-lg border p-4 -outline-offset-2 outline-primary hover:bg-muted/50 focus-visible:outline-2"
           >
             <div className="flex min-h-20 flex-col gap-1 text-sm break-words">
               <p className="line-clamp-2 font-medium">{script.title}</p>

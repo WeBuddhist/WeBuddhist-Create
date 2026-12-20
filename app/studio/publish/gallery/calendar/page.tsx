@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { CaretLeftIcon, CaretRightIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CalendarGrid } from "@/components/publish/calendar-grid"

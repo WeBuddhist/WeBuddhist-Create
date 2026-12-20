@@ -366,7 +366,7 @@ describe("the publisher's screens render", () => {
     expect(html).toMatch(/<\/svg>YouTube<span class="sr-only"> \(disconnected\): Published<\/span>/)
     expect(html).not.toContain("Tenzin")
     expect(html.match(/text-muted-foreground opacity-60/g)).toHaveLength(1)
-    expect(html.match(/border-dashed/g)).toHaveLength(1)
+    expect(html.match(/decoration-dashed/g)).toHaveLength(1)
   })
 
   it("accounts: a card per network, holding its account or the way to connect one", () => {

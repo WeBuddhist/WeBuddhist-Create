@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { PlusIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { PlusIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 
 /* To the blank composer. A plain link: opening it writes nothing, and a

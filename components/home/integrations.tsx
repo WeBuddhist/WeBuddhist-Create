@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
-import type { Icon } from "@phosphor-icons/react"
+
+import { LogoMark } from "@/components/home/logo"
 import {
   BooksIcon,
   HourglassIcon,
@@ -8,9 +9,8 @@ import {
   PuzzlePieceIcon,
   SparkleIcon,
   TerminalWindowIcon,
-} from "@phosphor-icons/react/dist/ssr"
-
-import { LogoMark } from "@/components/home/logo"
+  type Icon,
+} from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils"
 function McpPicture() {
   const tiles: { icon: Icon; raised?: boolean }[] = [{ icon: BooksIcon }, { icon: PlugsConnectedIcon, raised: true }, { icon: SparkleIcon }]
   return (
-    <div className="grid grid-cols-3 border bg-stage-card">
+    <div className="grid grid-cols-3 overflow-hidden rounded-lg border bg-stage-card">
       {tiles.map(({ icon: Glyph, raised }, index) => (
         <span
           key={index}
@@ -46,13 +46,13 @@ function McpPicture() {
    place, then the agent that runs it. */
 function SkillPicture() {
   return (
-    <div className="flex items-center gap-1.5 border bg-stage-card p-1.5">
+    <div className="flex items-center gap-1.5 rounded-lg border bg-stage-card p-1.5">
       {[0, 1].map((slot) => (
-        <span key={slot} className="flex size-11 items-center justify-center border border-dashed text-muted-foreground/50">
+        <span key={slot} className="flex size-11 items-center justify-center rounded-md border border-dashed text-muted-foreground/50">
           <PuzzlePieceIcon className="size-5" />
         </span>
       ))}
-      <span className="flex size-11 items-center justify-center bg-muted">
+      <span className="flex size-11 items-center justify-center rounded-md bg-muted">
         <LogoMark className="size-6" />
       </span>
       <span className="flex size-11 items-center justify-center text-foreground">

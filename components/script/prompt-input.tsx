@@ -1,8 +1,8 @@
 "use client"
 
 import type { ReactNode, RefObject } from "react"
-import { ArrowUpIcon } from "@phosphor-icons/react"
 
+import { ArrowUpIcon } from "@/components/icons"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
 import { StepSlider } from "@/components/ui/step-slider"

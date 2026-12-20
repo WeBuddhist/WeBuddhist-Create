@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import type { Icon } from "@phosphor-icons/react"
-import { ArrowRightIcon, BookOpenIcon, TextAlignLeftIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { ArrowRightIcon, BookOpenIcon, TextAlignLeftIcon, type Icon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -119,8 +118,8 @@ type PanelProps = {
 
 function Panel({ id, title, badge, more, empty, children }: PanelProps) {
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col border">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-2.5">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col overflow-hidden rounded-lg border">
+      <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-4 py-2.5">
         <h3 id={id} className="flex items-center gap-2 text-sm font-medium">
           {title}
           {badge ? (
@@ -202,8 +201,8 @@ export function StoryDeskSkeleton() {
     <div role="status" className="grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] gap-4">
       <span className="sr-only">Loading your stories</span>
       {[0, 1].map((panel) => (
-        <div key={panel} className="flex flex-col border">
-          <div className="flex items-center justify-between border-b px-4 py-2.5">
+        <div key={panel} className="flex flex-col overflow-hidden rounded-lg border">
+          <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">
             <Skeleton className="h-4 w-20" />
             <Skeleton className="h-3 w-24" />
           </div>

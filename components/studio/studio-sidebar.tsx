@@ -3,10 +3,9 @@
 import { Suspense, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import type { Icon } from "@phosphor-icons/react"
-import { ArrowUpRightIcon, FileTextIcon, HouseIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { LogoMark } from "@/components/home/logo"
+import { ArrowUpRightIcon, FileTextIcon, HouseIcon, type Icon } from "@/components/icons"
 import { Appearance } from "@/components/studio/appearance"
 import { McpAnnouncement } from "@/components/studio/mcp-announcement"
 import { studioTools, type StudioPlace } from "@/components/studio/tools"
@@ -88,7 +87,7 @@ export function currentPlace(places: StudioPlace[], pathname: string | null) {
 }
 
 const row =
-  "group/row flex h-9 items-center gap-2.5 px-2.5 text-sm text-sidebar-foreground/80 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-2 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground"
+  "group/row flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-sidebar-foreground/80 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-2 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground"
 
 function SidebarLink({
   href,
@@ -109,7 +108,6 @@ function SidebarLink({
     <Link href={href} onClick={onNavigate} aria-current={current ? "page" : undefined} className={row}>
       <Glyph
         aria-hidden
-        weight={current ? "fill" : "regular"}
         className={cn("size-4 shrink-0", current ? "text-primary" : "text-muted-foreground group-hover/row:text-sidebar-foreground")}
       />
       <span className="truncate">{children}</span>
@@ -168,7 +166,7 @@ export function StudioSidebarLinks({ pathname, onNavigate }: { pathname: string 
                   <tool.icon aria-hidden className="size-4 shrink-0 opacity-60" />
                   <span className="truncate opacity-70">{tool.name}</span>
                   <span className="sr-only">, coming soon</span>
-                  <span aria-hidden className="ms-auto border border-sidebar-border px-1.5 py-px text-[0.6875rem] leading-4">
+                  <span aria-hidden className="ms-auto rounded-sm border border-sidebar-border px-1.5 py-px text-[0.6875rem] leading-4">
                     Soon
                   </span>
                 </span>

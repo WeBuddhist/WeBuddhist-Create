@@ -1,9 +1,9 @@
 import Link from "next/link"
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { DocsMenu } from "@/components/docs/docs-menu"
 import { DocsNav } from "@/components/docs/docs-nav"
 import { LogoMark } from "@/components/home/logo"
+import { ArrowRightIcon } from "@/components/icons"
 import { Appearance } from "@/components/studio/appearance"
 import { Button } from "@/components/ui/button"
 import { DOCS_PATH, docsNav } from "@/lib/docs"

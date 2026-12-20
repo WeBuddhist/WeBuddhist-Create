@@ -26,7 +26,7 @@ export function Choices<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-8 flex-auto cursor-pointer items-center justify-center border px-2 py-1 text-center text-xs outline-primary hover:bg-muted has-checked:border-primary has-checked:font-medium has-focus-visible:outline-2"
+            className="flex min-h-8 flex-auto cursor-pointer items-center justify-center rounded-md border px-2 py-1 text-center text-xs outline-primary hover:bg-muted has-checked:border-primary has-checked:font-medium has-focus-visible:outline-2"
           >
             <input
               type="radio"

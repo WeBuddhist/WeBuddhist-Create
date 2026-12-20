@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { BookOpenIcon, FilesIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { BookOpenIcon, FilesIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -31,7 +31,7 @@ async function MyStorybooks() {
   const storybooks = await listStorybooks(db(), user.id)
   if (storybooks.length === 0) {
     return (
-      <Empty className="border">
+      <Empty className="rounded-lg border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <BookOpenIcon />

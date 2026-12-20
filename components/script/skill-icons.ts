@@ -1,5 +1,5 @@
 import { createElement } from "react"
-import type { Icon, IconProps } from "@phosphor-icons/react"
+
 import {
   BalloonIcon,
   CalendarBlankIcon,
@@ -8,7 +8,9 @@ import {
   PenNibIcon,
   QuotesIcon,
   TextAaIcon,
-} from "@phosphor-icons/react/dist/ssr"
+  type Icon,
+  type IconProps,
+} from "@/components/icons"
 
 /* Each skill's icon (lib/script/skills.ts), in the Write page's picker. The studio's own story has the Write pen. */
 const icons: Record<string, Icon> = {

@@ -1,6 +1,6 @@
 import Image from "next/image"
-import { FilmStripIcon, ImageIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { FilmStripIcon, ImageIcon } from "@/components/icons"
 import type { MediaView } from "@/lib/media-rules"
 import { cn } from "@/lib/utils"
 
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
    tenth, never a palette colour, so it does not tint the picture's edge. */
 export function MediaThumb({ media, className }: { media: Pick<MediaView, "kind" | "url" | "altText" | "filename">; className?: string }) {
   const frame = cn(
-    "relative flex aspect-square items-center justify-center overflow-hidden bg-muted outline -outline-offset-1 outline-black/10",
+    "relative flex aspect-square items-center justify-center overflow-hidden rounded-md bg-muted outline -outline-offset-1 outline-black/10 dark:outline-white/10",
     className,
   )
   if (!media.url) {
@@ -29,7 +29,7 @@ export function MediaThumb({ media, className }: { media: Pick<MediaView, "kind"
       ) : (
         <Image src={media.url} alt={media.altText ?? ""} fill className="object-cover" />
       )}
-      {media.kind === "video" ? <FilmStripIcon weight="fill" className="absolute right-1 bottom-1 size-4 text-white drop-shadow" /> : null}
+      {media.kind === "video" ? <FilmStripIcon className="absolute right-1 bottom-1 size-4 text-white drop-shadow" /> : null}
     </div>
   )
 }

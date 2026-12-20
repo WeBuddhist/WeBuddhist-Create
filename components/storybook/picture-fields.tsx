@@ -36,7 +36,7 @@ export function PictureFields({
               aria-pressed={placed.pictureId === picture.id}
               aria-label={`Picture ${index + 1}`}
               onClick={() => onChange({ pictureId: picture.id, focusX: 50, focusY: 50 }, null)}
-              className="aspect-4/3 overflow-hidden border bg-muted outline-primary focus-visible:outline-2 aria-pressed:outline-2"
+              className="aspect-4/3 overflow-hidden rounded-md border bg-muted outline-primary focus-visible:outline-2 aria-pressed:outline-2"
             >
               {picture.url ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a signed link to the creator's own bucket, good for an hour.
@@ -48,7 +48,7 @@ export function PictureFields({
             type="button"
             aria-pressed={placed.pictureId === null}
             onClick={() => onChange({ pictureId: null }, null)}
-            className="aspect-4/3 border border-dashed text-xs text-muted-foreground outline-primary hover:bg-muted focus-visible:outline-2 aria-pressed:outline-2"
+            className="aspect-4/3 rounded-md border border-dashed text-xs text-muted-foreground outline-primary hover:bg-muted focus-visible:outline-2 aria-pressed:outline-2"
           >
             None
           </button>

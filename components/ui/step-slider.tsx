@@ -2,8 +2,9 @@
 
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from "react"
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
-import { StarFourIcon } from "@phosphor-icons/react"
 import { cn } from "cn"
+
+import { StarFourIcon } from "@/components/icons"
 
 /* A slider over a few fixed stops, drawn as a pill: a dot for each stop,
    filled up to a round knob.
@@ -231,7 +232,6 @@ function Stars({ stops, lit }: { stops: number; lit: boolean }) {
         style={{ left: place(stop, stops), marginTop: star.lift, transitionDelay: lit ? `${stop * 40}ms` : undefined }}
       >
         <StarFourIcon
-          weight="fill"
           className={cn("block", lit && "motion-safe:animate-twinkle")}
           style={{ width: star.size, height: star.size, animationDuration: `${star.pace}s`, animationDelay: `-${star.from}s` }}
         />

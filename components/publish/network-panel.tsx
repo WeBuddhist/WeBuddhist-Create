@@ -1,7 +1,6 @@
 "use client"
 
-import { WarningCircleIcon } from "@phosphor-icons/react"
-
+import { WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"

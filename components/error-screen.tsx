@@ -2,8 +2,8 @@
 
 import { useEffect } from "react"
 import Link from "next/link"
-import { ArrowClockwiseIcon } from "@phosphor-icons/react"
 
+import { ArrowClockwiseIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 
 type Props = {

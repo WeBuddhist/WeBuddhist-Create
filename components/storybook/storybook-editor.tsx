@@ -4,6 +4,8 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useMutation } from "@tanstack/react-query"
+import { cn } from "cn"
+
 import {
   ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
@@ -13,9 +15,7 @@ import {
   PlusIcon,
   TrashIcon,
   WarningCircleIcon,
-} from "@phosphor-icons/react"
-import { cn } from "cn"
-
+} from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -598,7 +598,7 @@ function LineFields({
               aria-label={label}
               title={label}
               onClick={() => set({ ink }, null)}
-              className="size-7 border outline-offset-2 outline-primary focus-visible:outline-2 aria-pressed:outline-2"
+              className="size-7 rounded-md border outline-offset-2 outline-primary focus-visible:outline-2 aria-pressed:outline-2"
               style={{ backgroundColor: ink }}
             />
           ))}

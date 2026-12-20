@@ -2,8 +2,8 @@
 
 import { useId, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { PaintBrushIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { PaintBrushIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -48,7 +48,7 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
   const headingId = `character-${member.id}`
 
   return (
-    <article aria-labelledby={headingId} className="flex flex-col gap-3 border p-4 text-sm">
+    <article aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
       <header className="flex flex-wrap items-center gap-2">
         <h3 id={headingId} className="font-heading font-medium break-words">
           {member.name}
@@ -66,7 +66,7 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
           alt={`Design sheet of ${member.name}`}
           width={member.sheet.width ?? undefined}
           height={member.sheet.height ?? undefined}
-          className="w-full border bg-muted object-contain"
+          className="w-full rounded-md border bg-muted object-contain"
         />
       ) : null}
       {member.errorMessage ? (
@@ -104,7 +104,11 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
               sheet.url ? (
                 <li key={sheet.id}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-                  <img src={sheet.url} alt={`Earlier sheet ${index + 1} of ${member.name}`} className="w-full border object-contain" />
+                  <img
+                    src={sheet.url}
+                    alt={`Earlier sheet ${index + 1} of ${member.name}`}
+                    className="w-full rounded-md border object-contain"
+                  />
                 </li>
               ) : null,
             )}

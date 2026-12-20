@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { AppleLogoIcon, WarningCircleIcon } from "@phosphor-icons/react"
 import { signInWithPopup, signOut } from "firebase/auth"
 
+import { AppleLogoIcon, WarningCircleIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { getClientAuth, isFirebaseConfigured, provider, type ProviderId } from "@/lib/firebase-client"
 import { SESSION_PATH } from "@/lib/sign-in"
@@ -126,8 +126,8 @@ export function SignInCard({
 
       <div role="alert">
         {problem ? (
-          <p className="mt-6 flex items-start gap-2.5 border bg-muted px-3.5 py-3 text-sm leading-normal">
-            <WarningCircleIcon weight="fill" aria-hidden="true" className="mt-px size-4.5 shrink-0 text-destructive" />
+          <p className="mt-6 flex items-start gap-2.5 rounded-lg border bg-muted px-3.5 py-3 text-sm leading-normal">
+            <WarningCircleIcon aria-hidden="true" className="mt-px size-4.5 shrink-0 text-destructive" />
             {problem}
           </p>
         ) : null}
@@ -140,7 +140,7 @@ export function SignInCard({
         </Button>
         <Button variant="outline" className={button} disabled={busy !== null} onClick={() => signIn("apple")}>
           {/* Apple's mark sits low in its box; a hair up centres it on the text. */}
-          <AppleLogoIcon weight="fill" className="size-4.5 -translate-y-px" />
+          <AppleLogoIcon className="size-4.5 -translate-y-px" />
           {busy === "apple" ? "Waiting for Apple…" : "Continue with Apple"}
         </Button>
       </div>

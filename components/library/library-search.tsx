@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowCounterClockwiseIcon, BooksIcon, ChatTextIcon, MagnifyingGlassIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { ArrowCounterClockwiseIcon, BooksIcon, ChatTextIcon, MagnifyingGlassIcon, WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {

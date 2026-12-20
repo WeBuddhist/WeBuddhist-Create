@@ -19,6 +19,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "db:studio": "drizzle-kit studio",
+    "icons": "node scripts/draw-icons.mjs",
     "user:delete": "node --env-file-if-exists=.env.local scripts/delete-user.mjs",
     "prepare": "husky || true"
   },
@@ -28,7 +29,6 @@
     "@aws-sdk/s3-request-presigner": "^3.1185.0",
     "@base-ui/react": "^1.9.0",
     "@openrouter/ai-sdk-provider": "3.1.0",
-    "@phosphor-icons/react": "^2.1.10",
     "@shadcn/react": "^0.3.1",
     "@tanstack/react-query": "^5.108.6",
     "@types/mdx": "^2.0.14",

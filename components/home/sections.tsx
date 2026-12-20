@@ -72,7 +72,7 @@ export function Features() {
             appearances, so the cards inside always read as raised. */}
         <ul className="mt-12 grid grid-cols-1 gap-4 sm:mt-16 lg:grid-cols-6">
           {features.map((feature, index) => (
-            <li key={feature.title} className={cn("flex min-w-0 flex-col gap-5 border bg-card p-2", feature.className)}>
+            <li key={feature.title} className={cn("flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-2", feature.className)}>
               <div className="flex flex-col gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
                 <p className="text-xs text-muted-foreground tabular-nums">{String(index + 1).padStart(2, "0")}</p>
                 <h3 className="text-lg font-heading font-semibold tracking-tight">{feature.title}</h3>
