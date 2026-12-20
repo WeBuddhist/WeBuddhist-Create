@@ -134,13 +134,15 @@ function PostGridSkeleton() {
       {/* The grid's own columns (PostGrid) and a card's height, so nothing moves when the posts arrive. */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3">
         {[0, 1, 2].map((card) => (
-          <div key={card} className="flex flex-col gap-3 rounded-lg border p-4">
+          <div key={card} className="flex flex-col gap-4 rounded-lg border p-4">
             <div className="flex min-h-15 flex-col gap-2">
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-1/2" />
             </div>
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-5 w-full" />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-5 w-full" />
+            </div>
           </div>
         ))}
       </div>

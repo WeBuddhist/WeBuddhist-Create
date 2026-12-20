@@ -49,13 +49,13 @@ export function Board({ script, drawing, speaking, storybooks, onError }: Props)
       {/* The stage shown has the red line under it. */}
       <TabsList
         aria-label="The stages of the story"
-        className="w-full flex-wrap justify-start gap-1 border-b bg-transparent p-0 group-data-horizontal/tabs:h-auto"
+        className="w-full flex-wrap justify-start gap-1 rounded-none border-b bg-transparent p-0 group-data-horizontal/tabs:h-auto"
       >
         {stages.map(({ value, title }) => (
           <TabsTrigger
             key={value}
             value={value}
-            className="-mb-px h-auto flex-none gap-2 border-0 border-b-2 px-3 py-2 font-heading text-sm font-medium tracking-wider uppercase data-active:border-primary data-active:bg-transparent dark:data-active:border-primary dark:data-active:bg-transparent"
+            className="-mb-px h-auto flex-none gap-2 rounded-none border-0 border-b-2 px-3 py-2 font-heading text-sm font-medium tracking-wider uppercase data-active:border-primary data-active:bg-transparent dark:data-active:border-primary dark:data-active:bg-transparent"
           >
             {title}
           </TabsTrigger>
