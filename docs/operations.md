@@ -136,6 +136,36 @@ it. A reading that fails is recorded on the clip in the same way; `voice:
 could not record a failed reading` means even that failed, and the clip
 reads as failed after the same five minutes.
 
+## The Clipper
+
+A long video is written down by a Google transcription model, charged by
+the minute of sound, and its clips are chosen by the writing model, a
+cent or two a talk. It needs storage (`AWS_*`), `OPENROUTER_API_KEY` or
+whichever key `SCRIPT_MODEL` names, and:
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | The same Google key the voice-over uses; the transcriber is asked with it | The Clipper's page says videos cannot be taken here |
+| `TRANSCRIBE_MODEL` | Which model writes a talk down, as `google:model` | The default in `lib/script/model.ts` |
+
+- **Migrations.** The tables arrive with `drizzle/0014_clipper.sql`, and the two columns for captions with `drizzle/0015_clipper_captions.sql`. The deploy applies them; until they have run, the Clipper's pages fail and nothing else is affected.
+- **Cost.** A creator can bring five videos in 24 hours, each 75 minutes at most, and have clips proposed twenty times (`MAX_SOURCES_PER_DAY`, `MAX_PROPOSALS_PER_DAY` in `lib/clipper/rules.ts`). Set a spending limit on the Google key in Google's console.
+- **Storage.** Source videos are large (4 GB each at most) and are counted against an allowance of their own, 20 GB a creator (`SOURCE_QUOTA_BYTES`), not against the one for posts. Deleting a video in the Clipper removes its file at once.
+- **The worker.** A talk is written down in the request that hands it over, after the answer. If the service restarts meanwhile, the step is taken up again within fifteen minutes where `PUBLISH_WORKER=on`, or when its creator next opens the video's page. A laptop without the setting still works; it recovers only through the page.
+- **Memory.** The sound is sent to Google as a stream, a few megabytes at a time. If the service runs out of memory while videos are being written down, look first for a change that reads a whole sound file at once.
+- **Making clips costs the service nothing.** A clip is encoded in the creator's browser and arrives as an ordinary upload, counted against the allowance for posts. No encoder runs on Render, and none is needed on the $7 plan.
+- **Captions** are drawn in the creator's browser too, in the fonts the studio's pages already load. Nothing is installed on the service for them. A creator who says a script shows as empty boxes has a device with no font for it: the studio carries Latin and Tibetan letters, and every other script is the device's own.
+- **"The clip could not be made in this browser."** Clips need a browser that can encode video (Chrome or Edge on a computer are the ones tried). A creator who sees this on another browser has found a device the studio has not been tried on; note the browser and the device.
+- **The bucket's CORS rule** allows `PUT` only. That is why a creator who comes back to a video on a later day is asked to choose the file again before a clip is made. To make clips from the studio's own copy, the rule needs `GET` and `HEAD` from the studio's origin as well, with `Content-Range` and `Accept-Ranges` exposed. The studio's keys cannot change the rule; someone with the AWS account does.
+
+Log lines begin with `clipper:`, and the ticker's with `[clipper]`.
+`clipper: listening failed for source <id> (try 2)` is followed by the
+error and the step is tried again; after the third try the source reads
+as failed on its page, with a reason. `clipper: the transcriber answered
+<status>` carries the first of Google's own words. `clipper: sentences
+<a> to <b> could not be read` means one section of a long talk was
+skipped and the proposals come from the others.
+
 ## Before a network's review passes
 
 Instagram, Facebook, Threads and YouTube each need the platform's review

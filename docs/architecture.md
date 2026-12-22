@@ -2,7 +2,8 @@
 
 How the studio's tools work. Most of this page is the Publish tool: read
 it before changing anything under `lib/publish/`, `lib/posts.ts` or
-`lib/media.ts`. The Script tool has [its own section](#the-script-tool).
+`lib/media.ts`. The Script tool has [its own section](#the-script-tool),
+and so has [the Clipper](#the-clipper).
 
 ## The pieces
 
@@ -74,6 +75,8 @@ The worker's clock is `lib/publish/ticker.ts`, started by
 never sends anything on a timer. Once an hour the same clock removes
 abandoned uploads, renews sign-ins that are close to expiring, and asks
 YouTube again about each channel that is due (see "Accounts and tokens").
+The same clock takes up the Clipper's steps that are due (see "The
+Clipper").
 
 ## Networks
 
@@ -735,6 +738,98 @@ give opens no script. The story agent starts with the passage on its shelf as `p
 reaches the brief's sources, and from there the script's, like any passage
 the agent found itself. "Try again" on a failed story does not bring the
 passage back, because the row does not record which one was chosen.
+
+## The Clipper
+
+The Clipper lives at `/studio/clipper`. A creator brings a long talk, it
+is written down, and the moments that stand on their own are proposed as
+clips to check and adjust. Why it is built this way, with what was
+measured, is in [clipper-research.md](clipper-research.md). A clip is
+then made into a video file in the creator's own browser, to download or
+to post.
+
+**The AI is never asked for a time.** The transcriber gives every word
+its start and end. `sentences` in `lib/clipper/rules.ts` groups the words
+into numbered sentences, the selector (`lib/script/agents/clips.ts`)
+answers with a first and a last sentence number, a title and a reason,
+and code (`checkPicks`, `cutFor`) turns the numbers into times on word
+boundaries. A pick that names sentences that do not exist, runs too long
+or overlaps a better one is dropped. A talk of up to fifteen minutes is
+read in one call; a longer one in ten-minute sections that overlap by a
+minute, three at a time, and one more call ranks what the sections
+found.
+
+**Bringing a video** (`lib/clipper/bring.ts`, in the browser):
+
+1. The studio is told what is coming and opens a source (`clipper_sources`, status `waiting`).
+2. The video starts on its way to the bucket through the ordinary upload, counted against a storage allowance of its own (`media_assets.allowance`).
+3. Meanwhile the browser takes the sound out of the file (`lib/clipper/sound.ts`, Mediabunny), sends those few megabytes up, and hands the source over.
+
+So the talk is being written down while the video is still going up. The
+job lives outside any page, so moving around the studio does not stop
+it; closing the tab does.
+
+**A source's life** is `waiting → listening → choosing → ready`, or
+`failed`. `lib/clipper/worker.ts` runs the two steps: listening sends the
+stored sound to the transcriber as a stream
+(`lib/script/agents/transcribe.ts`) and keeps the words
+(`clipper_transcripts`); choosing asks the selector and keeps the clips
+(`clipper_clips`). The route that hands a source over answers at once
+and the work goes on in `after`. Each step is held under a fifteen-minute
+lease on the source's row, so a step whose process died is taken up again
+by the ticker (below) or by the next page that asks after the source,
+three tries in all. A listening that fails for good fails the source. A
+choosing that fails leaves it `ready` with a message: the transcript is
+there, and clips can be marked by hand.
+
+**The page** (`components/clipper/source-desk.tsx`) asks after the
+source every three seconds while a step is under way. Once the talk is
+written down it shows the video, what was said and the clips. A clip's
+ends move a sentence at a time (`moveEdge`), a creator's own clip is
+marked by pressing its first and last sentence, and "Propose clips
+again" replaces only the proposals nobody touched. The player reads the
+file the tab still holds when there is one, and the studio's copy
+otherwise.
+
+**Making a clip** happens in the browser; the service never encodes.
+The card (`components/clipper/clip-maker.tsx`) sets the clip's shape and,
+for the cropped one, where the window sits (`shapeClip`). "Make the
+clip" puts it on a queue that lives outside any page
+(`lib/clipper/making.ts`), one clip at a time:
+
+1. `renderPlan` (`lib/clipper/rules.ts`) turns the clip and the picture's size into times, an output size, a crop or a backdrop, captions if it has them, and bitrates.
+2. `makeClip` (`lib/clipper/make.ts`, Mediabunny over WebCodecs) cuts and encodes H.264 and AAC into an MP4 held in memory, from the file the tab holds. A tab without the file asks for it again.
+3. The file goes up as an ordinary post upload (`POST /api/clipper/clips/<id>/file`, then the same parts and completion as any media).
+4. `keepClipFile` ties the asset to the clip, with what it was made from.
+
+**Captions** are the clip's own words written on its picture, when the
+creator turns them on (`clipper_clips.captions`). `cuesOf`
+(`lib/clipper/captions.ts`) cuts the talk into cues a sentence at a
+time, so a cue is the same in every clip and a creator's correction can
+be kept by the place of its first word (`caption_edits`, tidied by
+`captionClip`). `renderPlan` puts the clip's cues in the plan with where
+and how large they are, and `captionWriter` in `lib/clipper/make.ts`
+draws the cue of the moment on each frame with the browser's own text
+drawing, in the studio's fonts. The page shows the same cues over the
+player while a captioned clip plays. Captions are part of what a clip
+was made from, so changing them marks its video as of the earlier clip.
+
+"Making" and "sending" are states of the tab, not of the row: the row
+goes from `proposed` to `made` and a closed tab leaves nothing stuck. A
+clip changed after it was made keeps its earlier file and says so
+(`file.current`); making it again discards the earlier file unless a
+post uses it. "Download" is a signed link with the clip's title as the
+file's name (`presignGet` with `saveAs`). "Post this clip"
+(`postClipAction`) opens a draft through the Publish tool's own
+functions with the title and the file, so a clip reaches a network the
+way any video does.
+
+`lib/clipper/sources.ts` is the only writer of `clipper_sources` and
+`clipper_transcripts`, and `lib/clipper/clips.ts` of `clipper_clips`; the
+lint rules keep it so. `lib/clipper/rules.ts` is safe to import in the
+browser. The ticker runs `runDueSources` on every pass and
+`cleanUpSources` hourly: a source still `waiting` after a day is deleted,
+and a deleted one is removed a day later.
 
 ## Under Next.js 16 with Cache Components
 
