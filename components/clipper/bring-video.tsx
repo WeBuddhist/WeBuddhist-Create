@@ -3,25 +3,36 @@
 import { useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { cn } from "cn"
 
 import { AskedFor } from "@/components/clipper/asked-for"
 import { useBringing, useKeepTabOpen } from "@/components/clipper/use-bringing"
-import { FilmSlateIcon, WarningIcon, XIcon } from "@/components/icons"
+import { FilmSlateIcon, FilmStripIcon, ScissorsIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { bring, dismiss, type Bringing } from "@/lib/clipper/bring"
-import { DEFAULT_LONGEST, MAX_SOURCE_MS, SOURCE_MIMES, type Longest } from "@/lib/clipper/rules"
+import { DEFAULT_LONGEST, MAX_SOURCE_MS, refusalForSource, SOURCE_MIMES, type Longest } from "@/lib/clipper/rules"
 
-/* Where a video is brought to the Clipper: pick the file, say what the
-   clips should be about if you like, and the page moves on to the video's
-   own page while it goes up (lib/clipper/bring.ts). Videos still on their
-   way from this tab are listed underneath, so one can be found again from
-   here. */
+/* Where a video is brought to the Clipper, in two steps. First the file:
+   a place to drop it, or a button to choose it. Then, with the file in
+   hand, what the clips should be about and how long they may be, both
+   with an answer already given, and "Bring this video": the page moves
+   on to the video's own page while it goes up (lib/clipper/bring.ts). A
+   file the Clipper cannot take is refused the moment it is picked.
+   Videos still on their way from this tab are listed underneath, so one
+   can be found again from here. */
+
+const sizeOf = (bytes: number) =>
+  bytes >= 1_000_000_000
+    ? `${(bytes / 1_000_000_000).toLocaleString("en", { maximumFractionDigits: 1 })} GB`
+    : `${Math.max(1, Math.round(bytes / 1_000_000)).toLocaleString("en")} MB`
+
 export function BringVideo({ ready }: { ready: boolean }) {
   const router = useRouter()
   const picker = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File | null>(null)
   const [note, setNote] = useState("")
   const [longest, setLongest] = useState<Longest>(DEFAULT_LONGEST)
   const [opening, setOpening] = useState(false)
@@ -30,7 +41,14 @@ export function BringVideo({ ready }: { ready: boolean }) {
   const jobs = useBringing()
   useKeepTabOpen()
 
-  async function take(file: File | undefined) {
+  function pick(picked: File | undefined) {
+    if (!picked || opening || !ready) return
+    const refused = refusalForSource(picked)
+    setRefusal(refused)
+    if (!refused) setFile(picked)
+  }
+
+  async function take() {
     if (!file || opening || !ready) return
     setRefusal(null)
     setOpening(true)
@@ -52,8 +70,23 @@ export function BringVideo({ ready }: { ready: boolean }) {
         </Alert>
       ) : null}
 
+      <input
+        ref={picker}
+        type="file"
+        accept={SOURCE_MIMES.join(",")}
+        hidden
+        onChange={(event) => {
+          pick(event.target.files?.[0])
+          // So choosing the same file again is still a change.
+          event.target.value = ""
+        }}
+      />
       <div
-        className={`flex flex-col gap-5 rounded-lg border p-5 ${over ? "border-primary bg-primary/5" : ""}`}
+        className={cn(
+          "@container rounded-lg border",
+          file ? "p-5" : "border-dashed border-muted-foreground/40 p-5",
+          over && "border-primary bg-primary/5",
+        )}
         onDragOver={(event) => {
           event.preventDefault()
           setOver(true)
@@ -62,32 +95,57 @@ export function BringVideo({ ready }: { ready: boolean }) {
         onDrop={(event) => {
           event.preventDefault()
           setOver(false)
-          void take(event.dataTransfer.files[0])
+          pick(event.dataTransfer.files[0])
         }}
       >
-        <AskedFor note={note} longest={longest} onNote={setNote} onLongest={setLongest} disabled={opening || !ready} />
-        <input
-          ref={picker}
-          type="file"
-          accept={SOURCE_MIMES.join(",")}
-          hidden
-          onChange={(event) => {
-            void take(event.target.files?.[0])
-            // So choosing the same file again is still a change.
-            event.target.value = ""
-          }}
-        />
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" disabled={opening || !ready} onClick={() => picker.current?.click()}>
-            {opening ? <Spinner data-icon="inline-start" /> : <FilmSlateIcon data-icon="inline-start" />}
-            Choose a video
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            MP4 or MOV, up to {MAX_SOURCE_MS / 60_000} minutes and 4 GB. Or drop the file here.
-          </p>
-        </div>
+        {file ? (
+          <form
+            className="flex flex-col gap-5"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void take()
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                <FilmStripIcon aria-hidden className="size-5" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="truncate text-sm font-medium">{file.name}</p>
+                <p className="text-xs text-muted-foreground tabular-nums">{sizeOf(file.size)}</p>
+              </div>
+              <Button type="button" variant="ghost" size="sm" disabled={opening} onClick={() => picker.current?.click()}>
+                Choose another
+              </Button>
+            </div>
+            <AskedFor note={note} longest={longest} onNote={setNote} onLongest={setLongest} disabled={opening} />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Button type="submit" disabled={opening}>
+                {opening ? <Spinner data-icon="inline-start" /> : <ScissorsIcon data-icon="inline-start" />}
+                Bring this video
+              </Button>
+              <Button type="button" variant="ghost" disabled={opening} onClick={() => setFile(null)}>
+                Not now
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex flex-col items-start gap-4 @lg:flex-row @lg:items-center">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+              <UploadSimpleIcon aria-hidden className="size-5" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="text-sm font-medium">Drop a long video here</p>
+              <p className="text-xs text-muted-foreground">MP4 or MOV, up to {MAX_SOURCE_MS / 60_000} minutes and 4 GB.</p>
+            </div>
+            <Button type="button" disabled={!ready} onClick={() => picker.current?.click()}>
+              <FilmSlateIcon data-icon="inline-start" />
+              Choose a video
+            </Button>
+          </div>
+        )}
         {refusal ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="mt-4">
             <WarningIcon />
             <AlertTitle>That video was not taken</AlertTitle>
             <AlertDescription>{refusal}</AlertDescription>

@@ -32,8 +32,8 @@ type Paper = {
   dark: string
 }
 
-/** Each tool's drawing and paper, by its id. A tool without one is set on the page itself. */
-const papers: Record<string, Paper> = {
+/** Each tool's drawing and paper, by its id. A tool without one is set on the page itself. A tool's own page may lay the same sheet down. */
+export const papers: Record<string, Paper> = {
   library: { picture: library, light: "oklch(0.94 0.035 85)", dark: "oklch(0.27 0.03 80)" },
   script: { picture: script, light: "oklch(0.93 0.035 40)", dark: "oklch(0.27 0.035 35)" },
   publish: { picture: publish, light: "oklch(0.94 0.03 230)", dark: "oklch(0.27 0.03 240)" },

@@ -8,12 +8,13 @@ import { addClipAction, deleteSourceAction, renameSourceAction } from "@/app/stu
 import { AskedFor } from "@/components/clipper/asked-for"
 import { ClipCard } from "@/components/clipper/clip-card"
 import { EditableTitle } from "@/components/clipper/editable-title"
+import { Stages } from "@/components/clipper/stages"
 import { Transcript, type Marked } from "@/components/clipper/transcript"
 import { useBringingOf, useKeepTabOpen, useLocalUrl } from "@/components/clipper/use-bringing"
 import { useKeepTabOpenWhileMaking, useMadeClips } from "@/components/clipper/use-making"
 import { usePlayer } from "@/components/clipper/use-player"
 import { useSource, useSourceCache, useWords } from "@/components/clipper/use-source"
-import { ArrowLeftIcon, ArrowsClockwiseIcon, FilmSlateIcon, PlusIcon, TrashIcon, WarningIcon } from "@/components/icons"
+import { ArrowLeftIcon, ArrowsClockwiseIcon, FilmSlateIcon, PlusIcon, ScissorsIcon, TrashIcon, WarningIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -27,6 +28,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -41,6 +43,7 @@ import {
   refusalForClip,
   sentences,
   SOURCE_MIMES,
+  type Framing,
   type Longest,
   type Sentence,
   type ShownCue,
@@ -48,14 +51,14 @@ import {
 } from "@/lib/clipper/rules"
 
 /* A video's own page in the Clipper. While the talk is written down and
-   clips are chosen it says where things stand; after that it is a desk
-   with the video and what was said on one side and the clips on the
-   other. Every clip can be played, renamed, moved by a sentence at either
-   end or removed, and the creator can mark a clip of their own in the
-   transcript or ask for the proposals again. A clip is then shaped for
-   the screen it will be watched on, given captions if the creator wants
-   them, and made into a video, here in the browser, to download or to
-   post. */
+   clips are chosen it shows the three steps and the one under way; after
+   that it is a desk with the video and what was said on one side and the
+   clips on the other. The clips are a list to play and scan, and one of
+   them at a time is open to be worked on: moved by a sentence at either
+   end, shaped for the screen it will be watched on, given captions, and
+   made into a video, here in the browser, to download or to post. The
+   creator can also mark a clip of their own in what was said, or ask for
+   the proposals again. */
 
 const failed = (message: string) => toast.add({ type: "error", title: message })
 
@@ -79,11 +82,24 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
   useKeepTabOpenWhileMaking()
   useMadeClips(source.id, cache.keepClip)
 
-  // The clip whose crop is drawn on the video: the last one played or shaped, at the focus being dragged if one is.
-  const [framing, setFraming] = useState<{ clipId: string; focus: number | null } | null>(null)
-  const frame = useCallback((clipId: string, focus: number | null) => setFraming({ clipId, focus }), [])
+  // The clip whose crop is drawn on the video: the last one played or shaped, at the framing being dragged if one is.
+  const [framing, setFraming] = useState<{ clipId: string; at: Framing | null } | null>(null)
+  const frame = useCallback((clipId: string, at: Framing | null) => setFraming({ clipId, at }), [])
   const framed = framing ? source.clips.find((clip) => clip.id === framing.clipId) : undefined
-  const cropAt = framed?.shape === "upright-crop" ? (framing?.focus ?? framed.focus) : null
+  const cropAt = framed?.shape === "upright-crop" ? (framing?.at ?? { focus: framed.focus, spread: framed.spread }) : null
+
+  // The clip that is open to be worked on: the first one until the creator opens or closes one, and none once they close it.
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined)
+  const first = source.clips[0]?.id ?? null
+  const open = chosen === null ? null : chosen && source.clips.some((clip) => clip.id === chosen) ? chosen : first
+  const openClip = useCallback(
+    (clipId: string | null) => {
+      setChosen(clipId)
+      // Its crop is the one drawn on the video.
+      if (clipId) frame(clipId, null)
+    },
+    [frame],
+  )
 
   // Captions come from what was said: cut into lines once for the whole talk, and shown over the video while a clip that has them plays.
   const { words } = useWords(source)
@@ -99,16 +115,35 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
       <Heading source={source} onRenamed={cache.rename} />
       <VideoNote source={source} onSent={cache.refresh} />
       {source.status === "failed" ? <Failed source={source} onBegan={() => cache.began("listening")} /> : null}
-      {!source.heard && source.status !== "failed" ? <Standing source={source} /> : null}
+      <Standing source={source} />
       {source.heard ? (
         <div className="grid gap-8 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
             <Video source={source} attach={player.attach} cropAt={cropAt} captions={captions} onStale={cache.refresh} />
-            <Said source={source} player={player} onAdded={cache.keepClip} />
+            <Said
+              source={source}
+              player={player}
+              onAdded={(clip) => {
+                cache.keepClip(clip)
+                openClip(clip.id)
+              }}
+            />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
-            <Clips source={source} cues={cues} player={player} onChanged={cache.keepClip} onRemoved={cache.dropClip} onFrame={frame} />
-            <ProposeAgain source={source} onBegan={() => cache.began("choosing")} />
+            <Clips
+              source={source}
+              cues={cues}
+              player={player}
+              open={open}
+              onOpen={openClip}
+              onChanged={cache.keepClip}
+              onRemoved={(clipId) => {
+                cache.dropClip(clipId)
+                if (clipId === open) setChosen(null)
+              }}
+              onFrame={frame}
+              onBegan={() => cache.began("choosing")}
+            />
           </div>
         </div>
       ) : null}
@@ -257,7 +292,9 @@ function VideoNote({ source, onSent }: { source: SourceView; onSent: () => void 
   )
 }
 
-/** Where a video stands before it has been written down. */
+/* Where a video stands until its first clips arrive: the three steps,
+   and the one under way. Once it has clips, or when it failed, this says
+   nothing: the clips and the failure speak for themselves. */
 function Standing({ source }: { source: SourceView }) {
   const job = useBringingOf(source.id)
   if (source.status === "waiting" && !job) {
@@ -271,25 +308,28 @@ function Standing({ source }: { source: SourceView }) {
   }
   if (source.status === "waiting" && job) {
     return (
-      <div className="rounded-lg border p-4">
-        <Progress value={Math.round(job.sound * 100)}>
-          <ProgressLabel className="font-medium">Getting the talk ready to be written down</ProgressLabel>
-          <ProgressValue>{(_, value) => `${value ?? 0}%`}</ProgressValue>
-        </Progress>
-      </div>
+      <Stages at={0} title="Getting the talk ready to be written down" note="Keep this tab open until it is done." progress={job.sound} />
     )
   }
-  return (
-    <div role="status" className="flex items-start gap-3 rounded-lg border p-4">
-      <Spinner className="mt-0.5" />
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">The talk is being written down</p>
-        <p className="text-xs text-muted-foreground">
-          An hour of talk takes a few minutes. Clips are proposed as soon as it is done; this page shows them when they are ready.
-        </p>
-      </div>
-    </div>
-  )
+  if (source.status === "listening") {
+    return (
+      <Stages
+        at={1}
+        title="The talk is being written down"
+        note="An hour of talk takes a few minutes. Clips are proposed as soon as it is done; this page shows them when they are ready."
+      />
+    )
+  }
+  if (source.status === "choosing" && source.clips.length === 0) {
+    return (
+      <Stages
+        at={2}
+        title="The talk is written down. Clips are being chosen."
+        note="You can already read what was said, and mark a clip of your own."
+      />
+    )
+  }
+  return null
 }
 
 function Failed({ source, onBegan }: { source: SourceView; onBegan: () => void }) {
@@ -337,8 +377,8 @@ function Video({
 }: {
   source: SourceView
   attach: (element: HTMLVideoElement | null) => void
-  /** Where an upright crop falls, to draw on the picture: its focus, or null for none. */
-  cropAt: number | null
+  /** Where an upright crop falls, to draw on the picture, or null for none. */
+  cropAt: Framing | null
   /** The captions of the clip that is playing, timed from its start, when it has them. */
   captions: { startMs: number; lines: ShownCue[] } | null
   onStale: () => void
@@ -365,7 +405,7 @@ function Video({
   const [read, setRead] = useState<{ width: number; height: number } | null>(null)
   const picture = read ?? (known ? { width: known.width as number, height: known.height as number } : null)
   const shape = picture ? picture.width / picture.height : 16 / 9
-  const kept = picture && cropAt !== null ? cropWindow(picture, cropAt) : null
+  const kept = picture && cropAt !== null ? cropWindow(picture, cropAt.focus, cropAt.spread) : null
 
   if (!address) {
     return (
@@ -558,6 +598,18 @@ function Said({
         </div>
       ) : null}
 
+      {!marking && words ? (
+        <p className="text-xs text-pretty text-muted-foreground">
+          Press a sentence to play the video from there.
+          {source.clips.length > 0 ? (
+            <>
+              {" "}
+              <span className="rounded-xs bg-primary/10 px-1 text-foreground">Tinted sentences</span> are in a clip.
+            </>
+          ) : null}
+        </p>
+      ) : null}
+
       {unread ? (
         <p className="text-xs text-muted-foreground">What was said could not be read just now. Reload the page to try again.</p>
       ) : !words ? (
@@ -582,47 +634,107 @@ function Said({
   )
 }
 
+/* The clips, as a list: each one a line to play and scan, and one of them
+   open. "Propose clips again" sits at the head of the list, where the
+   proposals it replaces are. */
 function Clips({
   source,
   cues,
   player,
+  open,
+  onOpen,
   onChanged,
   onRemoved,
   onFrame,
+  onBegan,
 }: {
   source: SourceView
   /** The captions of the whole talk, once what was said has been read. */
   cues: Cue[] | null
   player: ReturnType<typeof usePlayer>
+  /** The clip that is open, or null when none is. */
+  open: string | null
+  onOpen: (clipId: string | null) => void
   onChanged: (clip: SourceView["clips"][number]) => void
   onRemoved: (clipId: string) => void
-  onFrame: (clipId: string, focus: number | null) => void
+  onFrame: (clipId: string, at: Framing | null) => void
+  /** Clips are being proposed again. */
+  onBegan: () => void
 }) {
+  const [proposing, setProposing] = useState(false)
   const choosing = source.status === "choosing"
+  const none = source.proposalsLeft <= 0
+  const count = source.clips.length
   // The file the video was brought as, when the studio has a record of it.
   const expected = source.video.state === "missing" ? null : { bytes: source.video.bytes, filename: source.video.filename }
+
   return (
     <section className="flex flex-col gap-3" aria-label="Clips">
-      <h2 className="text-sm font-medium">
-        Clips{source.clips.length > 0 ? <span className="ml-1.5 font-normal text-muted-foreground">{source.clips.length}</span> : null}
-      </h2>
-      {choosing ? (
-        <div role="status" className="flex items-center gap-3 rounded-lg border p-4 text-sm">
-          <Spinner />
-          The talk is written down. Clips are being chosen.
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-medium">
+          Clips{count > 0 ? <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{count}</span> : null}
+        </h2>
+        {proposing ? null : (
+          <Button variant="outline" size="sm" disabled={choosing || none} onClick={() => setProposing(true)}>
+            <ArrowsClockwiseIcon data-icon="inline-start" />
+            Propose clips again
+          </Button>
+        )}
+      </div>
+      {none && !proposing ? (
+        <p className="text-xs text-muted-foreground">Clips have been proposed as often as a day allows. Try again tomorrow.</p>
+      ) : null}
+      {proposing ? (
+        <ProposeAgain
+          source={source}
+          onClose={() => setProposing(false)}
+          onBegan={() => {
+            setProposing(false)
+            onBegan()
+          }}
+        />
+      ) : null}
+
+      {choosing && count > 0 ? (
+        <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Spinner className="size-3.5" />
+          New clips are being chosen. The ones you changed or marked stay.
+        </p>
+      ) : null}
+      {choosing && count === 0 ? (
+        <div aria-hidden className="flex flex-col gap-3">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-start gap-3 rounded-lg border p-4">
+              <Skeleton className="size-8 shrink-0" />
+              <div className="flex flex-1 flex-col gap-2 py-0.5">
+                <Skeleton className="h-4 w-3/5" />
+                <Skeleton className="h-3 w-2/5" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : null}
       {!choosing && source.message ? (
         <Alert variant="warning">
           <WarningIcon />
-          <AlertTitle>{source.clips.length > 0 ? "No new clips were proposed" : "No clips were proposed"}</AlertTitle>
+          <AlertTitle>{count > 0 ? "No new clips were proposed" : "No clips were proposed"}</AlertTitle>
           <AlertDescription>{source.message}</AlertDescription>
         </Alert>
       ) : null}
-      {!choosing && !source.message && source.clips.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-4 text-xs text-muted-foreground">
-          No clips yet. Mark one yourself in what was said, or have clips proposed again.
-        </p>
+      {!choosing && !source.message && count === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ScissorsIcon />
+            </EmptyMedia>
+            <EmptyTitle>No clips yet</EmptyTitle>
+            <EmptyDescription>Mark one yourself in what was said, or have clips proposed again.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : null}
+
+      {count > 1 ? (
+        <p className="text-xs text-muted-foreground">Play each one. Open the ones you want to keep, to shape and make them.</p>
       ) : null}
       {source.clips.map((clip) => (
         <ClipCard
@@ -632,6 +744,8 @@ function Clips({
           expected={expected}
           cues={cues}
           player={player}
+          open={clip.id === open}
+          onOpen={(opened) => onOpen(opened ? clip.id : null)}
           onChanged={onChanged}
           onRemoved={onRemoved}
           onFrame={onFrame}
@@ -645,8 +759,7 @@ function Clips({
 /* Asks for the proposals again, with another note on what to look for or
    another length. The clips the creator changed or marked stay; the
    untouched proposals are replaced. */
-function ProposeAgain({ source, onBegan }: { source: SourceView; onBegan: () => void }) {
-  const [open, setOpen] = useState(false)
+function ProposeAgain({ source, onClose, onBegan }: { source: SourceView; onClose: () => void; onBegan: () => void }) {
   const [note, setNote] = useState(source.note)
   const [longest, setLongest] = useState<Longest>(source.longestSeconds)
   const [asking, setAsking] = useState(false)
@@ -658,23 +771,9 @@ function ProposeAgain({ source, onBegan }: { source: SourceView; onBegan: () => 
     const refusal = await ask(`/api/clipper/sources/${source.id}/propose`, { note, longestSeconds: longest })
     setAsking(false)
     if (refusal) return failed(refusal)
-    setOpen(false)
     onBegan()
   }
 
-  if (!open) {
-    return (
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" disabled={choosing || none} onClick={() => setOpen(true)}>
-          <ArrowsClockwiseIcon data-icon="inline-start" />
-          Propose clips again
-        </Button>
-        {none ? (
-          <p className="text-xs text-muted-foreground">Clips have been proposed as often as a day allows. Try again tomorrow.</p>
-        ) : null}
-      </div>
-    )
-  }
   return (
     <form
       className="flex flex-col gap-4 rounded-lg border p-4"
@@ -690,7 +789,7 @@ function ProposeAgain({ source, onBegan }: { source: SourceView; onBegan: () => 
           {asking ? <Spinner data-icon="inline-start" /> : <ArrowsClockwiseIcon data-icon="inline-start" />}
           Propose clips
         </Button>
-        <Button type="button" variant="ghost" disabled={asking} onClick={() => setOpen(false)}>
+        <Button type="button" variant="ghost" disabled={asking} onClick={onClose}>
           Not now
         </Button>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">

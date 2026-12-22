@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { BringVideo } from "@/components/clipper/bring-video"
+import { HowItWorks } from "@/components/clipper/how-it-works"
 import { SourceList, SourceListSkeleton } from "@/components/clipper/source-list"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireUser } from "@/lib/auth"
@@ -12,7 +13,7 @@ import { isModelConfigured, isTranscriberConfigured } from "@/lib/script/model"
 export const metadata: Metadata = { title: "Clipper" }
 
 /* The Clipper's front page: where a long video is brought, and the videos
-   brought before. A video's own page (app/studio/clipper/[sourceId]) is
+   brought before, or, for a creator who has brought none, how it works. A video's own page (app/studio/clipper/[sourceId]) is
    where its talk is read and its clips are chosen. Whose videos they are
    comes with the request, so everything under the heading streams in. */
 export default function ClipperPage() {
@@ -40,11 +41,14 @@ async function Clipper() {
       {sources.length > 0 ? (
         <section className="flex flex-col gap-3" aria-labelledby="your-videos">
           <h2 id="your-videos" className="text-sm font-medium">
-            Your videos
+            Your videos<span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{sources.length}</span>
           </h2>
           <SourceList sources={sources} />
         </section>
-      ) : null}
+      ) : (
+        // Shown until the first video is brought: after that the videos themselves say what the Clipper does.
+        <HowItWorks />
+      )}
     </>
   )
 }

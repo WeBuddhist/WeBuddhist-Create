@@ -38,6 +38,7 @@ const clip = (over: Partial<ClipView>): ClipView => ({
   status: "proposed",
   shape: "upright-crop",
   focus: 50,
+  spread: 0,
   captions: false,
   captionEdits: {},
   file: null,
@@ -68,12 +69,18 @@ function render(node: ReactNode, client = new QueryClient()) {
   return renderToString(<QueryClientProvider client={client}>{node}</QueryClientProvider>).replaceAll("<!-- -->", "")
 }
 
+/** The steps a video goes through, each with how it stands, as a screen reader hears them. */
+const stood = (html: string) =>
+  [...html.matchAll(/<span class="min-w-0">([^<]*)<span class="sr-only">([^<]*)<\/span>/g)].map((step) => step[1] + step[2])
+
 describe("the Clipper's screens render", () => {
-  it("front page: where a video is brought, and what it will take", () => {
+  it("front page: where a video is brought, and what it will take; the questions wait for a file", () => {
     const html = render(<BringVideo ready />)
+    expect(html).toContain("Drop a long video here")
     expect(html).toContain("Choose a video")
     expect(html).toContain("MP4 or MOV, up to 75 minutes and 4 GB")
-    expect(html).toContain("Up to 90 seconds")
+    expect(html).not.toContain("What should the clips be about?")
+    expect(html).not.toContain("Bring this video")
     expect(html).not.toContain("not set up")
   })
 
@@ -103,6 +110,12 @@ describe("the Clipper's screens render", () => {
   it("a video being written down: says so, and shows no desk yet", () => {
     const html = render(<SourceDesk initial={source({ status: "listening", heard: false, video: { state: "missing" } })} />)
     expect(html).toContain("The talk is being written down")
+    // The three steps: the first is behind, the second is the one under way.
+    expect(stood(html)).toEqual([
+      "The talk is taken from the video (done)",
+      "It is written down (now)",
+      "Clips are proposed (still to come)",
+    ])
     // Its upload never finished, and this tab is not sending it.
     expect(html).toContain("The video is not in the studio")
     expect(html).not.toContain("What was said")
@@ -141,11 +154,34 @@ describe("the Clipper's screens render", () => {
     expect(html).toContain("Mark your own clip")
     expect(html).toContain("Propose clips again")
     expect(html).toContain("1:02:05 long")
+    // One clip is open to be worked on, the first; the other is a line to play and open.
+    expect(html).toContain('aria-label="Close Patience is not waiting"')
+    expect(html).toContain('aria-label="Open My own"')
+    expect(html).toContain('aria-label="Play My own"')
+    expect(html).not.toContain('aria-label="Start of My own: one sentence earlier"')
+    expect(html.match(/Make the clip/g)).toHaveLength(1)
+  })
+
+  it("a closed clip says how it stands: made, or changed since it was made", () => {
+    const file = { assetId: "f1", url: "https://files.example/clip.mp4", downloadUrl: null, bytes: 2_400_000, current: true }
+    const clips = [
+      clip({}),
+      clip({ id: "c2", title: "Made one", status: "made", file }),
+      clip({ id: "c3", title: "Stale one", status: "made", edited: true, file: { ...file, current: false } }),
+      clip({ id: "c4", title: "Moved one", edited: true }),
+    ]
+    const html = render(<SourceDesk initial={source({ clips, clipCount: 4 })} />)
+    expect(html).toMatch(/Made one[\s\S]*?>Made<\/span>[\s\S]*?Stale one/)
+    expect(html).toMatch(/Stale one[\s\S]*?Changed since made[\s\S]*?Moved one/)
+    expect(html).toMatch(/Moved one[\s\S]*?Changed by you/)
+    // Said once: a clip changed since it was made does not also say it was changed.
+    expect(html.match(/Changed by you/g)).toHaveLength(1)
   })
 
   it("the desk while clips are chosen, and when none stood out", () => {
     const choosing = render(<SourceDesk initial={source({ status: "choosing" })} />)
     expect(choosing).toContain("Clips are being chosen.")
+    expect(stood(choosing)[2]).toBe("Clips are proposed (now)")
     expect(choosing).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Propose clips again/)
 
     const none = render(<SourceDesk initial={source({ message: "Nothing in this talk stood out as a clip on its own." })} />)
@@ -173,6 +209,9 @@ describe("the Clipper's screens render", () => {
     expect(html).toContain("Upright, whole picture")
     expect(html).toContain("As filmed")
     expect(html).toContain('aria-label="Which part of the picture Patience is not waiting shows"')
+    expect(html).toContain('aria-label="How much of the picture Patience is not waiting shows"')
+    expect(html).toContain("If what matters does not fit, make it wider.")
+    expect(html).not.toContain("blurred copy")
     expect(html).toContain("Make the clip")
     expect(html).toContain("You will be asked for talk.mp4.")
     expect(html).not.toContain("Post this clip")
@@ -214,6 +253,16 @@ describe("the Clipper's screens render", () => {
     expect(made).not.toContain("Make it again")
     // No crop to place on a clip left as filmed.
     expect(made).not.toContain("Which part of the picture")
+    expect(made).not.toContain("How much of the picture")
+
+    // A widened window says what becomes of the room above and below it, and has nowhere to move once it is the whole width.
+    const wider = render(<SourceDesk initial={source({ clips: [clip({ spread: 100 })] })} />)
+    expect(wider).toContain("it sits on a blurred copy of itself, above and below.")
+    const sliders = (html: string) => html.match(/<input[^>]*type="range"[^>]*>/g) ?? []
+    expect(sliders(wider).map((slider) => / disabled=""/.test(slider))).toEqual([true, false])
+    expect(
+      sliders(render(<SourceDesk initial={source({ clips: [clip({ spread: 60 })] })} />)).map((slider) => / disabled=""/.test(slider)),
+    ).toEqual([false, false])
 
     const changed = render(<SourceDesk initial={source({ clips: [clip({ status: "made", file: { ...file, current: false } })] })} />)
     expect(changed).toContain("The video was made before you changed this clip.")
