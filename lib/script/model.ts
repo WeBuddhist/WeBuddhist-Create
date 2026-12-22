@@ -9,12 +9,14 @@ import type { ImageModel, LanguageModel, SpeechModel } from "ai"
    access for writing and drawing: OpenRouter fronts every provider's
    models behind one key, and the studio picks a cheap one from Google.
    GOOGLE_GENERATIVE_AI_API_KEY reads the voice-over, because OpenRouter
-   carries no speech model from Google (see docs/operations.md).
+   carries no speech model from Google (see docs/operations.md). The same
+   key hears a talk for the Clipper.
 
    One setting chooses the writer, SCRIPT_MODEL, as "provider:model":
    "openrouter:google/gemini-3.1-flash-lite" or "google:…". Another
    chooses the picture model, IMAGE_MODEL, on the same two providers, and
-   a third the voice model, SPEECH_MODEL, on Google alone. Each provider's
+   a third the voice model, SPEECH_MODEL, on Google alone; a fourth, TRANSCRIBE_MODEL, also
+   on Google alone, chooses the model that writes down a talk. Each provider's
    key is read here and handed over by name, so the settings the studio
    reads are all in .env.example and none is picked up from the
    environment behind its back. Everything is written and drawn on the
@@ -27,6 +29,7 @@ import type { ImageModel, LanguageModel, SpeechModel } from "ai"
 export const DEFAULT_SCRIPT_MODEL = "openrouter:google/gemini-3.1-flash-lite"
 export const DEFAULT_IMAGE_MODEL = "openrouter:google/gemini-3.1-flash-lite-image"
 export const DEFAULT_SPEECH_MODEL = "google:gemini-2.5-flash-preview-tts"
+export const DEFAULT_TRANSCRIBE_MODEL = "google:gemini-transcribe-1"
 
 export const PROVIDERS = ["openrouter", "google"] as const
 export type Provider = (typeof PROVIDERS)[number]
@@ -139,4 +142,29 @@ export function speechModel(): VoiceModel {
     throw new ModelNotConfigured(`The voice-over is read by ${name}, and ${STUDIO_KEYS.google.setting} is not set on this deployment.`)
   }
   return { name, model: createGoogle({ apiKey }).speech(id) }
+}
+
+export type Transcriber = {
+  /** As set: "google:gemini-transcribe-1". Saved with each transcript it writes. */
+  name: string
+  /** The model's own id, and the key it is asked with: the transcriber is asked directly, not through the SDK (agents/transcribe.ts). */
+  id: string
+  apiKey: string
+}
+
+const chosenTranscriber = () =>
+  choose("TRANSCRIBE_MODEL", process.env.TRANSCRIBE_MODEL, DEFAULT_TRANSCRIBE_MODEL, ["google"], "a Google transcription model")
+
+/** Whether a talk can be written down on this deployment. */
+export function isTranscriberConfigured(): boolean {
+  return configured(chosenTranscriber)
+}
+
+/** The studio's transcriber. Throws ModelNotConfigured when the setting is wrong or Google's key is missing. */
+export function transcriber(): Transcriber {
+  const { name, id, key: apiKey } = chosenTranscriber()
+  if (!apiKey) {
+    throw new ModelNotConfigured(`Talks are written down by ${name}, and ${STUDIO_KEYS.google.setting} is not set on this deployment.`)
+  }
+  return { name, id, apiKey }
 }
