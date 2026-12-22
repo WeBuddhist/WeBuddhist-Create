@@ -115,7 +115,7 @@ describe("starting the clips", () => {
     await expect(startClips(db(), pema, id, null)).rejects.toThrow(VoiceError)
     await expect(startClips(db(), tenzin, id, [9])).rejects.toThrow(/not in the script any more/)
     const long = await story(tenzin, `# Long\n\n${"word ".repeat(MAX_NARRATION_LENGTH / 4)}`)
-    await expect(startClips(db(), tenzin, long, null)).rejects.toThrow(/too long to read in one clip/)
+    await expect(startClips(db(), tenzin, long, null)).rejects.toThrow(/too long to read in one recording/)
   })
 
   it("reads in the voice chosen for the story, which only its owner chooses from the list", async () => {

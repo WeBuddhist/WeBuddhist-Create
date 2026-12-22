@@ -63,7 +63,7 @@ function takeTurn(audio: HTMLAudioElement) {
 
 async function fetchLevels(url: string, signal: AbortSignal): Promise<LevelsResponse> {
   const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error(`Could not read the clip's loudness (${response.status})`)
+  if (!response.ok) throw new Error(`Could not read the recording's loudness (${response.status})`)
   return response.json()
 }
 

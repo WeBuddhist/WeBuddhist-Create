@@ -50,7 +50,7 @@ export function VoiceChoice({
     <FieldSet className="gap-2">
       <FieldLegend variant="label">Voice</FieldLegend>
       <FieldDescription>
-        Listen to a voice, then choose one. The story is read in it from now on. Clips already recorded keep theirs.
+        Listen to a voice, then choose one. The story is read in it from now on. Scenes already recorded keep theirs.
       </FieldDescription>
       <audio ref={sample} preload="none" onEnded={() => setPlaying(null)} className="hidden" />
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

@@ -82,7 +82,7 @@ export async function startClips(
     throw new VoiceError("That scene is not in the script any more. Reload the page.")
   if (wanted.length === 0) throw new VoiceError("The script has no scenes to read.")
   const long = wanted.find((scene) => narrationOf(scene).length > MAX_NARRATION_LENGTH)
-  if (long) throw new VoiceError(`Scene ${long.index} is too long to read in one clip. Split its paragraph in two.`)
+  if (long) throw new VoiceError(`Scene ${long.index} is too long to read in one recording. Split its paragraph in two.`)
 
   const busy = await db
     .select({ sceneIndex: scriptAudio.sceneIndex, status: scriptAudio.status, updatedAt: scriptAudio.updatedAt })
@@ -92,7 +92,7 @@ export async function startClips(
   const toRead = wanted.filter((scene) => !recordingNow.has(scene.index))
   if (toRead.length === 0)
     throw new VoiceError(
-      wanted.length === 1 ? "That scene is being recorded. Wait for its clip." : "Those scenes are being recorded already.",
+      wanted.length === 1 ? "That scene is being recorded. Wait for it to finish." : "Those scenes are being recorded already.",
     )
 
   // The day's clips: those recorded, and those being recorded now for any of the creator's scripts.
@@ -112,8 +112,8 @@ export async function startClips(
   if (left < toRead.length) {
     throw new VoiceError(
       left <= 0
-        ? `You have recorded, or are recording, ${MAX_CLIPS_PER_DAY} clips in the last day, which is the most the studio can record for one creator. Try again tomorrow.`
-        : `${toRead.length} scenes would take you past the ${MAX_CLIPS_PER_DAY} clips the studio records for one creator in a day: ${left} ${left === 1 ? "is" : "are"} left. Record fewer scenes now, or try again tomorrow.`,
+        ? `You have recorded, or are recording, ${MAX_CLIPS_PER_DAY} scenes in the last day, which is the most the studio can record for one creator. Try again tomorrow.`
+        : `${toRead.length} scenes would take you past the ${MAX_CLIPS_PER_DAY} recordings the studio makes for one creator in a day: ${left} ${left === 1 ? "is" : "are"} left. Record fewer scenes now, or try again tomorrow.`,
     )
   }
 

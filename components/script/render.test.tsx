@@ -852,7 +852,7 @@ describe("the Script tool's screens render", () => {
     // The look is not approved: the frames wait for it, and the voice-over does not.
     expect(html).toContain("The voice-over can be recorded without it")
     const choice = render(<VoiceChoice chosen="Puck" disabled={false} onChoose={() => {}} onError={() => {}} />)
-    expect(choice).toContain("Clips already recorded keep theirs")
+    expect(choice).toContain("Scenes already recorded keep theirs")
     expect(choice.match(/<input[^>]*checked=""[^>]*>/g)).toEqual([expect.stringContaining('value="Puck"')])
     // Every voice can be heard before it is chosen, from a file in the app.
     for (const voice of VOICES) {
@@ -908,18 +908,18 @@ describe("the Script tool's screens render", () => {
     const html = render(<ScriptReader script={script({ brief, audio, voice: "Puck" })} speaking />)
     expect(html).toContain('<audio preload="none" src="https://bucket.example/scene-1.wav"')
     expect(html).toContain("0:00 of 0:02")
-    expect(html).toContain("Clip of scene 1")
+    expect(html).toContain("Recording of scene 1")
     expect(html).toContain("Read by Kore")
     expect(html).toContain("Save the sound")
-    expect(html).toContain("One earlier clip")
+    expect(html).toContain("One earlier recording")
     expect(html).toContain("Recorded for earlier words")
     expect(html).toContain("Some earlier words of the second scene.")
     expect(html).toContain("Record the new words")
     expect(html).toContain("Being recorded")
     expect(html).toContain("Not recorded")
     expect(html).toContain("The voice model answered without sound.")
-    expect(html).toContain("Clips of scenes no longer in the script")
-    expect(html).toContain("Remove the clip of scene 9")
+    expect(html).toContain("Recordings of scenes no longer in the script")
+    expect(html).toContain("Remove the recording of scene 9")
     // Scenes 2 (stale) and 4 (failed) want a clip; 3 is being recorded.
     expect(html).toContain("Record the 2 missing scenes")
     // Not every scene is recorded, so the times are still the words'.
@@ -929,7 +929,7 @@ describe("the Script tool's screens render", () => {
     const theirs = render(<ScriptReader script={script({ brief, audio, mine: false, shared: true })} speaking />)
     expect(theirs).toContain('src="https://bucket.example/scene-1.wav"')
     expect(theirs).not.toContain("Record the scene")
-    expect(theirs).not.toContain("Remove the clip")
+    expect(theirs).not.toContain("Remove the recording")
   })
 
   it("voice: with a clip for every scene, the column reads recorded and the board's times are the recordings'", () => {
@@ -944,11 +944,11 @@ describe("the Script tool's screens render", () => {
     expect(html).toContain(">Recorded<")
     expect(html).not.toContain("Record the ")
     expect(html).toContain("Record again")
-    // Scene 2 begins where scene 1's ten seconds end, and the scene has one card, with its frame and its clip.
+    // Scene 2 begins where scene 1's ten seconds end, and the scene has one card, with its frame and its recording.
     expect(html.split("0:10 to 0:30").length).toBe(2)
     const first = html.slice(html.indexOf('id="scene-1"'), html.indexOf('id="scene-2"'))
     expect(first).toContain("Frame of scene 1")
-    expect(first).toContain("Clip of scene 1")
+    expect(first).toContain("Recording of scene 1")
     // Under the storyboard, the summary says the times are the recordings', and how long they come to.
     expect(html).toContain("in the recorded voice-over")
     expect(html).toContain(`${durationLabel((10_000 * (n * (n + 1))) / 2 / 1000)} as recorded`)

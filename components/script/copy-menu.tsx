@@ -38,7 +38,7 @@ export function CopyMenu({ script }: { script: ScriptView }) {
         <Choice
           icon={FilmStripIcon}
           name="Storyboard"
-          what={linked ? "The scenes table, with links to the pictures and clips" : "Ready once a scene is drawn or recorded"}
+          what={linked ? "The scenes table, with links to the pictures and recordings" : "Ready once a scene is drawn or recorded"}
           disabled={!linked}
           onCopy={() => copyStoryboard(script)}
         />
@@ -105,9 +105,9 @@ function copyStoryboard(script: ScriptView) {
   const links = storyboardLinks(script)
   const [linked, keep] =
     links.pictures && links.sounds
-      ? ["a link to each picture and to each clip", "what"]
+      ? ["a link to each picture and to each recording", "what"]
       : links.sounds
-        ? ["and a link to each clip", "the sounds"]
+        ? ["and a link to each recording", "the sounds"]
         : ["and a link to each picture", "the pictures"]
   return put(scenesAsText(script.title, timedScenes(script), links), {
     copied: `The storyboard is on your clipboard as a table: scene, start, end, visual, audio, text, words, ${linked}. The links work for an hour; save ${keep} you want to keep.`,
