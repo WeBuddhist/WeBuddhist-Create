@@ -3,7 +3,18 @@ import { randomUUID } from "node:crypto"
 import { and, eq, gt, inArray, lt, notExists, or, sql } from "drizzle-orm"
 
 import type { Db } from "@/lib/db"
-import { mediaAssets, postMedia, scriptCharacters, scriptAudio, scriptFrames, storybooks, type MediaAssetRow } from "@/lib/db/schema"
+import { MAX_SOUND_BYTES, MAX_SOURCE_BYTES, SOUND_MIMES, SOURCE_MIMES, SOURCE_QUOTA_BYTES } from "@/lib/clipper/rules"
+import {
+  clipperClips,
+  clipperSources,
+  mediaAssets,
+  postMedia,
+  scriptCharacters,
+  scriptAudio,
+  scriptFrames,
+  storybooks,
+  type MediaAssetRow,
+} from "@/lib/db/schema"
 import {
   AUDIO_MIMES,
   IMAGE_MIMES,
@@ -28,7 +39,12 @@ import * as storage from "@/lib/storage"
                      the file ready
 
    Every function takes the signed-in user's id and touches only that
-   user's rows. */
+   user's rows.
+
+   A creator has two rooms. "posts" holds what they post and what the
+   studio makes for them. "sources" is the larger room for the long videos
+   the Clipper cuts from, and each talk's sound beside its video
+   (lib/clipper/rules.ts); filling one leaves the other as it was. */
 
 /** A refusal the creator should read, as opposed to a bug. */
 export class MediaError extends Error {
@@ -48,9 +64,13 @@ export type UploadRequest = {
   durationMs?: number | null
 }
 
+/** What an upload is for: a post, or the Clipper's video or the sound taken out of it. */
+export type UploadAs = "post" | "source" | "sound"
+export type Allowance = "posts" | "sources"
+
 export type UploadPlan = {
   assetId: string
-  kind: "image" | "video"
+  kind: "image" | "video" | "audio"
   upload: { type: "single"; url: string } | { type: "multipart"; partBytes: number; partCount: number }
 }
 
@@ -63,29 +83,58 @@ const EXTENSIONS: Record<string, string> = {
   "video/quicktime": "mov",
   "audio/wav": "wav",
   "audio/mpeg": "mp3",
+  "audio/webm": "webm",
+  "audio/mp4": "m4a",
 }
 
 const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000).toLocaleString("en")} MB`
 
-export async function storageUsed(db: Db, userId: string) {
+export async function storageUsed(db: Db, userId: string, allowance: Allowance = "posts") {
   const [row] = await db
     .select({ bytes: sql<string>`coalesce(sum(${mediaAssets.bytes}), 0)` })
     .from(mediaAssets)
-    .where(and(eq(mediaAssets.userId, userId), inArray(mediaAssets.status, ["uploading", "ready"])))
+    .where(and(eq(mediaAssets.userId, userId), eq(mediaAssets.allowance, allowance), inArray(mediaAssets.status, ["uploading", "ready"])))
   return Number(row.bytes)
 }
 
-export async function createUpload(db: Db, userId: string, request: UploadRequest): Promise<UploadPlan> {
+const gigabytes = (bytes: number) => `${(bytes / 1_000_000_000).toLocaleString("en", { maximumFractionDigits: 1 })} GB`
+
+/** What kind of file this upload is and how large it may be, or a refusal. */
+function admit(request: UploadRequest, as: UploadAs): { kind: UploadPlan["kind"]; allowance: Allowance } {
+  if (!Number.isInteger(request.bytes) || request.bytes <= 0) throw new MediaError("That file is empty.")
+  if (as === "source") {
+    if (!(SOURCE_MIMES as readonly string[]).includes(request.mime)) throw new MediaError("The Clipper takes MP4 and MOV video.")
+    if (request.bytes > MAX_SOURCE_BYTES)
+      throw new MediaError(`A video can be up to ${gigabytes(MAX_SOURCE_BYTES)}; this one is ${gigabytes(request.bytes)}.`)
+    return { kind: "video", allowance: "sources" }
+  }
+  if (as === "sound") {
+    if (!(SOUND_MIMES as readonly string[]).includes(request.mime) || request.bytes > MAX_SOUND_BYTES)
+      throw new MediaError(
+        "The sound of that video could not be prepared for the studio. Try another browser, or another copy of the video.",
+      )
+    return { kind: "audio", allowance: "sources" }
+  }
   const kind = mediaKindOf(request.mime)
   if (!kind) throw new MediaError("The studio takes JPEG, PNG, WebP and GIF images, and MP4 and MOV video.")
-  if (!Number.isInteger(request.bytes) || request.bytes <= 0) throw new MediaError("That file is empty.")
   const limit = kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES
   if (request.bytes > limit) {
     throw new MediaError(
       `${kind === "image" ? "Images" : "Videos"} can be up to ${megabytes(limit)}; this one is ${megabytes(request.bytes)}.`,
     )
   }
-  if ((await storageUsed(db, userId)) + request.bytes > STORAGE_QUOTA_BYTES) {
+  return { kind, allowance: "posts" }
+}
+
+export async function createUpload(db: Db, userId: string, request: UploadRequest, as: UploadAs = "post"): Promise<UploadPlan> {
+  const { kind, allowance } = admit(request, as)
+  const used = await storageUsed(db, userId, allowance)
+  if (allowance === "sources" && used + request.bytes > SOURCE_QUOTA_BYTES) {
+    throw new MediaError(
+      `This would take you past the ${gigabytes(SOURCE_QUOTA_BYTES)} of video each creator can keep in the Clipper. Delete a video you have finished with and try again.`,
+    )
+  }
+  if (allowance === "posts" && used + request.bytes > STORAGE_QUOTA_BYTES) {
     throw new MediaError(
       `This would take you past the ${megabytes(STORAGE_QUOTA_BYTES)} each creator can keep in the studio. Delete posts you no longer need and try again.`,
     )
@@ -101,6 +150,7 @@ export async function createUpload(db: Db, userId: string, request: UploadReques
     id,
     userId,
     kind,
+    allowance,
     storageKey,
     uploadId,
     mime: request.mime,
@@ -173,7 +223,7 @@ export async function completeUpload(
 
   const opening = await storage.read(asset.storageKey, { start: 0, end: Math.min(asset.bytes, 65_536) - 1 })
   const sniffed = sniffMime(opening)
-  if (!sniffed || !mimesAgree(asset.mime, sniffed)) return reject("That file is not the kind of image or video its name says it is.")
+  if (!sniffed || !mimesAgree(asset.mime, sniffed)) return reject("That file is not the kind of image, video or sound its name says it is.")
 
   // An image carries its own size; a video's is what the browser measured.
   const measured = asset.kind === "image" ? imageSize(opening, sniffed) : null
@@ -269,8 +319,9 @@ export async function viewAssets(db: Pick<Db, "select">, userId: string, ids: st
 /* Whether nothing in the studio names a file any more: no post, no
    character, no frame, no clip and no storybook. Every removal asks this
    one question, so a file two things share (a frame that is also in a
-   storybook) stays until the last of them lets go of it. A new table that
-   names files is added here. */
+   storybook) stays until the last of them lets go of it. The Clipper's
+   sources and clips name files too. A new table that names files is
+   added here. */
 const unused = (db: Pick<Db, "select">) => {
   const one = { one: sql`1` }
   return and(
@@ -289,6 +340,13 @@ const unused = (db: Pick<Db, "select">) => {
         .from(storybooks)
         .where(sql`${storybooks.pictureIds} @> array[${mediaAssets.id}]`),
     ),
+    notExists(
+      db
+        .select(one)
+        .from(clipperSources)
+        .where(or(eq(clipperSources.videoAssetId, mediaAssets.id), eq(clipperSources.soundAssetId, mediaAssets.id))),
+    ),
+    notExists(db.select(one).from(clipperClips).where(eq(clipperClips.assetId, mediaAssets.id))),
   )
 }
 
@@ -301,7 +359,7 @@ export async function deleteAsset(db: Db, userId: string, assetId: string) {
     .select({ id: mediaAssets.id })
     .from(mediaAssets)
     .where(and(own, unused(db)))
-  if (!free) throw new MediaError("A post or a story is using that file. Remove it from there first.")
+  if (!free) throw new MediaError("A post, a story or the Clipper is using that file. Remove it from there first.")
   await discard(db, asset)
 }
 

@@ -15,13 +15,15 @@ export function sniffMime(bytes: Uint8Array): string | null {
   if (box === "ftyp") return ascii(bytes, 8, 12).startsWith("qt") ? "video/quicktime" : "video/mp4"
   // Older QuickTime files open with one of these boxes and no "ftyp".
   if (["moov", "mdat", "wide", "free", "skip"].includes(box)) return "video/quicktime"
+  // WebM, which the studio takes only as the sound of a Clipper source.
+  if (starts(bytes, 0x1a, 0x45, 0xdf, 0xa3)) return "audio/webm"
   return null
 }
 
-/** MP4 and MOV share a container; a phone's .mov is often declared either way. */
+/** MP4 and MOV share a container; a phone's .mov is often declared either way. Sound alone in that container (M4A) opens the same way. */
 export function mimesAgree(declared: string, sniffed: string) {
   const video = ["video/mp4", "video/quicktime"]
-  return declared === sniffed || (video.includes(declared) && video.includes(sniffed))
+  return declared === sniffed || ([...video, "audio/mp4"].includes(declared) && video.includes(sniffed))
 }
 
 export function imageSize(bytes: Uint8Array, mime: string): { width: number; height: number } | null {

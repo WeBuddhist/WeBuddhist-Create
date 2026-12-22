@@ -137,9 +137,13 @@ export async function stream(key: string): Promise<ReadableStream<Uint8Array>> {
   return found.Body.transformToWebStream() as ReadableStream<Uint8Array>
 }
 
-/** A link anyone holding it can GET the file from, until it expires. */
-export function presignGet(key: string, expiresIn = 60 * 60) {
-  return getSignedUrl(config().client, new GetObjectCommand(target(key)), { expiresIn })
+/** A link anyone holding it can GET the file from, until it expires. With `saveAs`, the browser saves the file under that name and does not open it. */
+export function presignGet(key: string, expiresIn = 60 * 60, saveAs?: string) {
+  // The plain name for browsers that read nothing else, and the real one beside it.
+  const disposition = saveAs
+    ? `attachment; filename="${saveAs.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(saveAs)}`
+    : undefined
+  return getSignedUrl(config().client, new GetObjectCommand({ ...target(key), ResponseContentDisposition: disposition }), { expiresIn })
 }
 
 export async function remove(key: string) {
