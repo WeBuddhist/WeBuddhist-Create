@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { ArrowCounterClockwiseIcon, BooksIcon, ChatTextIcon, MagnifyingGlassIcon, PenNibIcon, WarningCircleIcon } from "@/components/icons"
+import { ArrowCounterClockwiseIcon, BooksIcon, ChatTextIcon, MagnifyingGlassIcon, WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,7 +19,6 @@ import { count, searchLines, TraceSteps, type TraceStep } from "@/components/lib
 import { PassageCard } from "@/components/library/passage-card"
 import { PromptInput } from "@/components/script/prompt-input"
 import { isOver, readLines, takeSearch, type Search } from "@/components/script/use-generate"
-import { HowItWorks, type Step } from "@/components/studio/how-it-works"
 import type { FindLine } from "@/app/api/library/find/route"
 import type { FoundPassage } from "@/lib/script/agents/finder"
 import { MAX_PROMPT_LENGTH } from "@/lib/script/rules"
@@ -40,21 +39,6 @@ const suggestions = [
 ]
 
 const HELP = "library-question-help"
-
-/* What the tool does, shown until the first search. */
-const STEPS: Step[] = [
-  { icon: MagnifyingGlassIcon, title: "Ask in your own words", line: "A teaching, a theme, a saying you half remember, in any language." },
-  {
-    icon: BooksIcon,
-    title: "The WeBuddhist library is searched",
-    line: "The passages that answer are chosen for you, each with its source and why it fits.",
-  },
-  {
-    icon: PenNibIcon,
-    title: "Quote it, or build on it",
-    line: "Copy a passage as a citation, or take it to Write and have a story written from it.",
-  },
-]
 
 type Found = {
   question: string
@@ -143,10 +127,6 @@ export function LibrarySearch({ modelReady, libraryReady }: Props) {
           </p>
         )}
       </div>
-
-      {found ? null : (
-        <HowItWorks tool="library" id="how-the-library-works" heading="Passages to quote, with their sources" steps={STEPS} />
-      )}
 
       <div className="flex flex-col gap-2">
         {!modelReady ? (

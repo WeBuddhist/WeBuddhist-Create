@@ -11,11 +11,9 @@ import {
   BooksIcon,
   ChatTextIcon,
   CopyIcon,
-  FilmSlateIcon,
   MagnifyingGlassIcon,
   MapTrifoldIcon,
   PenNibIcon,
-  TextAlignLeftIcon,
   WarningCircleIcon,
   WifiSlashIcon,
   XIcon,
@@ -52,7 +50,6 @@ import { ScriptText, sourceAnchor } from "@/components/script/script-text"
 import { SkillPicker } from "@/components/script/skill-picker"
 import { isOver, isRunning, openTurn, useGenerate, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
-import { HowItWorks, type Step as HowStep } from "@/components/studio/how-it-works"
 import type { ScriptView } from "@/lib/scripts"
 import {
   citedKeys,
@@ -88,17 +85,6 @@ type Props = {
 }
 
 const HELP = "script-prompt-help"
-
-/* What the tool does, shown until the first story is asked for. */
-const STEPS: HowStep[] = [
-  { icon: PenNibIcon, title: "Say what it is about", line: "Who it is for, the tradition, the tone, and how long it should run." },
-  {
-    icon: TextAlignLeftIcon,
-    title: "Check the plan, then read the script",
-    line: "A plan comes first, for you to change. Then the script is written scene by scene, its WeBuddhist library passages beside it.",
-  },
-  { icon: FilmSlateIcon, title: "Give it pictures and a voice", line: "Characters, a storyboard, a voice-over, and a storybook to read." },
-]
 
 /* The thread is as wide as the studio's header (app/studio/script/page.tsx).
    A script in it is not: a line that long is lost by the eye on its way
@@ -191,9 +177,6 @@ export function ScriptChat({
               ? format.detail
               : "Say what it is about, and anything else that matters: who it is for, the tradition, the tone, the characters. The story is written as a script, scene by scene, at the length you choose, and where it draws on a text in the WeBuddhist library the passage is kept beside it."}
           </p>
-          <div className="mt-2 text-left">
-            <HowItWorks tool="script" id="how-writing-works" heading="From an idea to a script, scene by scene" steps={STEPS} />
-          </div>
         </div>
       ) : (
         <>

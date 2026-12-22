@@ -2,14 +2,13 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
 
-import { NotePencilIcon, PaperPlaneTiltIcon, PlugsIcon } from "@/components/icons"
+import { PaperPlaneTiltIcon, PlugsIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { NewPostButton } from "@/components/publish/new-post-button"
 import { GalleryPager } from "@/components/publish/gallery-pager"
 import { PostGrid } from "@/components/publish/post-grid"
-import { HowItWorks, type Step } from "@/components/studio/how-it-works"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { GALLERY_PAGE_SIZE, listPostsPage, type PostFilter } from "@/lib/posts"
@@ -20,7 +19,7 @@ import { cn } from "@/lib/utils"
 export const metadata: Metadata = { title: "Gallery" }
 
 const filters: { id: PostFilter; label: string; none: string }[] = [
-  { id: "all", label: "All", none: "" },
+  { id: "all", label: "All", none: "Write a post once and send it to every account you choose." },
   { id: "drafts", label: "Drafts", none: "Nothing is waiting to be finished." },
   { id: "scheduled", label: "Scheduled", none: "Nothing is on the schedule." },
   { id: "published", label: "Published", none: "Nothing has gone out yet." },
@@ -28,21 +27,6 @@ const filters: { id: PostFilter; label: string; none: string }[] = [
 ]
 
 const GALLERY = "/studio/publish/gallery"
-
-/* What publishing is, shown until the first post is written. */
-const STEPS: Step[] = [
-  { icon: PlugsIcon, title: "Connect your accounts", line: "Each social account is connected once, and its sign-in kept encrypted." },
-  {
-    icon: NotePencilIcon,
-    title: "Write a post once",
-    line: "Words and a picture or a video, checked against each network's rules as you write.",
-  },
-  {
-    icon: PaperPlaneTiltIcon,
-    title: "Send it, or schedule it",
-    line: "It goes to every account you chose, and what went out, or did not, is kept here.",
-  },
-]
 
 /* The gallery as a grid: a creator's posts, newest change first, or one
    kind of them, twelve to a page (?page=2). Only the page asked for is
@@ -75,8 +59,8 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">
     if (to > 1) query.set("page", String(to))
     return query.size ? `${GALLERY}?${query}` : GALLERY
   }
-  // Nothing connected: connecting comes before writing.
-  const starting = accounts.length === 0
+  // Nothing written and nothing connected: connecting comes first.
+  const starting = filter.id === "all" && posts.length === 0 && accounts.length === 0
 
   return (
     <div data-fill-screen className="flex min-h-0 flex-1 flex-col gap-6">
@@ -95,27 +79,38 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">
           </Link>
         ))}
       </nav>
-      {filter.id === "all" && posts.length === 0 ? (
-        // Nothing written yet: how it works, and the first step, which is connecting when nothing is connected.
-        <HowItWorks tool="publish" id="how-publishing-works" heading="Write once, post everywhere" steps={STEPS}>
-          {starting ? (
+      {starting ? (
+        <Empty className="rounded-lg border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PlugsIcon />
+            </EmptyMedia>
+            <EmptyTitle>Connect an account to get started</EmptyTitle>
+            <EmptyDescription>
+              The studio publishes to your own social accounts. Connect one, then write a post once and send it to every account you choose.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
             <Button render={<Link href="/studio/publish/accounts" />} nativeButton={false}>
               <PlugsIcon data-icon="inline-start" />
               Connect an account
             </Button>
-          ) : (
-            <NewPostButton />
-          )}
-        </HowItWorks>
+          </EmptyContent>
+        </Empty>
       ) : posts.length === 0 ? (
         <Empty className="rounded-lg border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <PaperPlaneTiltIcon />
             </EmptyMedia>
-            <EmptyTitle>No {filter.label.toLowerCase()} posts</EmptyTitle>
+            <EmptyTitle>{filter.id === "all" ? "No posts yet" : `No ${filter.label.toLowerCase()} posts`}</EmptyTitle>
             <EmptyDescription>{filter.none}</EmptyDescription>
           </EmptyHeader>
+          {filter.id === "all" ? (
+            <EmptyContent>
+              <NewPostButton />
+            </EmptyContent>
+          ) : null}
         </Empty>
       ) : (
         <>
