@@ -100,6 +100,7 @@ export const drawings = {
   CornersOut: [corner, ...turn(90, corner), ...turn(180, corner), ...turn(270, corner)],
   CornersIn: [cornerIn, ...turn(90, cornerIn), ...turn(180, cornerIn), ...turn(270, cornerIn)],
   DownloadSimple: [line("M12 3.8 L12 14.6"), line("M7.4 10.4 L12 15 L16.6 10.4"), line("M4.4 19.8 L19.6 19.8")],
+  UploadSimple: [line("M12 15.4 L12 4.4"), line("M7.4 8.8 L12 4.2 L16.6 8.8"), line("M4.4 19.8 L19.6 19.8")],
   SignOut: [
     line("M10 4.4 L6 4.4 Q4.4 4.4 4.4 6 L4.4 18 Q4.4 19.6 6 19.6 L10 19.6"),
     line("M10.4 12 L20 12"),
@@ -208,6 +209,13 @@ export const drawings = {
     line("M16.4 12 L20 12", 1.6),
   ],
   FilmSlate: [line(box(3.8, 10.2, 16.4, 10, 1.4)), fill("M3.2 6.4 L18.8 2.6 L19.6 5.8 L4 9.6 Z")],
+  Scissors: [line(ring(6.2, 7, 2.7), 1.9), line(ring(6.2, 17, 2.7), 1.9), line("M8.5 8.6 L20.6 17.4", 2), line("M8.5 15.4 L20.6 6.6", 2)],
+  /* A clip's words written on it: a screen with two lines along its foot. */
+  Subtitles: [line(box(3.2, 4.8, 17.6, 14.4, 1.6)), line("M7 11.6 L12.4 11.6", 1.8), line("M7 15.4 L17 15.4", 1.8)],
+  /* The three shapes a clip's picture can take (lib/clipper/rules.ts): an upright screen filled, an upright screen with the whole picture across its middle, and the picture as filmed. */
+  FrameUpright: [line(box(6.6, 2.6, 10.8, 18.8, 1.8), 1.9), fill(box(9.4, 5.6, 5.2, 12.8, 0.5))],
+  FrameUprightWhole: [line(box(6.6, 2.6, 10.8, 18.8, 1.8), 1.9), fill(box(8.9, 9, 6.2, 6, 0.5))],
+  FrameWide: [line(box(2.6, 6.2, 18.8, 11.6, 1.8), 1.9), fill(box(5.6, 9, 12.8, 6, 0.5))],
   Desktop: [line(box(3.4, 4.2, 17.2, 11.8, 1.6)), line("M12 16.2 L12 19.6"), line("M8 20 L16 20")],
   TerminalWindow: [line(box(3.4, 4.4, 17.2, 15.2, 1.6)), line("M7.4 9.4 L10.4 12 L7.4 14.6", 1.8), line("M12.6 15 L16.2 15", 1.8)],
   BookOpen: book,
