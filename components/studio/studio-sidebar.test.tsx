@@ -22,22 +22,23 @@ describe("the studio's sidebar", () => {
       "/studio/publish",
       "/studio/publish/gallery",
       "/studio/publish/accounts",
+      "/studio/clipper",
     ]) {
       expect(html).toContain(`href="${href}"`)
     }
-    expect(html.match(/<a\b/g)).toHaveLength(9)
+    expect(html.match(/<a\b/g)).toHaveLength(10)
   })
 
   it("names each built tool over its pages", () => {
     const html = render("/studio")
-    for (const name of ["Library", "Script", "Publish"]) expect(html).toContain(`>${name}</h2>`)
+    for (const name of ["Library", "Script", "Publish", "Clipper"]) expect(html).toContain(`>${name}</h2>`)
   })
 
-  it("says which tools are still coming, and does not link to them", () => {
+  it("has no tool left to announce as coming", () => {
     const html = render("/studio")
-    expect(html.match(/aria-disabled="true"/g)).toHaveLength(1)
-    expect(html.match(/, coming soon/g)).toHaveLength(1)
-    expect(html).toContain("Clipper")
+    expect(studioTools.every((tool) => tool.href)).toBe(true)
+    expect(html).not.toContain('aria-disabled="true"')
+    expect(html).not.toContain("coming soon")
   })
 
   it("marks the page you are on, and only that one", () => {
@@ -50,6 +51,8 @@ describe("the studio's sidebar", () => {
       // The gallery's pages are the gallery's, though "Post" begins their address too.
       ["/studio/publish/gallery/calendar", "/studio/publish/gallery"],
       ["/studio/publish/accounts", "/studio/publish/accounts"],
+      // A video's own page is the Clipper's one place.
+      ["/studio/clipper/0d4a6e0e-6f0b-4b7c-9d58-3f2f1f6f7a10", "/studio/clipper"],
     ]) {
       const marked = current(render(pathname))
       expect(marked).toHaveLength(1)

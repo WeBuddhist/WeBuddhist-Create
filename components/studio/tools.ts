@@ -3,6 +3,7 @@ import {
   BooksIcon,
   FilesIcon,
   FilmSlateIcon,
+  FilmStripIcon,
   MagnifyingGlassIcon,
   NotePencilIcon,
   PaperPlaneTiltIcon,
@@ -98,7 +99,18 @@ export const studioTools: StudioTool[] = [
     id: "clipper",
     name: "Clipper",
     title: "Clip a long video",
-    description: "Short clips cut from a long talk, captioned and sized for each network.",
+    description: "Bring a long talk, and the moments that stand on their own are proposed as clips.",
     icon: FilmSlateIcon,
+    href: "/studio/clipper",
+    // A video's own page is under it, and is the front page's to show as current.
+    places: [
+      {
+        name: "Clip a video",
+        description: "Bring a talk and choose its clips",
+        icon: FilmStripIcon,
+        href: "/studio/clipper",
+        badge: "New",
+      },
+    ],
   },
 ]
