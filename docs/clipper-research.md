@@ -563,9 +563,71 @@ studio's: the test page is not the app.
 could write the same cues as an ASS file. It would not set them
 identically; that is still to be decided if one is built.
 
-Still unseen: the pages in a signed-in browser. They render in tests and
-the production build compiles them, but migration 0014 has not been run
-on the studio's database, so no real talk has gone through the app.
+## A window that can be widened (22 December)
+
+The developer ran migrations 0014 and 0015 and put a real talk through
+the pages, signed in. The first thing it showed: a teacher stands at one
+side of the picture and writes on a board at the other, and a 9:16
+window holds neither, or one without the other. The only other upright
+shape was the whole picture, which makes both small.
+
+"Upright, cropped" now has a second slider, Closer to Wider. It is kept
+as `spread`, 0 to 100 (`drizzle/0016_clipper_spread.sql`): the share of
+the picture's spare width added to the window, so 0 is the 9:16 window
+and 100 the whole width. `cropWindow` takes it; `renderPlan` gives a
+widened window a backdrop, so the clip is still 9:16 and the part kept
+sits across its middle on a blurred copy of itself. The library crops
+and hands each frame over at the crop's own size; the drawing that set
+the whole picture on a backdrop sets the part the same way. The frame
+over the player widens as the slider is dragged.
+
+Made in headless Chrome from the 1280x720 test video: a window widened
+by a quarter at the left edge, by half in the middle, and to the whole
+width, each 720x1280 H.264 with AAC, about a second each, each showing
+the part asked for over its blurred copy. Migration 0016 was run on the
+studio's database the same day, on the developer's word. The slider has
+not been seen in the signed-in app by anyone but them.
+
+Two things were considered and not built. A split clip (the speaker
+above, the board below) fills the screen with both, and needs two
+windows to place and a board that stays put. A crop that follows the
+speaker is the plan's later step. Neither is needed to make this talk
+usable.
+
+## The pages, redrawn (22 December)
+
+The developer asked for the pages to be easier to use, with drawings,
+and not to look generated. What the first pages got wrong, seen in
+screenshots of the real components with a talk of four clips:
+
+- Every clip showed everything at once. Four clips were 1,900 pixels of
+  sliders and buttons; ten would have been a wall. The clips are now a
+  list of lines (play, title, times, how it stands) and one of them at
+  a time is open. Opening a clip also draws its crop on the video.
+- Nothing said how a clip stood without reading its foot. Each line now
+  says Made, Changed since made, or how far the making is.
+- The three shapes were three words in pills. They are three tiles, each
+  with a drawing of what it does to the picture and a line under its
+  name.
+- "Propose clips again" was under the last clip. It is at the head of
+  the list.
+- Waiting was a spinner in a box. It is the three steps a video goes
+  through, with the one under way.
+- The front page led with an optional question, and nothing looked like
+  a place to drop a file. It is now the place to drop it; the questions
+  come once a file is in hand, and a file the Clipper cannot take is
+  refused before anything is asked. A creator with no videos sees how
+  the Clipper works, on its paper from the home page.
+- Removing a clip that had a video made of it removed the video without
+  asking. It asks.
+
+Six drawings were added to the studio's own icons for this
+(`scripts/icons/drawings.mjs`): an upload, scissors, captions, and the
+three shapes.
+
+Looked at in a preview of the real components at 390, 820 and 1180
+pixels, light and dark, in every state the page has. Not looked at in
+the signed-in app, on a phone, or with a screen reader.
 
 ## The trial still owed
 

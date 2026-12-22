@@ -783,8 +783,14 @@ choosing that fails leaves it `ready` with a message: the transcript is
 there, and clips can be marked by hand.
 
 **The page** (`components/clipper/source-desk.tsx`) asks after the
-source every three seconds while a step is under way. Once the talk is
-written down it shows the video, what was said and the clips. A clip's
+source every three seconds while a step is under way, and until the
+first clips arrive shows the three steps and the one under way
+(`components/clipper/stages.tsx`). Once the talk is written down it
+shows the video, what was said and the clips. The clips are a list of
+lines, each saying how it stands, and one of them at a time is open to
+be worked on (`components/clipper/clip-card.tsx`); which one is the
+page's to know, because the open clip's crop is the one drawn on the
+video. A clip's
 ends move a sentence at a time (`moveEdge`), a creator's own clip is
 marked by pressing its first and last sentence, and "Propose clips
 again" replaces only the proposals nobody touched. The player reads the
@@ -792,9 +798,12 @@ file the tab still holds when there is one, and the studio's copy
 otherwise.
 
 **Making a clip** happens in the browser; the service never encodes.
-The card (`components/clipper/clip-maker.tsx`) sets the clip's shape and,
-for the cropped one, where the window sits (`shapeClip`). "Make the
-clip" puts it on a queue that lives outside any page
+The open clip (`components/clipper/clip-picture.tsx`) sets its shape and,
+for the cropped one, where the window sits (`focus`) and how far it is
+widened beyond 9:16 (`spread`, up to the whole width; a widened window is
+set on a blurred copy of itself, as the whole picture is), both kept by
+`shapeClip`. "Make the
+clip" (`components/clipper/clip-maker.tsx`) puts it on a queue that lives outside any page
 (`lib/clipper/making.ts`), one clip at a time:
 
 1. `renderPlan` (`lib/clipper/rules.ts`) turns the clip and the picture's size into times, an output size, a crop or a backdrop, captions if it has them, and bitrates.

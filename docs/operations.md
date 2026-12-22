@@ -148,7 +148,7 @@ whichever key `SCRIPT_MODEL` names, and:
 | `GOOGLE_GENERATIVE_AI_API_KEY` | The same Google key the voice-over uses; the transcriber is asked with it | The Clipper's page says videos cannot be taken here |
 | `TRANSCRIBE_MODEL` | Which model writes a talk down, as `google:model` | The default in `lib/script/model.ts` |
 
-- **Migrations.** The tables arrive with `drizzle/0014_clipper.sql`, and the two columns for captions with `drizzle/0015_clipper_captions.sql`. The deploy applies them; until they have run, the Clipper's pages fail and nothing else is affected.
+- **Migrations.** The tables arrive with `drizzle/0014_clipper.sql`, the two columns for captions with `drizzle/0015_clipper_captions.sql`, and the one for a widened crop with `drizzle/0016_clipper_spread.sql`. The deploy applies them; until they have run, the Clipper's pages fail and nothing else is affected.
 - **Cost.** A creator can bring five videos in 24 hours, each 75 minutes at most, and have clips proposed twenty times (`MAX_SOURCES_PER_DAY`, `MAX_PROPOSALS_PER_DAY` in `lib/clipper/rules.ts`). Set a spending limit on the Google key in Google's console.
 - **Storage.** Source videos are large (4 GB each at most) and are counted against an allowance of their own, 20 GB a creator (`SOURCE_QUOTA_BYTES`), not against the one for posts. Deleting a video in the Clipper removes its file at once.
 - **The worker.** A talk is written down in the request that hands it over, after the answer. If the service restarts meanwhile, the step is taken up again within fifteen minutes where `PUBLISH_WORKER=on`, or when its creator next opens the video's page. A laptop without the setting still works; it recovers only through the page.
