@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm"
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -15,6 +16,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core"
 
+import type { Word } from "../clipper/rules"
 import type { Brief, ScriptSource } from "../script/rules"
 import type { Book } from "../storybook/rules"
 
@@ -132,6 +134,10 @@ export const mediaAssets = pgTable(
     kind: mediaKind("kind").notNull(),
     /** "upload" or "generated". */
     source: text("source").default("upload").notNull(),
+    /** Which room it takes up: "posts", the room every creator has for
+        what they post and make, or "sources", the larger room for the
+        long videos the Clipper cuts from (lib/clipper/rules.ts). */
+    allowance: text("allowance").default("posts").notNull(),
     status: mediaStatus("status").default("uploading").notNull(),
     storageKey: text("storage_key").notNull(),
     /** The multipart upload in progress, for a large file. */
@@ -517,7 +523,148 @@ export const storybooks = pgTable(
   ],
 )
 
+/* waiting → listening → choosing → ready | failed (lib/clipper/rules.ts,
+   SOURCE_STATUSES). */
+export const clipperSourceStatus = pgEnum("clipper_source_status", ["waiting", "listening", "choosing", "ready", "failed"])
+
+/* A long video a creator brought to the Clipper, and where the studio is
+   with it. The video and its sound are files in `media_assets`; the sound
+   is what the transcriber hears, taken out of the video by the creator's
+   browser. A step (listening, choosing) is held under a lease, so a
+   worker that vanished is noticed and the step is taken again
+   (lib/clipper/worker.ts). A source the creator deleted keeps its row for
+   a day, without its files, because the day's allowance of sources is
+   counted from these rows. Written only in lib/clipper/sources.ts. */
+export const clipperSources = pgTable(
+  "clipper_sources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The video. Null once it has been deleted. */
+    videoAssetId: uuid("video_asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    /** The talk's sound, for the transcriber. Null until the browser has sent it. */
+    soundAssetId: uuid("sound_asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    /** What the creator asked the clips to be about, if anything. */
+    note: text("note").default("").notNull(),
+    /** The longest clip to propose, in seconds (lib/clipper/rules.ts, LONGEST). */
+    longestSeconds: integer("longest_seconds").default(90).notNull(),
+    /** The language most of the talk is in, as the transcriber heard it. */
+    language: text("language"),
+    /** How long the video runs: as the browser measured it, or failing that where the transcript ends. */
+    durationMs: integer("duration_ms"),
+    status: clipperSourceStatus("status").default("waiting").notNull(),
+    /** Why the last step failed, in words for the creator. */
+    errorMessage: text("error_message"),
+    /** How many times the step under way has been tried. */
+    attempts: integer("attempts").default(0).notNull(),
+    /** While a worker holds the step. One that has passed means the worker is gone. */
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    /** When the step may next be tried, after a failure. */
+    runAt: timestamp("run_at", { withTimezone: true }),
+    /** Each time clips were proposed, for the day's allowance. */
+    proposedAt: timestamp("proposed_at", { withTimezone: true })
+      .array()
+      .default(sql`'{}'::timestamptz[]`)
+      .notNull(),
+    /** Which model proposed the clips, and what the last proposal used. */
+    model: text("model"),
+    usage: jsonb("usage").$type<Record<string, number>>(),
+    /** When the creator deleted it. Its files, transcript and clips are gone from then. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("clipper_sources_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("clipper_sources_in_progress_idx")
+      .on(table.runAt)
+      .where(sql`${table.status} in ('listening', 'choosing')`),
+    index("clipper_sources_video_asset_id_idx").on(table.videoAssetId),
+    index("clipper_sources_sound_asset_id_idx").on(table.soundAssetId),
+  ],
+)
+
+/* What was heard in a source: every word with its times, in the one
+   shape all transcribers are turned into. Kept apart from the source so
+   that a list of sources stays light. Sentences are not stored: they are
+   worked out from the words the same way every time (lib/clipper/rules.ts,
+   sentences()). Written only in lib/clipper/sources.ts. */
+export const clipperTranscripts = pgTable("clipper_transcripts", {
+  sourceId: uuid("source_id")
+    .primaryKey()
+    .references(() => clipperSources.id, { onDelete: "cascade" }),
+  /** Which transcriber heard it ("google:gemini-transcribe-1"). */
+  service: text("service").notNull(),
+  words: jsonb("words").$type<Word[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+})
+
+/* proposed: a start and an end on a source, and nothing made of it.
+   making → made | failed: the clip as a video file of its own. */
+export const clipperClipStatus = pgEnum("clipper_clip_status", ["proposed", "making", "made", "failed"])
+
+/* A clip: a start and an end on a source, with a title. The AI proposes
+   them and the creator marks their own; nothing is cut until the creator
+   asks. A made clip is a video in `media_assets`, and `made_from` is what
+   it was made from, so a clip whose ends or shape have changed since
+   reads as out of date. Written only in lib/clipper/clips.ts. */
+export const clipperClips = pgTable(
+  "clipper_clips",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => clipperSources.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    startMs: integer("start_ms").notNull(),
+    endMs: integer("end_ms").notNull(),
+    title: text("title").notNull(),
+    /** Why it stands alone, as the AI put it. Empty for a clip the creator marked. */
+    reason: text("reason").default("").notNull(),
+    /** "proposed" by the AI, or the creator's "own". */
+    origin: text("origin").default("proposed").notNull(),
+    /** Its place among the clips of its proposal, best first, from 0. */
+    sort: integer("sort").default(0).notNull(),
+    /** When the creator changed it. A proposal that was never changed gives way to the next proposal. */
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    /** The picture's shape: "upright-crop", "upright-blur" or "wide". */
+    shape: text("shape").default("upright-crop").notNull(),
+    /** For a crop, which part of the picture shows, in hundredths: 0 is its left edge, 100 its right. */
+    focus: integer("focus").default(50).notNull(),
+    /** Whether its words are written on the picture. */
+    captions: boolean("captions").default(false).notNull(),
+    /** The caption lines the creator put right, each by the place of its first word in the talk (lib/clipper/captions.ts). */
+    captionEdits: jsonb("caption_edits").$type<Record<string, string>>().default({}).notNull(),
+    status: clipperClipStatus("status").default("proposed").notNull(),
+    /** The made clip. */
+    assetId: uuid("asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    /** The start, end, shape, focus and captions the made clip was made from. `captions` is absent or null for a clip made without them. */
+    madeFrom: jsonb("made_from").$type<{
+      startMs: number
+      endMs: number
+      shape: string
+      focus: number
+      captions?: Record<string, string> | null
+    }>(),
+    /** Why it could not be made, in words for the creator. */
+    errorMessage: text("error_message"),
+    ...timestamps,
+  },
+  (table) => [
+    index("clipper_clips_source_id_sort_idx").on(table.sourceId, table.sort),
+    index("clipper_clips_asset_id_idx").on(table.assetId),
+    check("clipper_clips_ends_after_it_starts", sql`${table.endMs} > ${table.startMs} and ${table.startMs} >= 0`),
+  ],
+)
+
 export type StorybookRow = typeof storybooks.$inferSelect
+export type ClipperSourceRow = typeof clipperSources.$inferSelect
+export type ClipperTranscriptRow = typeof clipperTranscripts.$inferSelect
+export type ClipperClipRow = typeof clipperClips.$inferSelect
 export type MediaAssetRow = typeof mediaAssets.$inferSelect
 export type ScriptAudioRow = typeof scriptAudio.$inferSelect
 export type ScriptCharacterRow = typeof scriptCharacters.$inferSelect
