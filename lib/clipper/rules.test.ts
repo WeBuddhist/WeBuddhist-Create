@@ -271,6 +271,35 @@ describe("the job of making a clip", () => {
     expect(cropWindow({ width: 1080, height: 2340 }, 0)).toEqual({ left: 0, top: 210, width: 1080, height: 1920 })
   })
 
+  it("widens the window by the spread, as far as the whole picture", () => {
+    expect(cropWindow(hd, 50, 0)).toEqual(cropWindow(hd, 50))
+    expect(cropWindow(hd, 50, 50)).toEqual({ left: 328, top: 0, width: 1264, height: 1080 })
+    // Still placed by the focus, within what room is left.
+    expect(cropWindow(hd, 0, 50).left).toBe(0)
+    expect(cropWindow(hd, 100, 50).left).toBe(1920 - 1264)
+    expect(cropWindow(hd, 20, 100)).toEqual({ left: 0, top: 0, width: 1920, height: 1080 })
+    // Out of range or not a number: the nearest end, or not widened. A picture of an odd width is never asked for more than it has.
+    expect(cropWindow(hd, 50, 140).width).toBe(1920)
+    expect(cropWindow(hd, 50, Number.NaN).width).toBe(608)
+    expect(cropWindow({ width: 853, height: 480 }, 50, 100).width).toBe(853)
+    // A picture narrower than upright has nothing to widen into.
+    expect(cropWindow({ width: 1080, height: 2340 }, 0, 100)).toEqual(cropWindow({ width: 1080, height: 2340 }, 0))
+  })
+
+  it("sets a widened window on a backdrop, in an upright clip of the same size", () => {
+    expect(renderPlan(made({ spread: 50 }), hd)).toMatchObject({
+      width: 720,
+      height: 1280,
+      crop: { left: 328, top: 0, width: 1264, height: 1080 },
+      backdrop: true,
+    })
+    expect(renderPlan(made({ spread: 0 }), hd)).toMatchObject({ crop: { width: 608 }, backdrop: false })
+    expect(renderPlan(made({ spread: 100 }), { width: 1080, height: 2340 })).toMatchObject({ backdrop: false })
+    // The other shapes take no notice of it.
+    expect(renderPlan(made({ shape: "wide", spread: 50 }), hd)).toMatchObject({ crop: null, backdrop: false })
+    expect(renderPlan(made({ shape: "upright-blur", spread: 50 }), hd)).toMatchObject({ crop: null, backdrop: true })
+  })
+
   it("makes an upright clip 9 by 16, no smaller than 720 by 1280 and no larger than 1080 by 1920", () => {
     expect(renderPlan(made(), hd)).toMatchObject({ width: 720, height: 1280, backdrop: false })
     expect(renderPlan(made(), uhd)).toMatchObject({ width: 1080, height: 1920, crop: { width: 1216, height: 2160 } })
@@ -302,6 +331,11 @@ describe("the job of making a clip", () => {
     expect(sameMade(made(), made({ shape: "wide" }))).toBe(false)
     // The focus means nothing to a shape that does not crop.
     expect(sameMade(made({ shape: "wide", focus: 10 }), made({ shape: "wide", focus: 90 }))).toBe(true)
+    // Nor does the spread; and a clip made before windows could be widened was made with none.
+    expect(sameMade(made(), made({ spread: 30 }))).toBe(false)
+    expect(sameMade(made({ spread: 30 }), made({ spread: 30 }))).toBe(true)
+    expect(sameMade(made(), made({ spread: 0 }))).toBe(true)
+    expect(sameMade(made({ shape: "wide", spread: 10 }), made({ shape: "wide" }))).toBe(true)
   })
 
   it("counts a clip's captions as part of what it was made from", () => {

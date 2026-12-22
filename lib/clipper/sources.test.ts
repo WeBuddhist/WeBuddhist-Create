@@ -400,7 +400,7 @@ describe("a clip made into a video", () => {
     const sourceId = await bring()
     await runSource(db(), sourceId, services())
     const [clip] = (await getSource(db(), userId, sourceId))!.clips
-    expect(clip).toMatchObject({ status: "proposed", shape: "upright-crop", focus: 50, file: null })
+    expect(clip).toMatchObject({ status: "proposed", shape: "upright-crop", focus: 50, spread: 0, file: null })
     await expect(madeClip(db(), userId, clip.id)).rejects.toThrow(/Make the clip first/)
 
     const made = await makeIt(clip)
@@ -414,15 +414,24 @@ describe("a clip made into a video", () => {
 
     const moved = await moveClipEdge(db(), userId, clip.id, "end", "later")
     expect(moved.file).toMatchObject({ assetId: made.file?.assetId, current: false })
-    const shaped = await shapeClip(db(), userId, clip.id, { shape: "wide", focus: 80 })
-    expect(shaped).toMatchObject({ shape: "wide", focus: 50, file: { current: false } })
-    await expect(shapeClip(db(), userId, clip.id, { shape: "round", focus: 50 })).rejects.toThrow(/not a shape/)
+    const shaped = await shapeClip(db(), userId, clip.id, { shape: "wide", focus: 80, spread: 40 })
+    expect(shaped).toMatchObject({ shape: "wide", focus: 50, spread: 0, file: { current: false } })
+    await expect(shapeClip(db(), userId, clip.id, { shape: "round", focus: 50, spread: 0 })).rejects.toThrow(/not a shape/)
 
     // Made again: the new video takes the place of the old, which is removed.
     const again = await makeIt(shaped)
     expect(again.file).toMatchObject({ current: true })
     expect(again.file?.assetId).not.toBe(made.file?.assetId)
     expect(await assets()).not.toContain(made.file?.assetId)
+
+    // Its window widened: kept within range, and the video is of the clip as it was until it is made again.
+    const widened = await shapeClip(db(), userId, clip.id, { shape: "upright-crop", focus: 30, spread: 140 })
+    expect(widened).toMatchObject({ shape: "upright-crop", focus: 30, spread: 100, file: { current: false } })
+    const closer = await shapeClip(db(), userId, clip.id, { shape: "upright-crop", focus: 30, spread: 45 })
+    expect((await makeIt(closer)).file).toMatchObject({ current: true })
+    expect((await shapeClip(db(), userId, clip.id, { shape: "upright-crop", focus: 30, spread: 50 })).file).toMatchObject({
+      current: false,
+    })
   })
 
   it("has captions when its creator turns them on, with the lines they put right", async () => {

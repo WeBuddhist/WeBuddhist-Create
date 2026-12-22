@@ -313,7 +313,10 @@ export function refusalForSource(file: { type: string; size: number }, durationM
    A talk is filmed wide and watched upright. "upright-crop" keeps a
    9:16 window of the picture, placed by `focus`; "upright-blur" keeps the
    whole picture, set on a blurred copy of itself that fills the rest;
-   "wide" leaves the picture as it is. `renderPlan` turns a clip and the
+   "wide" leaves the picture as it is. A window too narrow for what
+   matters (a teacher and the board beside them) is widened by `spread`,
+   as far as the whole picture: what it then keeps is set on a blurred
+   copy of itself, as the whole picture is. `renderPlan` turns a clip and the
    size of its video into the job itself: what to cut, what to crop and
    how large the result is. Whatever makes the clip (the creator's browser
    today, lib/clipper/make.ts) follows the plan and decides nothing. */
@@ -327,6 +330,12 @@ export const SHAPE_NAMES: Record<Shape, string> = {
   "upright-blur": "Upright, whole picture",
   wide: "As filmed",
 }
+/** What each shape gives, in a few words, beside its name. */
+export const SHAPE_HINTS: Record<Shape, string> = {
+  "upright-crop": "Fills a phone screen",
+  "upright-blur": "Nothing is cut off",
+  wide: "Stays as it is",
+}
 
 /* Captions: the words of the clip written on its picture, a line or two
    at a time, as they are said (lib/clipper/captions.ts). A creator turns
@@ -339,8 +348,11 @@ export const MAX_CAPTION_LENGTH = 90
 /** One caption of a clip: when it shows, in milliseconds from the clip's start, and what it says. Empty words show nothing. */
 export type ShownCue = { key: number; startMs: number; endMs: number; text: string }
 
-/** What a made clip was made from. A clip whose start, end, shape or captions have changed since is no longer current. `captions` is null without them, and otherwise the lines the creator corrected. */
-export type Made = { startMs: number; endMs: number; shape: Shape; focus: number; captions?: CaptionEdits | null }
+/** What a made clip was made from. A clip whose start, end, shape or captions have changed since is no longer current. `spread` is absent for a window that was not widened. `captions` is null without them, and otherwise the lines the creator corrected. */
+export type Made = { startMs: number; endMs: number; shape: Shape; focus: number; spread?: number; captions?: CaptionEdits | null }
+
+/** Which part of the picture an upright crop keeps: where its window sits, and how far it is widened. */
+export type Framing = { focus: number; spread: number }
 
 const sameEdits = (a: CaptionEdits | null | undefined, b: CaptionEdits | null | undefined) => {
   if (!a || !b) return !a && !b
@@ -352,11 +364,16 @@ const sameEdits = (a: CaptionEdits | null | undefined, b: CaptionEdits | null | 
 export const tidyFocus = (shape: Shape, focus: number) =>
   shape === "upright-crop" && Number.isFinite(focus) ? Math.min(100, Math.max(0, Math.round(focus))) : 50
 
+/** The spread as it is kept: a whole number from 0 (the upright window alone) to 100 (the whole width), and 0 for a shape that does not crop. */
+export const tidySpread = (shape: Shape, spread: number | null | undefined) =>
+  shape === "upright-crop" && typeof spread === "number" && Number.isFinite(spread) ? Math.min(100, Math.max(0, Math.round(spread))) : 0
+
 export const sameMade = (a: Made, b: Made) =>
   a.startMs === b.startMs &&
   a.endMs === b.endMs &&
   a.shape === b.shape &&
   tidyFocus(a.shape, a.focus) === tidyFocus(b.shape, b.focus) &&
+  tidySpread(a.shape, a.spread) === tidySpread(b.shape, b.spread) &&
   sameEdits(a.captions, b.captions)
 
 /** Width over height of an upright clip. */
@@ -395,7 +412,7 @@ export type RenderPlan = {
   height: number
   /** The part of the video's picture that is kept, in its own pixels; null for all of it. */
   crop: Rectangle | null
-  /** Whether the whole picture is set on a blurred copy of itself that fills the clip. */
+  /** Whether what is kept of the picture is set on a blurred copy of itself that fills the clip. */
   backdrop: boolean
   /** The captions to write on it, or null for none. */
   captions: CaptionPlan | null
@@ -415,11 +432,12 @@ export function captionPlan(size: { width: number; height: number }, cues: Shown
   }
 }
 
-/** The window of an upright crop in a picture of this size, placed by `focus`. A picture already narrower than upright loses its top and bottom evenly. */
-export function cropWindow(picture: { width: number; height: number }, focus: number): Rectangle {
+/** The window of an upright crop in a picture of this size, placed by `focus` and widened by `spread`. A picture already narrower than upright loses its top and bottom evenly, and has nothing to widen into. */
+export function cropWindow(picture: { width: number; height: number }, focus: number, spread = 0): Rectangle {
   const { width, height } = picture
   if (width / height > UPRIGHT) {
-    const kept = Math.min(width, even(height * UPRIGHT))
+    const upright = Math.min(width, even(height * UPRIGHT))
+    const kept = Math.min(width, even(upright + ((width - upright) * tidySpread("upright-crop", spread)) / 100))
     return { left: Math.round(((width - kept) * tidyFocus("upright-crop", focus)) / 100), top: 0, width: kept, height }
   }
   const kept = Math.min(height, even(width / UPRIGHT))
@@ -444,10 +462,12 @@ export function renderPlan(made: Made, picture: { width: number; height: number 
     const scale = Math.min(1, LONGEST_SIDE / Math.max(picture.width, picture.height))
     return sized(even(picture.width * scale), even(picture.height * scale), null, false)
   }
-  const crop = made.shape === "upright-crop" ? cropWindow(picture, made.focus) : null
+  const crop = made.shape === "upright-crop" ? cropWindow(picture, made.focus, made.spread) : null
   const tall = crop ? crop.height : Math.max(picture.width, picture.height)
   const height = even(Math.min(LONGEST_SIDE, Math.max(SHORTEST_UPRIGHT, tall)))
-  return sized(even(height * UPRIGHT), height, crop, made.shape === "upright-blur")
+  // A widened window no longer fills an upright clip, so it is set on a backdrop as the whole picture is.
+  const widened = crop !== null && crop.width > cropWindow(picture, made.focus).width
+  return sized(even(height * UPRIGHT), height, crop, made.shape === "upright-blur" || widened)
 }
 
 /** A file name for a made clip, from its title: "Patience is not waiting.mp4". */
@@ -492,6 +512,8 @@ export type ClipView = {
   shape: Shape
   /** For the cropped shape, which part of the picture shows: 0 its left edge, 100 its right. */
   focus: number
+  /** For the cropped shape, how far its window is widened: 0 the upright window alone, 100 the whole width of the picture. */
+  spread: number
   /** Whether its words are written on the picture, and the lines the creator has put right. */
   captions: boolean
   captionEdits: CaptionEdits
@@ -500,11 +522,12 @@ export type ClipView = {
 }
 
 /** What a clip would be made from as it now stands. */
-export const madeOf = (clip: Pick<ClipView, "startMs" | "endMs" | "shape" | "focus" | "captions" | "captionEdits">): Made => ({
+export const madeOf = (clip: Pick<ClipView, "startMs" | "endMs" | "shape" | "focus" | "spread" | "captions" | "captionEdits">): Made => ({
   startMs: clip.startMs,
   endMs: clip.endMs,
   shape: clip.shape,
   focus: clip.focus,
+  spread: clip.spread,
   captions: clip.captions ? clip.captionEdits : null,
 })
 

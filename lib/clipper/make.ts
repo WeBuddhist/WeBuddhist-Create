@@ -40,7 +40,10 @@ export async function makeClip(file: Blob, plan: RenderPlan, onProgress: (fracti
     // A clip that is only cut and cropped is left to the library; one with a backdrop or captions is drawn here, frame by frame.
     const drawn = plan.backdrop || plan.captions ? await painter(plan) : null
     const picture: VideoOptions = {
-      ...(plan.backdrop ? {} : { width: plan.width, height: plan.height, fit: plan.crop ? "cover" : "fill", crop: plan.crop ?? undefined }),
+      // For a backdrop the library only crops: what is kept comes at its own size, and is placed on the clip here.
+      ...(plan.backdrop
+        ? { crop: plan.crop ?? undefined }
+        : { width: plan.width, height: plan.height, fit: plan.crop ? "cover" : "fill", crop: plan.crop ?? undefined }),
       ...(drawn ? { process: drawn, processedWidth: plan.width, processedHeight: plan.height } : {}),
     }
 
@@ -122,12 +125,12 @@ async function painter(plan: RenderPlan) {
   }
 }
 
-/* The whole picture set on a blurred copy of itself. Each frame is drawn
-   three times: small, to throw the detail away; that small copy stretched
-   over the whole clip and darkened a little; and the picture itself
-   across the middle. Stretching a small copy is the blur, so this works
-   in a browser whose canvas has no blur filter; one that has it softens
-   the copy further. */
+/* The picture (all of it, or the part the plan keeps) set on a blurred
+   copy of itself. Each frame is drawn three times: small, to throw the
+   detail away; that small copy stretched over the whole clip and darkened
+   a little; and the picture itself across the middle. Stretching a small
+   copy is the blur, so this works in a browser whose canvas has no blur
+   filter; one that has it softens the copy further. */
 function onBackdrop(plan: RenderPlan, context: Pencil) {
   const small = new OffscreenCanvas(72, Math.round((72 * plan.height) / plan.width))
   const pencil = small.getContext("2d", { alpha: false })
@@ -151,7 +154,7 @@ function onBackdrop(plan: RenderPlan, context: Pencil) {
     context.fillStyle = "rgb(0 0 0 / 0.35)"
     context.fillRect(0, 0, plan.width, plan.height)
 
-    // The whole picture, as wide as the clip (or as tall, for a picture taller than the clip).
+    // All of it, as wide as the clip (or as tall, for a picture taller than the clip).
     const scale = Math.min(plan.width / width, plan.height / height)
     const shownWidth = width * scale
     const shownHeight = height * scale

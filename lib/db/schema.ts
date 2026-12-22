@@ -635,6 +635,8 @@ export const clipperClips = pgTable(
     shape: text("shape").default("upright-crop").notNull(),
     /** For a crop, which part of the picture shows, in hundredths: 0 is its left edge, 100 its right. */
     focus: integer("focus").default(50).notNull(),
+    /** For a crop, how far its window is widened, in hundredths: 0 is the upright window alone, 100 the whole width of the picture. */
+    spread: integer("spread").default(0).notNull(),
     /** Whether its words are written on the picture. */
     captions: boolean("captions").default(false).notNull(),
     /** The caption lines the creator put right, each by the place of its first word in the talk (lib/clipper/captions.ts). */
@@ -642,12 +644,13 @@ export const clipperClips = pgTable(
     status: clipperClipStatus("status").default("proposed").notNull(),
     /** The made clip. */
     assetId: uuid("asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
-    /** The start, end, shape, focus and captions the made clip was made from. `captions` is absent or null for a clip made without them. */
+    /** The start, end, shape, focus, spread and captions the made clip was made from. `spread` is absent for a clip made before windows could be widened; `captions` is absent or null for a clip made without them. */
     madeFrom: jsonb("made_from").$type<{
       startMs: number
       endMs: number
       shape: string
       focus: number
+      spread?: number
       captions?: Record<string, string> | null
     }>(),
     /** Why it could not be made, in words for the creator. */

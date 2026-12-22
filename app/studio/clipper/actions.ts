@@ -48,6 +48,7 @@ const made = z.object({
   endMs: z.number().int().positive(),
   shape,
   focus: z.number().min(0).max(100),
+  spread: z.number().min(0).max(100).optional(),
   captions: edits.nullish(),
 })
 
@@ -124,11 +125,12 @@ export async function deleteSourceAction(sourceId: string): Promise<ActionResult
   }
 }
 
-/** How the clip's picture is shaped: upright and cropped (and which part shows), upright on a blurred copy of itself, or as filmed. */
-export async function shapeClipAction(clipId: string, to: string, focus: number): Promise<ClipResult> {
+/** How the clip's picture is shaped: upright and cropped (which part shows, and how much of it), upright on a blurred copy of itself, or as filmed. */
+export async function shapeClipAction(clipId: string, to: string, focus: number, spread: number): Promise<ClipResult> {
   const user = await assertUser()
   try {
-    return { ok: true, clip: await shapeClip(db(), user.id, id.parse(clipId), { shape: shape.parse(to), focus: z.number().parse(focus) }) }
+    const kept = { shape: shape.parse(to), focus: z.number().parse(focus), spread: z.number().parse(spread) }
+    return { ok: true, clip: await shapeClip(db(), user.id, id.parse(clipId), kept) }
   } catch (error) {
     return refused(error)
   }

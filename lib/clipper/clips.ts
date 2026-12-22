@@ -15,6 +15,7 @@ import {
   sentences,
   tidy,
   tidyFocus,
+  tidySpread,
   titleFromWords,
   type CaptionEdits,
   type ClipView,
@@ -62,6 +63,7 @@ const standing = (row: ClipperClipRow): Made => ({
   endMs: row.endMs,
   shape: shapeOf(row),
   focus: row.focus,
+  spread: row.spread,
   captions: row.captions ? row.captionEdits : null,
 })
 
@@ -80,6 +82,7 @@ async function clipView(row: ClipperClipRow, file: MediaAssetRow | null): Promis
     status: row.status,
     shape,
     focus: tidyFocus(shape, row.focus),
+    spread: tidySpread(shape, row.spread),
     captions: row.captions,
     captionEdits: row.captionEdits,
     file: file && {
@@ -279,13 +282,19 @@ export async function shapeClip(
   db: Db,
   userId: string,
   clipId: string,
-  to: { shape: string; focus: number },
+  to: { shape: string; focus: number; spread: number },
   now = new Date(),
 ): Promise<ClipView> {
   if (!isShape(to.shape)) throw new ClipperError("That is not a shape a clip can have.")
   const [saved] = await db
     .update(clipperClips)
-    .set({ shape: to.shape, focus: tidyFocus(to.shape, to.focus), editedAt: now, updatedAt: now })
+    .set({
+      shape: to.shape,
+      focus: tidyFocus(to.shape, to.focus),
+      spread: tidySpread(to.shape, to.spread),
+      editedAt: now,
+      updatedAt: now,
+    })
     .where(and(eq(clipperClips.id, clipId), eq(clipperClips.userId, userId)))
     .returning()
   if (!saved) throw new ClipperError("That clip is not here any more. Reload the page.")
@@ -377,6 +386,7 @@ export async function keepClipFile(
         endMs: made.endMs,
         shape: made.shape,
         focus: tidyFocus(made.shape, made.focus),
+        spread: tidySpread(made.shape, made.spread),
         captions: made.captions ?? null,
       },
       errorMessage: null,
