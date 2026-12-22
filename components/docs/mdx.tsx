@@ -100,7 +100,10 @@ export function Callout({ type = "note", title, children }: { type?: "note" | "w
   const Mark = type === "warning" ? WarningIcon : InfoIcon
   return (
     <aside
-      className={cn("mt-6 flex gap-3 rounded-lg border bg-muted/40 p-4 first:mt-0", type === "warning" && "border-l-2 border-l-foreground")}
+      className={cn(
+        "mt-6 flex gap-3 rounded-none border bg-muted/40 p-4 first:mt-0",
+        type === "warning" && "border-l-2 border-l-foreground",
+      )}
     >
       <Mark aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1 text-[0.9375rem]">
