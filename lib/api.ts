@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { getCurrentUser, type CurrentUser } from "@/lib/auth"
 import { CastError } from "@/lib/cast"
+import { ClipperError } from "@/lib/clipper/clips"
 import { FrameError } from "@/lib/frames"
 import { VoiceError } from "@/lib/voice"
 import { MediaError } from "@/lib/media"
@@ -32,7 +33,8 @@ export async function withUser(work: (user: CurrentUser) => Promise<Response>): 
       error instanceof CastError ||
       error instanceof FrameError ||
       error instanceof VoiceError ||
-      error instanceof StorybookError
+      error instanceof StorybookError ||
+      error instanceof ClipperError
     )
       return answer({ error: "refused", message: error.message }, 422)
     if (error instanceof StorageNotConfigured) return answer({ error: "storage_off", message: error.message }, 503)

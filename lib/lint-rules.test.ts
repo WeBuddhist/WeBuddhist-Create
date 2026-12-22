@@ -307,4 +307,30 @@ describe("who sends posts and who writes them", () => {
     const frame = `declare const db: { update(table: unknown): unknown }\ndeclare const scriptFrames: unknown\nexport const x = () => db.update(scriptFrames)\n`
     await refuses("lib/storybooks.ts", frame, /written only in lib\/frames\.ts/)
   })
+
+  it("lets only lib/clipper/sources.ts write a Clipper source or its transcript, and only lib/clipper/clips.ts a clip", async () => {
+    const source = `declare const db: { update(table: unknown): unknown }\ndeclare const clipperSources: unknown\nexport const x = () => db.update(clipperSources)\n`
+    const transcript = `declare const db: { insert(table: unknown): unknown }\ndeclare const clipperTranscripts: unknown\nexport const x = () => db.insert(clipperTranscripts)\n`
+    const clip = `declare const db: { delete(table: unknown): unknown }\ndeclare const clipperClips: unknown\nexport const x = () => db.delete(clipperClips)\n`
+    await refuses("app/studio/clipper/actions.ts", source, /written only in lib\/clipper\/sources\.ts/)
+    await refuses("lib/clipper/worker.ts", source, /written only in lib\/clipper\/sources\.ts/)
+    await refuses("lib/media.ts", transcript, /written only in lib\/clipper\/sources\.ts/)
+    await refuses("lib/clipper/clips.ts", source, /written only in lib\/clipper\/sources\.ts/)
+    await allows("lib/clipper/sources.ts", source)
+    await allows("lib/clipper/sources.ts", transcript)
+    await refuses("lib/clipper/sources.ts", clip, /written only in lib\/clipper\/clips\.ts/)
+    await refuses("app/api/clipper/sources/route.ts", clip, /written only in lib\/clipper\/clips\.ts/)
+    await allows("lib/clipper/clips.ts", clip)
+  })
+
+  it("keeps the Clipper's rules free of server code, and the AI SDK out of its worker", async () => {
+    await refuses("lib/clipper/rules.ts", `import { db } from "@/lib/db"\nexport const x = db\n`, /imported by the browser/)
+    await refuses(
+      "lib/clipper/rules.ts",
+      `import { getSource } from "@/lib/clipper/sources"\nexport const x = getSource\n`,
+      /imported by the browser/,
+    )
+    await refuses("lib/clipper/worker.ts", `import { APICallError } from "ai"\nexport const x = APICallError\n`, /know the AI SDK/)
+    await allows("lib/script/agents/clips.ts", `import { generateText } from "ai"\nexport const x = generateText\n`)
+  })
 })

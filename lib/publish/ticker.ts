@@ -1,5 +1,7 @@
 import "server-only"
 
+import { cleanUpSources } from "@/lib/clipper/sources"
+import { runDueSources } from "@/lib/clipper/worker"
 import { db } from "@/lib/db"
 import { cleanUpMedia } from "@/lib/media"
 import { recheckAccounts } from "@/lib/publish/recheck"
@@ -9,6 +11,8 @@ import { refreshExpiringTokens } from "@/lib/social-accounts"
 /* The clock that drives the worker: one pass every few seconds, inside the
    web server's own process (instrumentation.ts starts it). One timer per
    process, kept on globalThis so a dev reload does not start a second.
+   The same clock takes up the Clipper's unfinished steps
+   (lib/clipper/worker.ts).
 
    It runs only where PUBLISH_WORKER=on. A machine without that setting can
    still write to the database, but it never sends anything to a social
@@ -36,8 +40,13 @@ export async function tick() {
       }
       if (summary.ran === 0) break
     }
+    // The Clipper's steps that nobody holds: one whose worker went with a deploy, or one waiting to be tried again.
+    const sources = await runDueSources(db())
+    if (sources) console.log(`[clipper] took up ${sources} videos`)
     if (Date.now() - state.cleanedAt > HOUR_MS) {
       state.cleanedAt = Date.now()
+      const cleared = await cleanUpSources(db())
+      if (cleared) console.log(`[clipper] cleared ${cleared} abandoned or deleted videos`)
       const removed = await cleanUpMedia(db())
       if (removed) console.log(`[publish] removed ${removed} abandoned files`)
       const renewed = await refreshExpiringTokens(db())
