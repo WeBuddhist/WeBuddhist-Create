@@ -1,26 +1,38 @@
 import Image from "next/image"
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 
-import { FilmStripIcon, NotePencilIcon, UploadSimpleIcon, type Icon } from "@/components/icons"
+import type { Icon } from "@/components/icons"
 import { papers } from "@/components/studio/tool-cards"
 
-/* What the Clipper does, for a creator who has not brought a video yet:
-   three steps on the Clipper's own sheet of paper, with its drawing from
-   the studio's home page (components/studio/tool-cards.tsx). It is the
-   front page's empty state, and goes once there is a video to show
-   instead. */
+/* What a tool does, for a creator who has not used it yet: three steps on
+   the tool's own sheet of paper, with its drawing from the studio's home
+   page (components/studio/tool-cards.tsx). It stands where the tool's
+   work will stand, as its empty state, and goes once there is work to
+   show instead. Under the steps there may be the way to begin, where the
+   page has no other. */
 
-const STEPS: { icon: Icon; title: string; line: string }[] = [
-  { icon: UploadSimpleIcon, title: "Bring a long talk", line: "A teaching, a talk or an interview you recorded." },
-  { icon: NotePencilIcon, title: "Read what was said", line: "It is written down for you, and clips are proposed from it." },
-  { icon: FilmStripIcon, title: "Make the clips you keep", line: "Shape each one for a phone, add captions, then download or post it." },
-]
+export type Step = { icon: Icon; title: string; line: string }
 
-export function HowItWorks() {
-  const paper = papers.clipper
+export function HowItWorks({
+  tool,
+  id,
+  heading,
+  steps,
+  children,
+}: {
+  /** Whose paper and drawing: a tool's id in `papers`. */
+  tool: keyof typeof papers
+  /** The heading's id, so the section is named by it. */
+  id: string
+  heading: string
+  steps: Step[]
+  /** The way to begin, under the steps. */
+  children?: ReactNode
+}) {
+  const paper = papers[tool]
   return (
     <section
-      aria-labelledby="how-the-clipper-works"
+      aria-labelledby={id}
       style={{ "--paper": paper.light, "--paper-dark": paper.dark } as CSSProperties}
       className="@container rounded-2xl bg-(--paper) p-5 dark:bg-(--paper-dark)"
     >
@@ -30,11 +42,11 @@ export function HowItWorks() {
           <Image src={paper.picture} alt="" fill sizes="12rem" className="object-contain" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <h2 id="how-the-clipper-works" className="font-heading text-lg font-semibold tracking-tight">
-            From one long video to clips you can post
+          <h2 id={id} className="font-heading text-lg font-semibold tracking-tight text-balance">
+            {heading}
           </h2>
           <ol className="grid gap-4 @xl:grid-cols-3 @xl:gap-6">
-            {STEPS.map((step, index) => (
+            {steps.map((step, index) => (
               <li key={step.title} className="flex gap-3 @xl:flex-col @xl:gap-2">
                 <step.icon aria-hidden className="mt-0.5 size-5 shrink-0" />
                 <div className="flex min-w-0 flex-col gap-1">
@@ -47,6 +59,7 @@ export function HowItWorks() {
               </li>
             ))}
           </ol>
+          {children ? <div className="flex flex-wrap gap-2 pt-1">{children}</div> : null}
         </div>
       </div>
     </section>
