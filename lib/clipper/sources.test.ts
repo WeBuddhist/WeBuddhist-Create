@@ -526,7 +526,7 @@ describe("a clip made into a video", () => {
     const [clip] = (await getSource(db(), userId, sourceId))!.clips
     const made = await makeIt(clip)
 
-    // What "Post this clip" does (app/studio/clipper/actions.ts).
+    // What "Post this clip" does (app/[locale]/studio/clipper/actions.ts).
     const { title, assetId } = await madeClip(db(), userId, clip.id)
     const postId = await createDraft(db(), userId)
     await saveDraft(db(), userId, postId, {

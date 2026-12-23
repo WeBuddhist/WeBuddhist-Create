@@ -1,9 +1,11 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { useRouter } from "@/i18n/navigation"
 
-import { postClipAction } from "@/app/studio/clipper/actions"
+import { postClipAction } from "@/app/[locale]/studio/clipper/actions"
+import { useClipSize } from "@/components/clipper/measures"
 import { useLocalFile } from "@/components/clipper/use-bringing"
 import { useMakingOf } from "@/components/clipper/use-making"
 import { CheckCircleIcon, DownloadSimpleIcon, FilmStripIcon, InfoIcon, PaperPlaneTiltIcon, WarningIcon, XIcon } from "@/components/icons"
@@ -21,11 +23,6 @@ import { madeOf, SOURCE_MIMES, type ClipView, type ShownCue } from "@/lib/clippe
    post. A clip changed after it was made says so, and offers to make it
    again. */
 
-const megabytes = (bytes: number) =>
-  bytes >= 1_000_000
-    ? `${(bytes / 1_000_000).toLocaleString("en", { maximumFractionDigits: 1 })} MB`
-    : `${Math.max(1, Math.round(bytes / 1000))} KB`
-
 export function ClipMaker({
   clip,
   sourceId,
@@ -42,6 +39,9 @@ export function ClipMaker({
   onError: (message: string) => void
 }) {
   const router = useRouter()
+  const t = useTranslations("clipper.clipMaker")
+  const tCommon = useTranslations("common.actions")
+  const sizeOf = useClipSize()
   const job = useMakingOf(clip.id)
   const file = useLocalFile(sourceId)
   const picker = useRef<HTMLInputElement>(null)
@@ -51,14 +51,14 @@ export function ClipMaker({
   const begin = () => make(clip.id, sourceId, madeOf(clip), clip.captions ? lines : null)
 
   function start() {
-    if (clip.captions && !lines) return onError("What was said is still being read. Try again in a moment.")
+    if (clip.captions && !lines) return onError(t("stillReading"))
     if (file) begin()
     else picker.current?.click()
   }
 
   function chosen(picked: File | undefined) {
     if (!picked) return
-    if (expected && picked.size !== expected.bytes) return onError(`That is a different file. Choose ${expected.filename}.`)
+    if (expected && picked.size !== expected.bytes) return onError(t("differentFile", { filename: expected.filename }))
     playFrom(sourceId, picked)
     begin()
   }
@@ -81,16 +81,10 @@ export function ClipMaker({
     return (
       <div className="flex min-w-0 flex-1 items-end gap-2">
         <Progress className="min-w-0 flex-1" value={job.phase === "waiting" ? null : Math.round(job.progress * 100)}>
-          <ProgressLabel>
-            {job.phase === "waiting"
-              ? "Waiting for the clip before it"
-              : job.phase === "making"
-                ? "Making the clip"
-                : "Sending it to the studio"}
-          </ProgressLabel>
+          <ProgressLabel>{t(`phases.${job.phase}`)}</ProgressLabel>
           <ProgressValue>{(_, value) => (job.phase === "waiting" ? "" : `${value ?? 0}%`)}</ProgressValue>
         </Progress>
-        <Button variant="ghost" size="icon-sm" aria-label={`Stop making ${clip.title}`} onClick={() => putAway(clip.id)}>
+        <Button variant="ghost" size="icon-sm" aria-label={t("stop", { title: clip.title })} onClick={() => putAway(clip.id)}>
           <XIcon />
         </Button>
       </div>
@@ -122,31 +116,30 @@ export function ClipMaker({
           ) : (
             <InfoIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           )}
-          {clip.file.current ? `Made, ${megabytes(clip.file.bytes)}` : "The video was made before you changed this clip."}
+          {clip.file.current ? t("made", { size: sizeOf(clip.file.bytes) }) : t("stale")}
         </p>
       ) : !file ? (
         <p className="text-xs text-pretty text-muted-foreground">
-          Clips are made on this computer, from the video file.
-          {expected ? ` You will be asked for ${expected.filename}.` : " You will be asked for it."}
+          {expected ? t("fromFileNamed", { filename: expected.filename }) : t("fromFile")}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {!clip.file || !clip.file.current ? (
           <Button size="sm" variant={clip.file ? "outline" : "default"} onClick={start}>
             <FilmStripIcon data-icon="inline-start" />
-            {clip.file ? "Make it again" : job?.error ? "Try again" : "Make the clip"}
+            {clip.file ? t("makeAgain") : job?.error ? tCommon("tryAgain") : t("make")}
           </Button>
         ) : null}
         {clip.file ? (
           <Button size="sm" variant={clip.file.current ? "default" : "outline"} disabled={posting} onClick={post}>
             {posting ? <Spinner data-icon="inline-start" /> : <PaperPlaneTiltIcon data-icon="inline-start" />}
-            Post this clip
+            {t("post")}
           </Button>
         ) : null}
         {clip.file?.downloadUrl ? (
           <Button size="sm" variant="outline" nativeButton={false} render={<a href={clip.file.downloadUrl} download />}>
             <DownloadSimpleIcon data-icon="inline-start" />
-            Download
+            {tCommon("download")}
           </Button>
         ) : null}
       </div>

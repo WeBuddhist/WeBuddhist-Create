@@ -1,15 +1,18 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
+import { useRouter } from "@/i18n/navigation"
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress"
 import { cn } from "cn"
 
-import { addClipAction, deleteSourceAction, renameSourceAction } from "@/app/studio/clipper/actions"
+import { addClipAction, deleteSourceAction, renameSourceAction } from "@/app/[locale]/studio/clipper/actions"
 import { AskedFor } from "@/components/clipper/asked-for"
 import { ClipCard } from "@/components/clipper/clip-card"
 import { EditableTitle } from "@/components/clipper/editable-title"
+import { useLengthLabel } from "@/components/clipper/measures"
+import { useClipRefusal } from "@/components/clipper/refusals"
 import { Transcript, type Marked } from "@/components/clipper/transcript"
 import { useBringingOf, useGoingTo, useKeepTabOpen, useLocalUrl } from "@/components/clipper/use-bringing"
 import { useKeepTabOpenWhileMaking, useMadeClips } from "@/components/clipper/use-making"
@@ -51,8 +54,6 @@ import { creditsChanged } from "@/lib/credits/changed"
 import {
   clock,
   cropWindow,
-  lengthLabel,
-  refusalForClip,
   sentences,
   SOURCE_MIMES,
   type Framing,
@@ -78,14 +79,17 @@ import {
 const failed = (message: string) => toast.add({ type: "error", title: message })
 
 /** Asks the studio to begin a step. Answers why it will not, or null when it has begun. */
-async function ask(path: string, body: unknown = {}): Promise<string | null> {
-  try {
-    const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-    if (response.ok) return null
-    const answer = (await response.json().catch(() => ({}))) as { message?: string }
-    return answer.message ?? "The studio could not do that. Try again."
-  } catch {
-    return "The studio could not be reached. Check your connection and try again."
+function useAsk() {
+  const t = useTranslations("clipper.sourceDesk.problems")
+  return async (path: string, body: unknown = {}): Promise<string | null> => {
+    try {
+      const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      if (response.ok) return null
+      const answer = (await response.json().catch(() => ({}))) as { message?: string }
+      return answer.message ?? t("refused")
+    } catch {
+      return t("unreachable")
+    }
   }
 }
 
@@ -112,7 +116,7 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
 
   // What the video is waiting for, until its first clips arrive. Once the desk has been shown it stays: clips asked for again are waited for on the desk, beside what is already there.
   const [settled, setSettled] = useState(false)
-  const wait = settled ? null : waitFor(source, job)
+  const wait = useWait(settled ? null : waitFor(source, job), job)
   if (!wait && source.heard && !settled) setSettled(true)
   // Whether the desk takes the sheet's place before the creator's eyes, and so comes in gently.
   const [waited] = useState(wait !== null)
@@ -202,17 +206,18 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
 /* In place of the desk when the video is gone from the studio, with the
    way back to where another can be brought. */
 function NotHere({ title, why }: { title: string; why: string | null }) {
+  const t = useTranslations("clipper.sourceDesk.notHere")
   return (
     <div className="flex flex-col gap-6">
       <BackToVideos />
       <Alert variant={why ? "destructive" : "warning"}>
         <WarningIcon />
-        <AlertTitle>{why ? `${title} was not taken` : "This video is no longer in the studio"}</AlertTitle>
+        <AlertTitle>{why ? t("notTaken", { title }) : t("gone")}</AlertTitle>
         <AlertDescription>
-          <p>{why ?? "It was deleted, perhaps in another tab."}</p>
+          <p>{why ?? t("deleted")}</p>
           <Button variant="outline" size="sm" className="mt-3" nativeButton={false} render={<Link href="/studio/clipper" />}>
             <FilmSlateIcon data-icon="inline-start" />
-            {why ? "Bring it again" : "Bring a video"}
+            {why ? t("bringAgain") : t("bring")}
           </Button>
         </AlertDescription>
       </Alert>
@@ -221,45 +226,43 @@ function NotHere({ title, why }: { title: string; why: string | null }) {
 }
 
 function BackToVideos() {
+  const t = useTranslations("clipper.sourceDesk")
   return (
     <Link
       href="/studio/clipper"
       className="flex w-fit items-center gap-1 text-xs text-muted-foreground outline-primary hover:text-foreground focus-visible:outline-2"
     >
       <ArrowLeftIcon className="size-3.5" />
-      All videos
+      {t("allVideos")}
     </Link>
   )
 }
 
+/* The three steps a video goes through on its way to its first clips: its
+   talk is taken out of it in this tab, written down, and clips are chosen. */
+type Step = "taking" | "writing" | "choosing"
+const AT: Record<Step, Wait["at"]> = { taking: 0, writing: 1, choosing: 2 }
+
 /* What a video waits for until its first clips arrive: the step under
-   way, in words. Null when it waits for nothing: it has clips, it could
-   not be written down, or it never arrived. */
-function waitFor(source: SourceView, job: Bringing | null): Wait | null {
+   way. Null when it waits for nothing: it has clips, it could not be
+   written down, or it never arrived. */
+function waitFor(source: SourceView, job: Bringing | null): Step | null {
   if (source.status === "waiting") {
     // Handed over from this tab a moment ago: the talk is being written down, before the studio's answer says so.
-    return job ? (job.handedOver ? WRITING : taking(job)) : null
+    return job ? (job.handedOver ? "writing" : "taking") : null
   }
-  if (source.status === "listening") return WRITING
-  if (source.status === "choosing" && source.clips.length === 0) return CHOOSING
+  if (source.status === "listening") return "writing"
+  if (source.status === "choosing" && source.clips.length === 0) return "choosing"
   return null
 }
 
-const taking = (job: Bringing): Wait => ({
-  at: 0,
-  title: "Getting the talk ready to be written down",
-  note: "Keep this tab open until it is done.",
-  progress: job.sound,
-})
-const WRITING: Wait = {
-  at: 1,
-  title: "The talk is being written down",
-  note: "An hour of talk takes a few minutes. You can use the rest of the studio meanwhile.",
-}
-const CHOOSING: Wait = {
-  at: 2,
-  title: "Clips are being chosen",
-  note: "The talk is written down. Its clips show here as soon as they are ready.",
+/* The step under way, in words, for the sheet to show (clipper.sourceDesk.waits).
+   How far it is, is known only while this tab takes the talk out of the video. */
+function useWait(step: Step | null, job: Bringing | null): Wait | null {
+  const t = useTranslations("clipper.sourceDesk.waits")
+  if (!step) return null
+  const words = { at: AT[step], title: t(`${step}.title`), note: t(`${step}.note`) }
+  return step === "taking" && job ? { ...words, progress: job.sound } : words
 }
 
 const TITLE = "font-heading text-2xl font-semibold tracking-tight"
@@ -285,22 +288,23 @@ function DeskHead({ title, runs, action }: { title: ReactNode; runs: ReactNode; 
    it, how far it has got. The line is there whether or not it has
    anything to say, so nothing under it moves when the video is up. */
 function Runs({ durationMs, job }: { durationMs: number | null; job: Bringing | null }) {
+  const t = useTranslations("clipper.sourceDesk.runs")
   const going = job !== null && !job.error && !job.videoDone && !job.videoError
   return (
     <div className="flex min-h-4 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground tabular-nums">
-      {durationMs ? <span>{clock(durationMs)} long</span> : null}
+      {durationMs ? <span>{t("long", { length: clock(durationMs) })}</span> : null}
       {durationMs && going ? <span aria-hidden>·</span> : null}
       {going ? (
         <ProgressPrimitive.Root value={Math.round(job.video * 100)} className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <UploadSimpleIcon aria-hidden className="size-3.5 text-primary" />
-          <ProgressLabel>Going up</ProgressLabel>
+          <ProgressLabel>{t("goingUp")}</ProgressLabel>
           {/* The line stays one line on a phone: the bar is left out there, and the number says it. */}
           <ProgressTrack className="hidden w-14 sm:flex">
             <ProgressIndicator />
           </ProgressTrack>
           {/* As wide as "100%", so the words after it stay where they are. */}
           <ProgressValue className="ml-0 w-[4ch]" />
-          <span>Keep this tab open</span>
+          <span>{t("keepOpen")}</span>
         </ProgressPrimitive.Root>
       ) : null}
     </div>
@@ -322,6 +326,8 @@ function Heading({
   onRenamed: (title: string) => void
 }) {
   const router = useRouter()
+  const t = useTranslations("clipper.sourceDesk.delete")
+  const tCommon = useTranslations("common.actions")
 
   async function rename(name: string) {
     const result = await renameSourceAction(source.id, name)
@@ -351,19 +357,17 @@ function Heading({
         <AlertDialog>
           <AlertDialogTrigger render={<Button variant="ghost" disabled={deleting} />}>
             {deleting ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
-            Delete
+            {tCommon("delete")}
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete this video?</AlertDialogTitle>
-              <AlertDialogDescription>
-                The video, what was written down from it and its clips are removed from the studio. The file on your own device stays.
-              </AlertDialogDescription>
+              <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+              <AlertDialogDescription>{t("body")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep it</AlertDialogCancel>
+              <AlertDialogCancel>{t("keep")}</AlertDialogCancel>
               <AlertDialogAction variant="destructive" onClick={remove}>
-                Delete
+                {tCommon("delete")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -385,7 +389,9 @@ function Heading({
    two sides at the sizes they will have. */
 export function DeskLoading() {
   const job = useGoingTo()
-  if (!job || job.error) return <DeskSkeleton />
+  const tCommon = useTranslations("common.actions")
+  const wait = useWait(job && !job.error ? (job.handedOver ? "writing" : "taking") : null, job)
+  if (!job || job.error || !wait) return <DeskSkeleton />
   return (
     <div className="flex flex-col gap-6 fills-screen:min-h-0 fills-screen:flex-1">
       <DeskHead
@@ -394,19 +400,20 @@ export function DeskLoading() {
         action={
           <Button variant="ghost" disabled>
             <TrashIcon data-icon="inline-start" />
-            Delete
+            {tCommon("delete")}
           </Button>
         }
       />
-      <Waiting {...(job.handedOver ? WRITING : taking(job))} />
+      <Waiting {...wait} />
     </div>
   )
 }
 
 function DeskSkeleton() {
+  const t = useTranslations("clipper.sourceDesk")
   return (
     <div role="status" className="flex flex-col gap-6 fills-screen:min-h-0 fills-screen:flex-1">
-      <span className="sr-only">Loading the video</span>
+      <span className="sr-only">{t("loading")}</span>
       <div className="flex flex-col gap-3">
         <Skeleton className="h-4 w-20" />
         <div className="flex flex-col gap-1">
@@ -465,12 +472,13 @@ function VideoTrouble({ source, onSent }: { source: SourceView; onSent: () => vo
   const job = useBringingOf(source.id)
   const picker = useRef<HTMLInputElement>(null)
   const [sending, setSending] = useState(false)
+  const t = useTranslations("clipper.sourceDesk.videoTrouble")
 
   async function send(file: File | undefined) {
     if (!file) return
     // The file first brought is known while its upload is unfinished: another one would not match what was written down.
     if (source.video.state === "uploading" && file.size !== source.video.bytes) {
-      return failed(`That is a different file. Choose ${source.video.filename}.`)
+      return failed(t("differentFile", { filename: source.video.filename }))
     }
     setSending(true)
     const result = await sendVideoAgain(source.id, file)
@@ -491,16 +499,9 @@ function VideoTrouble({ source, onSent }: { source: SourceView; onSent: () => vo
   return (
     <Alert variant="warning">
       <WarningIcon />
-      <AlertTitle>
-        {stopped ? "The video stopped going up" : unfinished ? "The video is not up yet" : "The video is not in the studio"}
-      </AlertTitle>
+      <AlertTitle>{stopped ? t("stopped") : unfinished ? t("unfinished") : t("missing")}</AlertTitle>
       <AlertDescription>
-        <p>
-          {stopped ??
-            (unfinished
-              ? "If it is no longer going up from another tab, choose the file again to send it."
-              : "It never finished going up. Choose the file again to watch your clips here.")}
-        </p>
+        <p>{stopped ?? (unfinished ? t("unfinishedBody") : t("missingBody"))}</p>
         <input
           ref={picker}
           type="file"
@@ -513,7 +514,7 @@ function VideoTrouble({ source, onSent }: { source: SourceView; onSent: () => vo
         />
         <Button variant="outline" size="sm" className="mt-3" disabled={sending} onClick={() => picker.current?.click()}>
           {sending ? <Spinner data-icon="inline-start" /> : <FilmSlateIcon data-icon="inline-start" />}
-          Choose the video file
+          {t("choose")}
         </Button>
       </AlertDescription>
     </Alert>
@@ -522,19 +523,21 @@ function VideoTrouble({ source, onSent }: { source: SourceView; onSent: () => vo
 
 /* A video that is waiting for its sound, in a tab that is not sending it. */
 function Astray() {
+  const t = useTranslations("clipper.sourceDesk.astray")
   return (
     <Alert variant="warning">
       <WarningIcon />
-      <AlertTitle>This video has not finished arriving</AlertTitle>
-      <AlertDescription>
-        If it is coming from another tab, keep that tab open. If that tab was closed, delete this video and bring it again.
-      </AlertDescription>
+      <AlertTitle>{t("title")}</AlertTitle>
+      <AlertDescription>{t("body")}</AlertDescription>
     </Alert>
   )
 }
 
 function Failed({ source, onBegan }: { source: SourceView; onBegan: () => void }) {
   const [asking, setAsking] = useState(false)
+  const ask = useAsk()
+  const t = useTranslations("clipper.sourceDesk.failed")
+  const tCommon = useTranslations("common.actions")
 
   async function again() {
     setAsking(true)
@@ -547,16 +550,16 @@ function Failed({ source, onBegan }: { source: SourceView; onBegan: () => void }
   return (
     <Alert variant="destructive">
       <WarningIcon />
-      <AlertTitle>This video could not be written down</AlertTitle>
+      <AlertTitle>{t("title")}</AlertTitle>
       <AlertDescription>
-        <p>{source.message ?? "Something went wrong while listening to it."}</p>
+        <p>{source.message ?? t("unknown")}</p>
         {source.retryable ? (
           <Button variant="outline" size="sm" className="mt-3" disabled={asking} onClick={again}>
             {asking ? <Spinner data-icon="inline-start" /> : <ArrowsClockwiseIcon data-icon="inline-start" />}
-            Try again
+            {tCommon("tryAgain")}
           </Button>
         ) : (
-          <p className="mt-1">Delete it and bring the video again.</p>
+          <p className="mt-1">{t("bringAgain")}</p>
         )}
       </AlertDescription>
     </Alert>
@@ -604,6 +607,7 @@ function Video({
   // The picture's own size, from the studio or, for a file only this tab holds, from the player once it has read it.
   const known = source.video.state === "ready" && source.video.width && source.video.height ? source.video : null
   const [read, setRead] = useState<{ width: number; height: number } | null>(null)
+  const t = useTranslations("clipper.sourceDesk.video")
   const picture = read ?? (known ? { width: known.width as number, height: known.height as number } : null)
   const shape = picture ? picture.width / picture.height : 16 / 9
   const kept = picture && cropAt !== null ? cropWindow(picture, cropAt.focus, cropAt.spread) : null
@@ -611,7 +615,7 @@ function Video({
   if (!address) {
     return (
       <div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-        The video can be watched here once it is in the studio.
+        {t("notYet")}
       </div>
     )
   }
@@ -712,6 +716,9 @@ function Said({
   const [marking, setMarking] = useState(false)
   const [marked, setMarked] = useState<Marked | null>(null)
   const [adding, setAdding] = useState(false)
+  const clipRefusal = useClipRefusal()
+  const t = useTranslations("clipper.sourceDesk.said")
+  const lengthLabel = useLengthLabel()
 
   const { timeMs, playAt } = player
   const current = useMemo(() => {
@@ -747,7 +754,7 @@ function Said({
   const last = marked ? Math.max(marked.first, marked.last ?? marked.first) : null
   // Sentences are numbered from 1, in order.
   const cut = first !== null && last !== null ? { startMs: all[first - 1].start, endMs: all[last - 1].end } : null
-  const refusal = cut && marked?.last !== null ? refusalForClip(cut) : null
+  const refusal = cut && marked?.last !== null ? clipRefusal(cut) : null
 
   async function add() {
     if (first === null || last === null) return
@@ -760,17 +767,17 @@ function Said({
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 lg:min-h-72 lg:flex-1" aria-label="What was said">
+    <section className="flex min-w-0 flex-col gap-3 lg:min-h-72 lg:flex-1" aria-label={t("title")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">What was said</h2>
+        <h2 className="text-sm font-medium">{t("title")}</h2>
         {marking ? (
           <Button variant="ghost" size="sm" onClick={leave}>
-            Stop marking
+            {t("stopMarking")}
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled={all.length === 0} onClick={() => setMarking(true)}>
             <PlusIcon data-icon="inline-start" />
-            Mark your own clip
+            {t("markOwn")}
           </Button>
         )}
       </div>
@@ -781,18 +788,18 @@ function Said({
           className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-primary/40 bg-primary/5 p-3 text-xs"
         >
           {!cut ? (
-            <p>Press the first sentence of your clip.</p>
+            <p>{t("pressFirst")}</p>
           ) : marked?.last === null ? (
-            <p>Now press its last sentence. Starts at {clock(cut.startMs)}.</p>
+            <p>{t("pressLast", { start: clock(cut.startMs) })}</p>
           ) : (
             <>
               <p className="tabular-nums">
-                {clock(cut.startMs)} to {clock(cut.endMs)} · {lengthLabel(cut.endMs - cut.startMs)}
+                {t("marked", { start: clock(cut.startMs), end: clock(cut.endMs), length: lengthLabel(cut.endMs - cut.startMs) })}
                 {refusal ? <span className="mt-1 block text-destructive">{refusal}</span> : null}
               </p>
               <Button size="sm" disabled={adding || refusal !== null} onClick={add}>
                 {adding ? <Spinner data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
-                Add this clip
+                {t("add")}
               </Button>
             </>
           )}
@@ -801,22 +808,20 @@ function Said({
 
       {!marking ? (
         <p className="text-xs text-pretty text-muted-foreground">
-          Press a sentence to play the video from there.
-          {source.clips.length > 0 ? (
-            <>
-              {" "}
-              <span className="rounded-xs bg-primary/10 px-1 text-foreground">Tinted sentences</span> are in a clip.
-            </>
-          ) : null}
+          {source.clips.length > 0
+            ? t.rich("pressTinted", {
+                tint: (chunks) => <span className="rounded-xs bg-primary/10 px-1 text-foreground">{chunks}</span>,
+              })
+            : t("press")}
         </p>
       ) : null}
 
       {unread ? (
-        <p className="text-xs text-muted-foreground">What was said could not be read just now. Reload the page to try again.</p>
+        <p className="text-xs text-muted-foreground">{t("unread")}</p>
       ) : !words ? (
         // The box the words will be in, at its size, so nothing under it moves when they come.
         <div role="status" className="flex h-96 flex-col gap-3 overflow-hidden rounded-lg border p-4 lg:h-auto lg:min-h-0 lg:flex-1">
-          <span className="sr-only">Loading what was said</span>
+          <span className="sr-only">{t("loading")}</span>
           {["w-full", "w-11/12", "w-4/5", "w-full", "w-3/4"].map((width, line) => (
             <Skeleton key={line} className={cn("h-4", width)} />
           ))}
@@ -864,21 +869,23 @@ function Clips({
   onBegan: () => void
 }) {
   const [proposing, setProposing] = useState(false)
+  const t = useTranslations("clipper.sourceDesk.clips")
   const choosing = source.status === "choosing"
   const count = source.clips.length
   // The file the video was brought as, when the studio has a record of it.
   const expected = source.video.state === "missing" ? null : { bytes: source.video.bytes, filename: source.video.filename }
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Clips">
+    <section className="flex flex-col gap-3" aria-label={t("title")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-medium">
-          Clips{count > 0 ? <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{count}</span> : null}
+          {t("title")}
+          {count > 0 ? <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{count}</span> : null}
         </h2>
         {proposing ? null : (
           <Button variant="outline" size="sm" disabled={choosing} onClick={() => setProposing(true)}>
             <ArrowsClockwiseIcon data-icon="inline-start" />
-            Propose clips again
+            {t("proposeAgain")}
           </Button>
         )}
       </div>
@@ -896,14 +903,14 @@ function Clips({
       {choosing && count > 0 ? (
         <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
           <Spinner className="size-3.5" />
-          New clips are being chosen. The ones you changed or marked stay.
+          {t("choosing")}
         </p>
       ) : null}
       {choosing && count === 0 ? <ClipRows /> : null}
       {!choosing && source.message ? (
         <Alert variant="warning">
           <WarningIcon />
-          <AlertTitle>{count > 0 ? "No new clips were proposed" : "No clips were proposed"}</AlertTitle>
+          <AlertTitle>{count > 0 ? t("noNew") : t("none")}</AlertTitle>
           <AlertDescription>{source.message}</AlertDescription>
         </Alert>
       ) : null}
@@ -913,15 +920,13 @@ function Clips({
             <EmptyMedia variant="icon">
               <ScissorsIcon />
             </EmptyMedia>
-            <EmptyTitle>No clips yet</EmptyTitle>
-            <EmptyDescription>Mark one yourself in what was said, or have clips proposed again.</EmptyDescription>
+            <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
+            <EmptyDescription>{t("emptyBody")}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : null}
 
-      {count > 1 ? (
-        <p className="text-xs text-muted-foreground">Play each one. Open the ones you want to keep, to shape and make them.</p>
-      ) : null}
+      {count > 1 ? <p className="text-xs text-muted-foreground">{t("hint")}</p> : null}
       {source.clips.map((clip) => (
         <ClipCard
           key={clip.id}
@@ -949,6 +954,8 @@ function ProposeAgain({ source, onClose, onBegan }: { source: SourceView; onClos
   const [note, setNote] = useState(source.note)
   const [longest, setLongest] = useState<Longest>(source.longestSeconds)
   const [asking, setAsking] = useState(false)
+  const ask = useAsk()
+  const t = useTranslations("clipper.sourceDesk.proposeAgain")
   const choosing = source.status === "choosing"
 
   async function propose() {
@@ -969,14 +976,14 @@ function ProposeAgain({ source, onClose, onBegan }: { source: SourceView; onClos
       }}
     >
       <AskedFor note={note} longest={longest} onNote={setNote} onLongest={setLongest} disabled={asking} />
-      <p className="text-xs text-muted-foreground">Clips you changed or marked yourself are kept. The other proposals are replaced.</p>
+      <p className="text-xs text-muted-foreground">{t("kept")}</p>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" disabled={asking || choosing}>
           {asking ? <Spinner data-icon="inline-start" /> : <ArrowsClockwiseIcon data-icon="inline-start" />}
-          Propose clips
+          {t("submit")}
         </Button>
         <Button type="button" variant="ghost" disabled={asking} onClick={onClose}>
-          Not now
+          {t("notNow")}
         </Button>
       </div>
     </form>

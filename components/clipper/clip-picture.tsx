@@ -1,17 +1,20 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
-import { shapeClipAction, type ClipResult } from "@/app/studio/clipper/actions"
+import { shapeClipAction, type ClipResult } from "@/app/[locale]/studio/clipper/actions"
 import { CheckIcon, FrameUprightIcon, FrameUprightWholeIcon, FrameWideIcon, type Icon } from "@/components/icons"
-import { SHAPE_HINTS, SHAPE_NAMES, SHAPES, tidyFocus, tidySpread, type ClipView, type Framing, type Shape } from "@/lib/clipper/rules"
+import { SHAPES, tidyFocus, tidySpread, type ClipView, type Framing, type Shape } from "@/lib/clipper/rules"
 
 /* How a clip's picture is shaped: one of three shapes, each shown as a
    small drawing of the screen it gives. An upright, cropped clip is then
    framed with two sliders: one moves its window across the picture, the
    other widens it when the window is too narrow for what matters. The
-   video on the page shows the frame as a slider is dragged. */
+   video on the page shows the frame as a slider is dragged. What each
+   shape is called is in the messages (clipper.clipPicture.shapes), by
+   the shape's id. */
 
 const DRAWINGS: Record<Shape, Icon> = {
   "upright-crop": FrameUprightIcon,
@@ -36,6 +39,7 @@ export function ClipPicture({
   const [dragged, setDragged] = useState<Framing | null>(null)
   const own = { focus: clip.focus, spread: clip.spread }
   const framing = dragged ?? own
+  const t = useTranslations("clipper.clipPicture")
 
   function shape(to: Shape, at: Framing) {
     // Shown at once, as the studio will keep it: a shape that does not crop has no framing of its own.
@@ -62,7 +66,7 @@ export function ClipPicture({
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-3" disabled={disabled}>
-      <legend className="sr-only">The picture of {clip.title}</legend>
+      <legend className="sr-only">{t("legend", { title: clip.title })}</legend>
       <div className="grid grid-cols-1 gap-2 @sm:grid-cols-3">
         {SHAPES.map((option) => {
           const Drawing = DRAWINGS[option]
@@ -78,8 +82,8 @@ export function ClipPicture({
               <input type="radio" name={`shape-${clip.id}`} className="sr-only" checked={chosen} onChange={() => shape(option, own)} />
               <Drawing aria-hidden className={cn("size-6 shrink-0", chosen ? "text-primary" : "text-muted-foreground")} />
               <span className="flex min-w-0 flex-col gap-0.5 pr-4 @sm:pr-0">
-                <span className="font-medium">{SHAPE_NAMES[option]}</span>
-                <span className="text-muted-foreground">{SHAPE_HINTS[option]}</span>
+                <span className="font-medium">{t(`shapes.${option}.name`)}</span>
+                <span className="text-muted-foreground">{t(`shapes.${option}.hint`)}</span>
               </span>
               {/* The chosen shape is marked by more than its colour. */}
               {chosen ? <CheckIcon aria-hidden className="absolute top-2.5 right-2.5 size-3.5 text-primary" /> : null}
@@ -90,9 +94,9 @@ export function ClipPicture({
       {clip.shape === "upright-crop" ? (
         <div className="flex flex-col gap-2">
           <Slider
-            from="Left"
-            to="Right"
-            label={`Which part of the picture ${clip.title} shows`}
+            from={t("left")}
+            to={t("right")}
+            label={t("focusLabel", { title: clip.title })}
             value={framing.focus}
             // A window as wide as the picture has nowhere to move.
             disabled={framing.spread >= 100}
@@ -101,19 +105,15 @@ export function ClipPicture({
             onLetGo={letGo}
           />
           <Slider
-            from="Closer"
-            to="Wider"
-            label={`How much of the picture ${clip.title} shows`}
+            from={t("closer")}
+            to={t("wider")}
+            label={t("spreadLabel", { title: clip.title })}
             value={framing.spread}
             onTouch={() => onFrame(null)}
             onSlide={(spread) => slide({ ...framing, spread })}
             onLetGo={letGo}
           />
-          <p className="text-xs text-pretty text-muted-foreground">
-            {framing.spread > 0
-              ? "A wider picture does not fill an upright clip: it sits on a blurred copy of itself, above and below."
-              : "The frame on the video shows what the clip keeps. If what matters does not fit, make it wider."}
-          </p>
+          <p className="text-xs text-pretty text-muted-foreground">{framing.spread > 0 ? t("widened") : t("frame")}</p>
         </div>
       ) : null}
     </fieldset>
@@ -143,7 +143,7 @@ function Slider({
 }) {
   return (
     <label className="flex items-center gap-2 text-xs text-muted-foreground">
-      <span className="w-10 shrink-0">{from}</span>
+      <span className="min-w-10 shrink-0">{from}</span>
       <input
         type="range"
         min={0}
@@ -159,7 +159,7 @@ function Slider({
         onKeyUp={onLetGo}
         onBlur={onLetGo}
       />
-      <span className="w-10 shrink-0 text-right">{to}</span>
+      <span className="min-w-10 shrink-0 text-right">{to}</span>
     </label>
   )
 }

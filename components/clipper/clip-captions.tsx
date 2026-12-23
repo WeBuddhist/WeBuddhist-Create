@@ -1,8 +1,9 @@
 "use client"
 
 import { useId, useState } from "react"
+import { useTranslations } from "next-intl"
 
-import { captionClipAction, type ClipResult } from "@/app/studio/clipper/actions"
+import { captionClipAction, type ClipResult } from "@/app/[locale]/studio/clipper/actions"
 import { CaretDownIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -27,6 +28,7 @@ export function ClipCaptions({
   save: (change: () => Promise<ClipResult>, hoped?: Partial<ClipView>) => Promise<boolean>
 }) {
   const id = useId()
+  const t = useTranslations("clipper.clipCaptions")
   const [open, setOpen] = useState(false)
   const corrected = Object.keys(clip.captionEdits).length
   const caption = (on: boolean, edits = clip.captionEdits) =>
@@ -37,7 +39,7 @@ export function ClipCaptions({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <label htmlFor={`${id}-on`} className="flex min-h-6 cursor-pointer items-center gap-2 text-xs">
           <Checkbox id={`${id}-on`} checked={clip.captions} disabled={disabled} onCheckedChange={(on) => caption(on === true)} />
-          Write the words on the picture
+          {t("write")}
         </label>
         {clip.captions && lines && lines.length > 0 ? (
           <Button
@@ -47,16 +49,12 @@ export function ClipCaptions({
             aria-controls={open ? `${id}-lines` : undefined}
             onClick={() => setOpen(!open)}
           >
-            {open ? "Hide the words" : corrected > 0 ? `Check the words (${corrected} changed)` : "Check the words"}
+            {open ? t("hide") : corrected > 0 ? t("checkChanged", { count: corrected }) : t("check")}
             <CaretDownIcon data-icon="inline-end" className={open ? "rotate-180" : undefined} />
           </Button>
         ) : null}
       </div>
-      {clip.captions && !open ? (
-        <p className="text-xs text-pretty text-muted-foreground">
-          Play the clip to see them. Read them before you make it: a name or a term may have been heard wrongly.
-        </p>
-      ) : null}
+      {clip.captions && !open ? <p className="text-xs text-pretty text-muted-foreground">{t("hint")}</p> : null}
       {clip.captions && open && lines ? (
         <div className="overflow-hidden rounded-md border">
           <ol id={`${id}-lines`} className="flex max-h-64 scroll-fade-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2">
@@ -69,9 +67,9 @@ export function ClipCaptions({
                 <Input
                   defaultValue={line.text}
                   maxLength={MAX_CAPTION_LENGTH}
-                  placeholder="Nothing is shown here"
+                  placeholder={t("nothing")}
                   disabled={disabled}
-                  aria-label={`The words shown at ${clock(clip.startMs + line.startMs)}`}
+                  aria-label={t("lineLabel", { time: clock(clip.startMs + line.startMs) })}
                   className="h-7 text-xs"
                   onBlur={(event) => {
                     const text = event.target.value.replace(/\s+/g, " ").trim()

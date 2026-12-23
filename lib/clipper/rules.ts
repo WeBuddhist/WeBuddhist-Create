@@ -178,12 +178,21 @@ export function span(all: Sentence[], cut: Cut): { first: number; last: number }
   return inside.length ? { first: inside[0].number, last: inside[inside.length - 1].number } : null
 }
 
-/** A refusal the creator should read: why a clip cannot be what was asked. */
-export function refusalForClip(cut: Cut): string | null {
+/** Why a clip cannot be what was asked, as data: a page writes it in the reader's language (components/clipper/refusals.ts). */
+export type ClipRefusal = { reason: "tooShort"; seconds: number } | { reason: "tooLong"; minutes: number }
+
+export function whyNotClip(cut: Cut): ClipRefusal | null {
   const length = cut.endMs - cut.startMs
-  if (length < SHORTEST_CLIP_MS) return `A clip is at least ${SHORTEST_CLIP_MS / 1000} seconds long.`
-  if (length > LONGEST_CLIP_MS) return `A clip is at most ${LONGEST_CLIP_MS / 60_000} minutes long.`
+  if (length < SHORTEST_CLIP_MS) return { reason: "tooShort", seconds: SHORTEST_CLIP_MS / 1000 }
+  if (length > LONGEST_CLIP_MS) return { reason: "tooLong", minutes: LONGEST_CLIP_MS / 60_000 }
   return null
+}
+
+/** The same refusal in English, for the server, whose refusals are not translated. */
+export function refusalForClip(cut: Cut): string | null {
+  const why = whyNotClip(cut)
+  if (!why) return null
+  return why.reason === "tooShort" ? `A clip is at least ${why.seconds} seconds long.` : `A clip is at most ${why.minutes} minutes long.`
 }
 
 export type Edge = "start" | "end"
@@ -293,14 +302,31 @@ const megabytes = (bytes: number) =>
     ? `${(bytes / 1_000_000_000).toLocaleString("en", { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1_000_000).toLocaleString("en")} MB`
 
-/** Why the Clipper will not take this video, or null when it will. The length is as the browser measured it, when it could. */
-export function refusalForSource(file: { type: string; size: number }, durationMs?: number | null): string | null {
-  if (!(SOURCE_MIMES as readonly string[]).includes(file.type)) return "The Clipper takes MP4 and MOV video."
-  if (file.size === 0) return "That file is empty."
-  if (file.size > MAX_SOURCE_BYTES) return `A video can be up to ${megabytes(MAX_SOURCE_BYTES)}; this one is ${megabytes(file.size)}.`
+/** Why the Clipper will not take this video, as data: a page writes it in the reader's language (components/clipper/refusals.ts). */
+export type SourceRefusal =
+  | { reason: "type" }
+  | { reason: "empty" }
+  | { reason: "tooLarge"; limitBytes: number; bytes: number }
+  | { reason: "tooLong"; limitMinutes: number; minutes: number }
+
+/** Null when the Clipper will take it. The length is as the browser measured it, when it could. */
+export function whyNotSource(file: { type: string; size: number }, durationMs?: number | null): SourceRefusal | null {
+  if (!(SOURCE_MIMES as readonly string[]).includes(file.type)) return { reason: "type" }
+  if (file.size === 0) return { reason: "empty" }
+  if (file.size > MAX_SOURCE_BYTES) return { reason: "tooLarge", limitBytes: MAX_SOURCE_BYTES, bytes: file.size }
   if (durationMs && durationMs > MAX_SOURCE_MS)
-    return `A video can be up to ${MAX_SOURCE_MS / 60_000} minutes long; this one runs ${Math.round(durationMs / 60_000)}.`
+    return { reason: "tooLong", limitMinutes: MAX_SOURCE_MS / 60_000, minutes: Math.round(durationMs / 60_000) }
   return null
+}
+
+/** The same refusal in English, for the server, whose refusals are not translated. */
+export function refusalForSource(file: { type: string; size: number }, durationMs?: number | null): string | null {
+  const why = whyNotSource(file, durationMs)
+  if (!why) return null
+  if (why.reason === "type") return "The Clipper takes MP4 and MOV video."
+  if (why.reason === "empty") return "That file is empty."
+  if (why.reason === "tooLarge") return `A video can be up to ${megabytes(why.limitBytes)}; this one is ${megabytes(why.bytes)}.`
+  return `A video can be up to ${why.limitMinutes} minutes long; this one runs ${why.minutes}.`
 }
 
 /* The picture of a made clip.

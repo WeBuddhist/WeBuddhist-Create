@@ -1,4 +1,4 @@
-import { deleteSourceAction } from "@/app/studio/clipper/actions"
+import { deleteSourceAction } from "@/app/[locale]/studio/clipper/actions"
 import type { OpenSourceResponse } from "@/app/api/clipper/sources/route"
 import { refusalForSource, titleFromFilename, type Longest } from "@/lib/clipper/rules"
 import { SoundError, takeSound } from "@/lib/clipper/sound"
