@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { ArrowClockwiseIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -25,22 +26,20 @@ export function ErrorScreen({ error, retry, back, id }: Props) {
     console.error(error)
   }, [error])
 
+  const t = useTranslations("common")
   const digest = error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : null
 
   return (
     <main id={id} tabIndex={-1} className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8 outline-none sm:px-8">
       {/* An alert: the page changed under the reader without their asking. */}
       <div role="alert" className="flex flex-col gap-1">
-        <h1 className="text-2xl font-heading font-semibold tracking-tight">This page did not load</h1>
-        <p className="text-sm text-pretty text-muted-foreground">
-          Something went wrong while getting it ready. Trying again is often enough; if it keeps happening, tell the team what you were
-          doing.
-        </p>
+        <h1 className="text-2xl font-heading font-semibold tracking-tight">{t("error.title")}</h1>
+        <p className="text-sm text-pretty text-muted-foreground">{t("error.body")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => retry()}>
           <ArrowClockwiseIcon data-icon="inline-start" />
-          Try again
+          {t("actions.tryAgain")}
         </Button>
         <Button variant="outline" render={<Link href={back.href} />} nativeButton={false}>
           {back.label}
@@ -48,7 +47,7 @@ export function ErrorScreen({ error, retry, back, id }: Props) {
       </div>
       {digest ? (
         <p className="text-xs text-muted-foreground">
-          Reference for the team: <code className="font-mono text-foreground">{digest}</code>
+          {t.rich("error.reference", { digest, code: (chunks) => <code className="font-mono text-foreground">{chunks}</code> })}
         </p>
       ) : null}
     </main>

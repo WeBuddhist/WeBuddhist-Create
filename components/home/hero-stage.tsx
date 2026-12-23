@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 
 /**
  * The scroll-driven hero.
@@ -57,6 +58,7 @@ export function HeroStage({
   const selectionRef = useRef<HTMLDivElement>(null)
   const outlineRef = useRef<HTMLDivElement>(null)
   const progressRef = useRef(0)
+  const t = useTranslations("home.heroStage")
 
   useEffect(() => {
     const section = sectionRef.current
@@ -168,7 +170,7 @@ export function HeroStage({
   }, [])
 
   return (
-    <section ref={sectionRef} aria-label="Introduction" className="relative zoomable:h-[250svh]">
+    <section ref={sectionRef} aria-label={t("label")} className="relative zoomable:h-[250svh]">
       <div
         ref={stageRef}
         className="group/stage relative min-h-svh overflow-hidden bg-background zoomable:sticky zoomable:top-0 zoomable:h-svh"

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { useTranslations } from "next-intl"
 
 import { LogoMark } from "@/components/home/logo"
 import {
@@ -63,58 +64,61 @@ function SkillPicture() {
 }
 
 /* Neither is ready yet: the label stands where the action will go. */
-const comingSoon = (
-  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-    <HourglassIcon className="size-4 shrink-0" />
-    Coming soon
-  </span>
-)
+function ComingSoon() {
+  const t = useTranslations("home.integrations")
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+      <HourglassIcon className="size-4 shrink-0" />
+      {t("comingSoon")}
+    </span>
+  )
+}
 
+/* `id` is the offering's name in the messages (home.integrations.offerings),
+   where its kind, its name and its line are. */
 const offerings: {
-  kind: string
+  id: "mcp" | "skill"
   kindIcon: Icon
   picture: ReactNode
-  title: string
-  body: string
   action: ReactNode
 }[] = [
   {
-    kind: "MCP server",
+    id: "mcp",
     kindIcon: PlugsConnectedIcon,
     picture: <McpPicture />,
-    title: "WeBuddhist Library MCP",
-    body: "Connect the library to the assistant you already write in, and search the texts, with their sources, from there.",
-    action: comingSoon,
+    action: <ComingSoon />,
   },
   {
-    kind: "Agent skill",
+    id: "skill",
     kindIcon: LightningIcon,
     picture: <SkillPicture />,
-    title: "WeBuddhist Skill",
-    body: "Install the skill in your coding agent and it drafts cited scripts the way the studio does, inside your own project.",
-    action: comingSoon,
+    action: <ComingSoon />,
   },
 ]
 
 export function Integrations() {
+  const t = useTranslations("home.integrations")
+
   return (
     <section id="integrations" aria-labelledby="integrations-heading" className="border-t">
       <h2 id="integrations-heading" className="sr-only">
-        The library outside the studio
+        {t("heading")}
       </h2>
       <ul className="mx-auto grid max-w-6xl grid-cols-1 gap-y-16 px-5 py-20 sm:grid-cols-2 sm:gap-x-8 sm:px-8 sm:py-28">
         {offerings.map((offering) => (
-          <li key={offering.title} className="flex min-w-0 flex-col items-center text-center">
+          <li key={offering.id} className="flex min-w-0 flex-col items-center text-center">
             <Badge variant="secondary" className="h-6 gap-1.5 px-2.5">
               <offering.kindIcon className="text-primary" />
-              {offering.kind}
+              {t(`offerings.${offering.id}.kind`)}
             </Badge>
             {/* A picture only: the heading and the line under it say it all. */}
             <div aria-hidden="true" className="mt-8 flex h-14 items-center justify-center">
               {offering.picture}
             </div>
-            <h3 className="mt-8 text-2xl font-heading font-semibold tracking-tight text-balance">{offering.title}</h3>
-            <p className="mt-3 max-w-sm text-base leading-relaxed text-pretty text-muted-foreground">{offering.body}</p>
+            <h3 className="mt-8 text-2xl font-heading font-semibold tracking-tight text-balance">{t(`offerings.${offering.id}.title`)}</h3>
+            <p className="mt-3 max-w-sm text-base leading-relaxed text-pretty text-muted-foreground">
+              {t(`offerings.${offering.id}.body`)}
+            </p>
             <div className="mt-6">{offering.action}</div>
           </li>
         ))}
@@ -123,7 +127,7 @@ export function Integrations() {
          where the two are offered, and in the privacy policy's YouTube
          section. */}
       <p className="mx-auto max-w-2xl px-5 pb-20 text-center text-base leading-relaxed text-pretty text-muted-foreground sm:px-8 sm:pb-28">
-        Both reach only the WeBuddhist library. Neither connects to YouTube or to any other account you link in the studio.
+        {t("reach")}
       </p>
     </section>
   )

@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react"
 import Image, { type StaticImageData } from "next/image"
-import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
+
+import { getPathname, Link } from "@/i18n/navigation"
 
 import { Button } from "@/components/ui/button"
 import { FooterGlobe } from "@/components/home/footer-globe"
@@ -24,32 +26,32 @@ const art: Record<Walker["name"], StaticImageData> = {
   buddha,
 }
 
-/* The legal pages are here by name because Google's review looks for the
-   privacy policy on the home page. */
-const links: { href: string; label: string }[] = [
-  { href: "#features", label: "Features" },
-  { href: site.docsHref, label: "Docs" },
-  ...legal.pages,
-]
+const footerLink =
+  "inline-flex items-center gap-1 outline-offset-4 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2"
 
 export function Footer() {
+  const t = useTranslations("home.footer")
+  const tCommon = useTranslations("common")
+  // The studio in this page's language, for the same reason as in the hero.
+  const studio = getPathname({ href: site.studioHref, locale: useLocale() })
+
   return (
     <footer className="overflow-hidden border-t">
       <div className="mx-auto flex max-w-6xl flex-col items-center px-5 pt-20 text-center sm:px-8 sm:pt-28">
         <figure className="max-w-2xl">
           <blockquote className="text-2xl leading-snug font-medium tracking-tight text-balance sm:text-3xl">
-            <p>“Go forth, monks, for the good of the many, for the happiness of the many, out of compassion for the world.”</p>
+            <p>{t("quote")}</p>
           </blockquote>
-          <figcaption className="mt-4 text-sm text-muted-foreground">The Buddha, Mahāvagga 1.11</figcaption>
+          <figcaption className="mt-4 text-sm text-muted-foreground">{t("attribution")}</figcaption>
         </figure>
         <Button
           // A plain link, for the same reason as in the hero: the studio has
           // to load as a page.
-          render={<a href={site.studioHref} />}
+          render={<a href={studio} />}
           nativeButton={false}
           className="mt-8 h-11 px-5 text-sm"
         >
-          Take the first step
+          {t("cta")}
         </Button>
       </div>
 
@@ -90,20 +92,34 @@ export function Footer() {
 
       <div className="relative border-t bg-background">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:gap-6 sm:px-8">
-          <Link href="/" aria-label={`${site.name} home`} className="self-start outline-offset-4 outline-primary focus-visible:outline-2">
+          <Link
+            href="/"
+            aria-label={tCommon("site.home", { site: site.name })}
+            className="self-start outline-offset-4 outline-primary focus-visible:outline-2"
+          >
             <Logo />
           </Link>
-          <p className="text-sm text-muted-foreground">{site.tagline}</p>
-          <nav aria-label="Footer" className="sm:ml-auto">
+          <p className="text-sm text-muted-foreground">{tCommon("site.tagline")}</p>
+          <nav aria-label={t("nav")} className="sm:ml-auto">
             <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              {links.map((link) => (
-                <li key={link.href}>
-                  <a
-                    href={link.href}
-                    className="inline-flex items-center gap-1 outline-offset-4 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2"
-                  >
-                    {link.label}
-                  </a>
+              <li>
+                <a href="#features" className={footerLink}>
+                  {t("features")}
+                </a>
+              </li>
+              <li>
+                <Link href={site.docsHref} className={footerLink}>
+                  {tCommon("nav.docs")}
+                </Link>
+              </li>
+              {/* The legal pages are here by name because Google's review
+                  looks for the privacy policy on the home page. Each is
+                  named in the page's language (common.legal). */}
+              {legal.pages.map((page) => (
+                <li key={page.id}>
+                  <Link href={page.href} className={footerLink}>
+                    {tCommon(`legal.${page.id}`)}
+                  </Link>
                 </li>
               ))}
             </ul>
