@@ -1,0 +1,55 @@
+{
+  "englishOnly": "ये गाइड फ़िलहाल केवल अंग्रेज़ी में हैं।",
+  "menu": {
+    "open": "दस्तावेज़ों का मेनू खोलें"
+  },
+  "toc": {
+    "title": "इस पेज पर"
+  },
+  "page": {
+    "metaTitle": "दस्तावेज़ · {site}",
+    "metaTitlePage": "{title} · {site} दस्तावेज़",
+    "breadcrumb": "आप यहाँ हैं",
+    "morePages": "और पेज",
+    "previous": "पिछला",
+    "next": "अगला",
+    "loading": "पेज लोड हो रहा है"
+  },
+  "mdx": {
+    "newTab": "(नए टैब में खुलता है)",
+    "table": "तालिका",
+    "then": "फिर",
+    "studioSays": "स्टूडियो कहता है:",
+    "notConnected": "कनेक्ट नहीं हुआ"
+  },
+  "diagrams": {
+    "inStudio": "स्टूडियो में",
+    "onNetwork": "{name} पर",
+    "canConnect": "कनेक्ट किया जा सकता है",
+    "cannotConnect": "कनेक्ट नहीं किया जा सकता",
+    "onePost": "एक पोस्ट",
+    "writtenInStudio": "स्टूडियो में लिखी गई"
+  },
+  "networks": {
+    "instagram": "प्रोफ़ेशनल खाता (क्रिएटर या बिज़नेस)",
+    "facebook": "वह पेज जिसे आप मैनेज करते हैं",
+    "threads": "आपकी Threads प्रोफ़ाइल",
+    "youtube": "आपका अपना चैनल",
+    "linkedin": "आपकी अपनी प्रोफ़ाइल",
+    "bluesky": "आपका खाता, ऐप पासवर्ड के ज़रिए"
+  },
+  "limits": {
+    "text": "टेक्स्ट",
+    "textValue": "अधिकतम {count, number} अक्षर। {needs, select, textOnly {पोस्ट में सिर्फ़ टेक्स्ट भी हो सकता है।} imageOrVideo {पोस्ट में एक चित्र या वीडियो ज़रूरी है।} other {पोस्ट में एक वीडियो ज़रूरी है।}}",
+    "images": "चित्र",
+    "imagesValue": "{count, plural, =1 {एक पोस्ट में एक} other {एक पोस्ट में अधिकतम #}}। {formats}, हर चित्र अधिकतम {size}।",
+    "video": "वीडियो",
+    "videoValue": "एक पोस्ट में एक। {formats}, अधिकतम {size}।",
+    "videoValueTimed": "एक पोस्ट में एक। {formats}, अधिकतम {size}, अधिकतम {minutes, number} मिनट लंबा।",
+    "notAccepted": "मान्य नहीं।",
+    "together": "एक साथ",
+    "togetherValue": "चित्र और वीडियो एक ही पोस्ट में नहीं जा सकते।",
+    "gigabytes": "{value, number} GB",
+    "megabytes": "{value, number} MB"
+  }
+}

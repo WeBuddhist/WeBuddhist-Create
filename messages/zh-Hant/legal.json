@@ -1,0 +1,15 @@
+{
+  "englishOnly": "本頁面為英文，以英文版本為準。",
+  "page": {
+    "lastUpdated": "最後更新：{date}"
+  },
+  "privacy": {
+    "metaDescription": "{site} 保存哪些與你有關的資料、為什麼保存，以及如何要求刪除。"
+  },
+  "terms": {
+    "metaDescription": "使用 {site} 時你所同意的條款。"
+  },
+  "dataDeletion": {
+    "metaDescription": "如何刪除 {site} 保存的與你有關的資料，以及如何移除它對你社群帳號的存取權限。"
+  }
+}

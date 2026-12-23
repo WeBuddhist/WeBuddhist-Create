@@ -1,0 +1,96 @@
+{
+  "page": {
+    "metaTitle": "文库",
+    "loading": "页面加载中"
+  },
+  "search": {
+    "title": "你想找什么？",
+    "intro": "用自己的话来问：一段教法、一个主题、一句只记得一半的话。你会得到 WeBuddhist 文库中的段落，每段都附有出处，可以直接引用，也可以据此写一个故事。",
+    "noModel": {
+      "title": "这里暂时还不能检索 WeBuddhist 文库",
+      "body": "此部署尚未设置 AI 模型。你的账号没有任何问题。"
+    },
+    "noLibrary": {
+      "title": "这里尚未连接 WeBuddhist 文库",
+      "body": "连接之后就能查找段落。你的账号没有任何问题。"
+    },
+    "label": "你想找的内容",
+    "send": "检索 WeBuddhist 文库",
+    "busy": "正在检索 WeBuddhist 文库",
+    "placeholder": "关于愤怒，佛陀说过什么？",
+    "help": "按 Enter 检索，按 Shift+Enter 换行。段落为英文；可以用任何语言提问。",
+    "suggestionsLabel": "可以找找这些",
+    "suggestions": {
+      "anger": {
+        "label": "佛陀怎样谈愤怒",
+        "question": "关于愤怒，佛陀说过什么？"
+      },
+      "impermanence": {
+        "label": "关于无常的偈颂",
+        "question": "关于无常的简短偈颂，可以在视频结尾念诵"
+      },
+      "kindness": {
+        "label": "慈心",
+        "question": "关于对伤害过我们的人修慈心的教法"
+      },
+      "patience": {
+        "label": "安忍",
+        "question": "关于安忍的段落，用来讲给孩子们听"
+      }
+    },
+    "results": "找到的段落",
+    "failed": "检索没有完成",
+    "nothing": "WeBuddhist 文库中没有与此相应的内容。换些词语再试试。",
+    "connectionLost": "检索还没完成，连接就中断了。请确认网络正常，然后重试。",
+    "notStarted": "检索未能开始（{status}）。",
+    "steps": {
+      "readQuestion": "已读完你的问题",
+      "choosingSearch": "正在决定检索什么",
+      "choosingPassages": "正在挑选能回答问题的段落",
+      "searched": "已检索 WeBuddhist 文库",
+      "passages": "{count, plural, other {# 个段落}}"
+    }
+  },
+  "passage": {
+    "read": "在 WeBuddhist 上阅读",
+    "showMore": "展开<hidden>第 {number} 段</hidden>",
+    "showLess": "收起<hidden>第 {number} 段</hidden>",
+    "copy": "复制引用",
+    "write": "据此写一个故事",
+    "copied": {
+      "title": "已复制",
+      "body": "段落已复制到剪贴板，附有出处和阅读链接。"
+    },
+    "copyFailed": {
+      "title": "未能复制",
+      "body": "浏览器不允许复制。请选中段落，手动复制。"
+    }
+  },
+  "trace": {
+    "noAnswer": "WeBuddhist 文库没有回应",
+    "searched": "已检索 WeBuddhist 文库",
+    "searching": "正在检索 WeBuddhist 文库",
+    "unreachable": "无法连接 WeBuddhist 文库",
+    "stoppedSearching": "已停止检索 WeBuddhist 文库",
+    "phrases": "{count, plural, other {# 个检索词}}",
+    "phraseUnanswered": "<phrase>{query}</phrase>：WeBuddhist 文库没有回应",
+    "phraseNothing": "<phrase>{query}</phrase>：没有文本包含这些词",
+    "phraseList": "检索词：{phrases}",
+    "separator": "、",
+    "notKept": "检索所用的词没有保留下来。",
+    "chose": "从 {texts, plural, other {# 部文本}}中选出 {passages, plural, other {# 个段落}}",
+    "foundNone": "没有找到可读的段落",
+    "choosing": "正在挑选段落",
+    "stoppedChoosing": "已停止挑选段落",
+    "chosePlain": "已挑选段落",
+    "noMatch": "没有检索词找到内容",
+    "read": "已阅读 {count, plural, other {# 个段落}}",
+    "reading": "正在阅读 {count, plural, other {# 个段落}}",
+    "stoppedReading": "已停止阅读段落",
+    "nothingNew": "没有新的",
+    "new": "{count, number} 个新的",
+    "foundBy": "<text>{source}</text>，由“{query}”找到",
+    "foundByEarlier": "<text>{source}</text>，由“{query}”找到，在之前的检索中出现过",
+    "requests": "{count, plural, other {# 次请求}} · {seconds, number, ::.0} 秒"
+  }
+}

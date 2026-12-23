@@ -1,0 +1,55 @@
+{
+  "englishOnly": "指南暂时只有英文版。",
+  "menu": {
+    "open": "打开文档菜单"
+  },
+  "toc": {
+    "title": "本页内容"
+  },
+  "page": {
+    "metaTitle": "文档 · {site}",
+    "metaTitlePage": "{title} · {site} 文档",
+    "breadcrumb": "当前位置",
+    "morePages": "更多页面",
+    "previous": "上一页",
+    "next": "下一页",
+    "loading": "正在加载页面"
+  },
+  "mdx": {
+    "newTab": "（在新标签页中打开）",
+    "table": "表格",
+    "then": "然后",
+    "studioSays": "工作室提示：",
+    "notConnected": "未连接"
+  },
+  "diagrams": {
+    "inStudio": "在工作室",
+    "onNetwork": "在 {name}",
+    "canConnect": "可以连接",
+    "cannotConnect": "无法连接",
+    "onePost": "一篇帖子",
+    "writtenInStudio": "在工作室写好"
+  },
+  "networks": {
+    "instagram": "专业账号（创作者或企业）",
+    "facebook": "你管理的公共主页",
+    "threads": "你的 Threads 个人主页",
+    "youtube": "你拥有的频道",
+    "linkedin": "你自己的个人主页",
+    "bluesky": "你的账号，通过应用密码连接"
+  },
+  "limits": {
+    "text": "文字",
+    "textValue": "最多 {count, number} 个字符。{needs, select, textOnly {帖子可以只有文字。} imageOrVideo {帖子需要配一张图片或一段视频。} other {帖子需要配一段视频。}}",
+    "images": "图片",
+    "imagesValue": "{count, plural, =1 {每篇帖子一张} other {每篇帖子最多 # 张}}。{formats} 格式，每张不超过 {size}。",
+    "video": "视频",
+    "videoValue": "每篇帖子一段。{formats} 格式，不超过 {size}。",
+    "videoValueTimed": "每篇帖子一段。{formats} 格式，不超过 {size}，时长不超过 {minutes, number} 分钟。",
+    "notAccepted": "不支持。",
+    "together": "混用",
+    "togetherValue": "图片和视频不能放在同一篇帖子里。",
+    "gigabytes": "{value, number} GB",
+    "megabytes": "{value, number} MB"
+  }
+}

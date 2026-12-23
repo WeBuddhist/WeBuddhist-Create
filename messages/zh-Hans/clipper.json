@@ -1,0 +1,293 @@
+{
+  "page": {
+    "metaTitle": "剪辑",
+    "title": "剪辑",
+    "description": "上传一段长讲话。讲话会转成文字，其中能独立成篇的时刻会作为片段推荐给你，供你检查和调整。",
+    "howItWorks": {
+      "heading": "从一段长视频，到可以发布的片段",
+      "bring": {
+        "title": "上传一段长讲话",
+        "line": "你录下的一次开示、一场讲座或一段访谈。"
+      },
+      "read": {
+        "title": "阅读文字稿",
+        "line": "讲话会为你转成文字，并从中推荐片段。"
+      },
+      "make": {
+        "title": "制作你要保留的片段",
+        "line": "把每个片段调整成适合手机的画面，加上字幕，然后下载或发布。"
+      }
+    },
+    "yourVideos": "你的视频"
+  },
+  "sourcePage": {
+    "metaTitle": "剪辑"
+  },
+  "actions": {
+    "notUnderstood": "无法理解这个请求。请重新加载页面后再试。"
+  },
+  "askedFor": {
+    "about": "片段应该围绕什么内容？（可选）",
+    "aboutPlaceholder": "两位僧人的那个故事，或任何关于耐心的内容",
+    "howLong": "一个片段最长可以多长？",
+    "lengths": {
+      "seconds90": "最长 90 秒",
+      "seconds180": "最长 3 分钟"
+    }
+  },
+  "bringVideo": {
+    "notReady": {
+      "title": "这里暂时还不能接收视频",
+      "body": "此部署尚未设置好剪辑工具。"
+    },
+    "chooseAnother": "另选一个",
+    "bring": "上传这个视频",
+    "notNow": "以后再说",
+    "drop": "把长视频拖放到这里",
+    "limits": "MP4 或 MOV，最长 {minutes, number} 分钟，最大 4 GB。",
+    "choose": "选择视频",
+    "notTaken": "这个视频未被接收",
+    "onItsWay": {
+      "notTaken": "“{title}”未被接收",
+      "dismiss": "关闭",
+      "stopped": "已停止",
+      "goingUp": "上传中，{percent, number}%",
+      "keepOpen": "上传完成前请保持此标签页打开。等待期间可以打开这个视频。"
+    }
+  },
+  "sourceList": {
+    "standing": {
+      "waiting": "传送中",
+      "listening": "正在转成文字",
+      "choosing": "正在挑选片段",
+      "failed": "未能转成文字",
+      "ready": "{count, plural, =0 {还没有片段} other {# 个片段}}"
+    },
+    "loading": "正在加载你的视频"
+  },
+  "sourceDesk": {
+    "problems": {
+      "refused": "工作室没能完成这个操作。请重试。",
+      "unreachable": "无法连接工作室。请检查网络连接后重试。"
+    },
+    "notHere": {
+      "notTaken": "“{title}”未被接收",
+      "gone": "这个视频已不在工作室中",
+      "deleted": "它已被删除，可能是在另一个标签页中删除的。",
+      "bringAgain": "重新上传",
+      "bring": "上传视频"
+    },
+    "allVideos": "全部视频",
+    "waits": {
+      "taking": {
+        "title": "正在准备讲话，以便转成文字",
+        "note": "完成前请保持此标签页打开。"
+      },
+      "writing": {
+        "title": "正在把讲话转成文字",
+        "note": "一小时的讲话需要几分钟。这段时间你可以使用工作室的其他功能。"
+      },
+      "choosing": {
+        "title": "正在挑选片段",
+        "note": "讲话已转成文字。片段一准备好就会显示在这里。"
+      }
+    },
+    "runs": {
+      "long": "时长 {length}",
+      "goingUp": "上传中",
+      "keepOpen": "请保持此标签页打开"
+    },
+    "delete": {
+      "title": "删除这个视频？",
+      "body": "视频、由它转成的文字稿以及它的片段都会从工作室中移除。你自己设备上的文件会保留。",
+      "keep": "保留"
+    },
+    "loading": "正在加载视频",
+    "videoTrouble": {
+      "differentFile": "这是另一个文件。请选择 {filename}。",
+      "stopped": "视频上传中断了",
+      "unfinished": "视频还没有上传完",
+      "missing": "视频不在工作室中",
+      "unfinishedBody": "如果它已不在另一个标签页中上传，请重新选择文件来发送。",
+      "missingBody": "它一直没有上传完。请重新选择文件，以便在这里观看你的片段。",
+      "choose": "选择视频文件"
+    },
+    "astray": {
+      "title": "这个视频还没有完全送达",
+      "body": "如果它正从另一个标签页传来，请保持那个标签页打开。如果那个标签页已经关闭，请删除这个视频并重新上传。"
+    },
+    "failed": {
+      "title": "这个视频未能转成文字",
+      "unknown": "听取视频内容时出了问题。",
+      "bringAgain": "请删除它，然后重新上传视频。"
+    },
+    "video": {
+      "notYet": "视频进入工作室后，就可以在这里观看。"
+    },
+    "said": {
+      "title": "文字稿",
+      "stopMarking": "停止标记",
+      "markOwn": "自己标出片段",
+      "pressFirst": "点按片段的第一句。",
+      "pressLast": "现在点按它的最后一句。开始于 {start}。",
+      "marked": "{start} 至 {end} · {length}",
+      "add": "添加这个片段",
+      "press": "点按一句话，视频就从那里开始播放。",
+      "pressTinted": "点按一句话，视频就从那里开始播放。<tint>带底色的句子</tint>已在某个片段中。",
+      "unread": "暂时无法读取文字稿。请重新加载页面再试。",
+      "loading": "正在加载文字稿"
+    },
+    "clips": {
+      "title": "片段",
+      "proposeAgain": "重新推荐片段",
+      "choosing": "正在挑选新的片段。你修改过或自己标出的片段会保留。",
+      "noNew": "没有推荐新的片段",
+      "none": "没有推荐任何片段",
+      "emptyTitle": "还没有片段",
+      "emptyBody": "在文字稿中自己标出一个，或者重新推荐片段。",
+      "hint": "逐个播放。打开你想保留的片段，调整画面并制作。"
+    },
+    "proposeAgain": {
+      "kept": "你修改过或自己标出的片段会保留。其余推荐会被替换。",
+      "submit": "推荐片段",
+      "notNow": "以后再说"
+    }
+  },
+  "clipCard": {
+    "play": "播放“{title}”",
+    "stop": "停止播放“{title}”",
+    "range": "{start} 至 {end}",
+    "open": "展开",
+    "close": "收起",
+    "openLabel": "展开“{title}”",
+    "closeLabel": "收起“{title}”",
+    "standing": {
+      "yours": "自己标出",
+      "changedByYou": "你已修改",
+      "waiting": "排队中",
+      "making": "制作中，{percent, number}%",
+      "sending": "发送中",
+      "notMade": "未能制作",
+      "made": "已制作",
+      "changedSinceMade": "制作后有改动"
+    },
+    "unreachable": "无法连接工作室。请检查网络连接后重试。",
+    "whyProposed": "推荐理由：",
+    "startEnd": {
+      "title": "开头和结尾",
+      "note": "每按一次，开头或结尾移动一句，并播放那一处。",
+      "start": "开头",
+      "end": "结尾",
+      "startEarlier": "“{title}”的开头：提前一句",
+      "startLater": "“{title}”的开头：推后一句",
+      "endEarlier": "“{title}”的结尾：提前一句",
+      "endLater": "“{title}”的结尾：推后一句",
+      "earlier": "提前一句",
+      "later": "推后一句"
+    },
+    "picture": "画面",
+    "captions": "字幕",
+    "remove": {
+      "label": "移除“{title}”",
+      "title": "移除这个片段？",
+      "body": "“{title}”和用它制作的视频会从工作室中移除。已经带有这个视频的帖子会保留它。",
+      "keep": "保留",
+      "confirm": "移除片段"
+    }
+  },
+  "clipCaptions": {
+    "write": "把文字显示在画面上",
+    "hide": "收起文字",
+    "check": "检查文字",
+    "checkChanged": "检查文字（已改 {count, number} 处）",
+    "hint": "播放片段即可看到字幕。制作前请读一遍：人名或术语可能被听错。",
+    "nothing": "这里不显示任何文字",
+    "lineLabel": "{time} 处显示的文字"
+  },
+  "clipPicture": {
+    "legend": "“{title}”的画面",
+    "shapes": {
+      "upright-crop": {
+        "name": "竖屏，裁剪",
+        "hint": "铺满手机屏幕"
+      },
+      "upright-blur": {
+        "name": "竖屏，完整画面",
+        "hint": "画面不被裁掉"
+      },
+      "wide": {
+        "name": "原始画面",
+        "hint": "保持不变"
+      }
+    },
+    "left": "左",
+    "right": "右",
+    "focusLabel": "“{title}”显示画面的哪一部分",
+    "closer": "更近",
+    "wider": "更宽",
+    "spreadLabel": "“{title}”显示多少画面",
+    "widened": "较宽的画面填不满竖屏片段：它会叠放在自身的模糊副本上，上下露出模糊的部分。",
+    "frame": "视频上的框显示片段保留的范围。如果重要的内容放不下，就把它调宽。"
+  },
+  "clipMaker": {
+    "stillReading": "文字稿还在读取中。请稍后再试。",
+    "differentFile": "这是另一个文件。请选择 {filename}。",
+    "phases": {
+      "waiting": "等待前一个片段完成",
+      "making": "正在制作片段",
+      "sending": "正在发送到工作室"
+    },
+    "stop": "停止制作“{title}”",
+    "made": "已制作，{size}",
+    "stale": "这个视频是在你修改片段之前制作的。",
+    "fromFileNamed": "片段在这台电脑上用视频文件制作。届时会请你选择 {filename}。",
+    "fromFile": "片段在这台电脑上用视频文件制作。届时会请你选择该文件。",
+    "makeAgain": "重新制作",
+    "make": "制作片段",
+    "post": "发布这个片段"
+  },
+  "editableTitle": {
+    "rename": "重命名“{title}”",
+    "titleOf": {
+      "video": "视频标题",
+      "clip": "片段标题"
+    },
+    "keep": "保留这个标题",
+    "leave": "保持原标题"
+  },
+  "measures": {
+    "length": {
+      "minutesSeconds": "{minutes, number} 分 {seconds, number} 秒",
+      "minutes": "{minutes, number} 分钟",
+      "seconds": "{seconds, number} 秒"
+    },
+    "size": {
+      "gb": "{value, number} GB",
+      "mb": "{value, number} MB",
+      "kb": "{value, number} KB"
+    }
+  },
+  "waiting": {
+    "label": "这个视频的进度",
+    "steps": {
+      "taken": "从视频中取出讲话",
+      "written": "转成文字",
+      "proposed": "推荐片段"
+    },
+    "done": "（已完成）",
+    "now": "（进行中）",
+    "toCome": "（尚未开始）"
+  },
+  "refusals": {
+    "source": {
+      "type": "剪辑工具只接受 MP4 和 MOV 视频。",
+      "empty": "这个文件是空的。",
+      "tooLarge": "视频最大 {limit}；这个视频有 {size}。",
+      "tooLong": "视频最长 {limit, number} 分钟；这个视频有 {minutes, number} 分钟。"
+    },
+    "clip": {
+      "tooShort": "片段至少要 {seconds, number} 秒。",
+      "tooLong": "片段最长 {minutes, number} 分钟。"
+    }
+  }
+}

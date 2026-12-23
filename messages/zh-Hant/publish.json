@@ -1,0 +1,350 @@
+{
+  "newPostPage": {
+    "metaTitle": "新貼文",
+    "title": "新貼文",
+    "loading": "正在載入編輯器"
+  },
+  "postPage": {
+    "metaTitle": "貼文",
+    "title": "貼文",
+    "draftTitle": "草稿",
+    "loading": "正在載入貼文"
+  },
+  "postNotFound": {
+    "title": "找不到這則貼文",
+    "body": "它可能已被刪除，或者連結不完整。仍然存在的貼文都在作品庫裡。",
+    "toGallery": "前往作品庫"
+  },
+  "accountsPage": {
+    "metaTitle": "帳號",
+    "title": "帳號",
+    "intro": "工作室可以代你發佈內容的社群帳號。它們的登入資訊會加密儲存。<link>各平台需要什麼</link>",
+    "notConnected": "未連結",
+    "loading": "正在載入你的帳號"
+  },
+  "galleryLayout": {
+    "title": "作品庫"
+  },
+  "galleryPage": {
+    "metaTitle": "作品庫",
+    "filtersLabel": "顯示哪些貼文",
+    "filters": {
+      "all": {
+        "label": "全部",
+        "noneTitle": "還沒有貼文",
+        "none": "貼文只要寫一次，就能發到你選的每個帳號。"
+      },
+      "drafts": {
+        "label": "草稿",
+        "noneTitle": "沒有草稿",
+        "none": "沒有待完成的內容。"
+      },
+      "scheduled": {
+        "label": "已排程",
+        "noneTitle": "沒有已排程的貼文",
+        "none": "目前沒有排定要發佈的內容。"
+      },
+      "published": {
+        "label": "已發佈",
+        "noneTitle": "沒有已發佈的貼文",
+        "none": "還沒有發出任何內容。"
+      },
+      "failed": {
+        "label": "需要處理",
+        "noneTitle": "沒有需要處理的貼文",
+        "none": "沒有失敗的貼文。沒能發到每個帳號的貼文會顯示在這裡。"
+      }
+    },
+    "start": {
+      "title": "先連結一個帳號",
+      "body": "工作室會發佈到你自己的社群帳號。先連結一個，之後貼文只要寫一次，就能發到你選的每個帳號。",
+      "connect": "連結帳號"
+    },
+    "loading": "正在載入你的貼文"
+  },
+  "calendarPage": {
+    "metaTitle": "行事曆",
+    "loading": "正在載入行事曆",
+    "previous": "上個月",
+    "current": "本月",
+    "next": "下個月",
+    "note": "時間依你所在的時區顯示。開啟已排程的貼文，可以改期或取消。"
+  },
+  "actions": {
+    "notUnderstood": "無法理解這個請求。請重新整理頁面後再試一次。",
+    "noEncryptionKey": "工作室缺少加密金鑰（TOKEN_ENCRYPTION_KEY），無法安全地儲存帳號的登入資訊。"
+  },
+  "newPostButton": {
+    "label": "新貼文"
+  },
+  "connectedToast": {
+    "title": "{name} 已連結",
+    "description": "寫貼文時就可以選擇它了。"
+  },
+  "status": {
+    "post": {
+      "draft": "草稿",
+      "scheduled": "已排程",
+      "publishing": "發佈中",
+      "published": "已發佈",
+      "partial": "部分已發佈",
+      "failed": "失敗"
+    },
+    "target": {
+      "pending": "未開始",
+      "queued": "等待中",
+      "publishing": "傳送中",
+      "processing": "處理中",
+      "published": "已發佈",
+      "failed": "失敗",
+      "uncertain": "未知"
+    }
+  },
+  "galleryViews": {
+    "label": "作品庫的顯示方式",
+    "grid": "格狀",
+    "calendar": "行事曆"
+  },
+  "deletePostButton": {
+    "title": "刪除這則貼文？",
+    "keep": "保留"
+  },
+  "galleryPager": {
+    "label": "分頁",
+    "range": "第 {first, number}–{last, number} 則，共 {total, number} 則貼文",
+    "previous": "上一頁",
+    "next": "下一頁",
+    "previousPage": "上一頁",
+    "nextPage": "下一頁",
+    "page": "第 {page, number} 頁，共 {pageCount, number} 頁"
+  },
+  "mediaUploads": {
+    "failed": "上傳沒有完成。請移除後再試一次。"
+  },
+  "accountPicker": {
+    "legend": "發佈到",
+    "empty": {
+      "title": "先連結一個帳號",
+      "body": "工作室會發佈到你自己的社群帳號。連結一個之後，它會出現在這裡供你選擇。在此之前，你寫的內容會儲存為草稿。"
+    },
+    "connect": "連結帳號",
+    "needsReconnecting": "需要重新連結",
+    "alsoOn": "也在用 {networks}？<link>連結帳號</link>"
+  },
+  "networkTabs": {
+    "label": "在各平台上的樣子",
+    "emptyChoose": "選擇一個帳號後，它所在的平台會出現在這裡：預覽、需要時為它另寫的文字，以及它不接受的內容。",
+    "emptyConnect": "連結並選擇一個帳號後，它所在的平台會出現在這裡：預覽、需要時為它另寫的文字，以及它不接受的內容。",
+    "problem": "有問題"
+  },
+  "scheduleDialog": {
+    "description": "貼文會在這個時間自動發出。在那之前，你可以改期或取消。",
+    "label": "日期和時間",
+    "yourTime": "依你的當地時間。",
+    "yourTimeZone": "依你的當地時間（{zone}）。",
+    "past": "請選擇一個還沒過去的時間。"
+  },
+  "mediaTray": {
+    "remove": "移除 {name}",
+    "uploading": "正在上傳 {name}",
+    "describe": "描述這張圖片",
+    "description": "{name} 的描述，供看不到圖片的人了解",
+    "progress": "正在上傳 {percent, number}%",
+    "add": "新增圖片或影片",
+    "noStorage": "此部署尚未設定上傳功能（需要設定儲存貯體）。",
+    "full": "一則貼文最多可以有 {max, number} 個檔案。",
+    "limits": "JPEG、PNG、WebP 或 GIF，最大 20 MB；MP4 或 MOV，最大 1,000 MB。"
+  },
+  "postGrid": {
+    "noText": "無文字",
+    "emptyDraft": "空白草稿",
+    "files": "{count, number}<hidden> 個檔案</hidden>",
+    "goesOut": "將於 <time></time> 發出",
+    "target": {
+      "gone": "{name}<hidden>（已中斷連結）</hidden>",
+      "settled": "{name}<hidden>：{status}</hidden>",
+      "goneSettled": "{name}<hidden>（已中斷連結）：{status}</hidden>"
+    }
+  },
+  "networkPanel": {
+    "goesTo": "將發到 {accounts}。",
+    "required": "{label}<note>（必填）</note>",
+    "ownText": "在 {name} 上使用不同的文字",
+    "textFor": "{name} 的文字",
+    "count": "{count, number} / {max, number}{over, plural, =0 {} other {（超出 #）}}{empty, select, yes {。留空則使用貼文本身的文字。} other {}}",
+    "refused": "{name} 目前還不接受這則貼文",
+    "advice": "值得留意"
+  },
+  "postProgress": {
+    "goesOut": "將於 <time></time> 發出",
+    "finished": "完成於 <time></time>",
+    "updated": "更新於 <time></time>",
+    "workerOff": {
+      "title": "這台機器上沒有在傳送貼文的程式",
+      "body": "發佈程序處於關閉狀態，這則貼文會一直等待。請在 <code>.env.local</code> 中設定 <code>PUBLISH_WORKER=on</code>，然後重新啟動伺服器。"
+    },
+    "changeTime": "更改時間",
+    "moveTitle": "為這則貼文改期",
+    "move": "改期",
+    "edit": "編輯（會取消排程）",
+    "failed": "操作沒有成功",
+    "back": "返回作品庫",
+    "deleteScheduled": "這則貼文不會發出，並會從工作室中刪除。",
+    "deleteSent": "這會把貼文從工作室中移除。已經發佈的內容仍會留在它發到的平台上。",
+    "accountDisconnected": "帳號已中斷連結",
+    "disconnected": "已中斷連結",
+    "view": "查看",
+    "didGoOut": "確實發出了",
+    "noReason": "沒有提供原因。",
+    "retrying": "{reason} 將於 <time></time> 再試一次（第 {attempt, number} 次嘗試）。",
+    "processing": "平台已收到貼文，仍在處理中。"
+  },
+  "accountsManager": {
+    "connectedOn": "{name} 上已連結的帳號",
+    "connect": "連結 {name}",
+    "notOpen": "此處尚未開放：{networks}。",
+    "needsReconnecting": "需要重新連結",
+    "view": "查看",
+    "reconnect": "重新連結",
+    "disconnect": "中斷連結",
+    "disconnectTitle": "中斷 {name} 的連結？",
+    "disconnectForgets": "工作室會忘記這個帳號：它的登入資訊、名稱，以及它在那裡發佈的內容的連結。已發佈的貼文會留在工作室裡，顯示為已中斷連結。只發往這個帳號的草稿和已排程貼文會被刪除；同時發往其他帳號的會保留，只是不再包含這個帳號。已經在 {network} 上的內容都會保留。",
+    "disconnectSignOut": "工作室會忘記這個帳號的登入資訊。為它排程的貼文不會再發到這個帳號。已經發佈的貼文維持原狀。",
+    "keep": "保留",
+    "noLongerAccepted": "平台不再接受這次登入。",
+    "connectAgainBelow": "{reason} 請在下方用新的應用程式密碼重新連結。",
+    "notConnected": "未連結",
+    "submit": "連結"
+  },
+  "calendarGrid": {
+    "more": "還有 {count, number} 則<hidden>，開啟 {day}</hidden>",
+    "loading": "正在載入本月內容",
+    "today": "今天",
+    "posts": "{count, plural, other {# 則貼文}}",
+    "dayToday": "{day}，今天",
+    "status": "，{status}",
+    "statusSpelled": "· {status}",
+    "mediaPost": "媒體貼文",
+    "noText": "無文字",
+    "nothing": "這個月沒有已排程的貼文，也沒有發出過任何內容。"
+  },
+  "networkPreview": {
+    "caption": "在 {name} 上的樣子",
+    "nothing": "還沒有可顯示的內容。",
+    "now": "剛剛",
+    "nowCapital": "剛剛",
+    "justNow": "剛剛",
+    "like": "讚",
+    "comment": "留言",
+    "repost": "轉發",
+    "send": "傳送",
+    "share": "分享",
+    "visibility": {
+      "public": "公開",
+      "unlisted": "不公開",
+      "private": "私人"
+    },
+    "noVideo": "還沒有影片",
+    "untitled": "未命名",
+    "needsPicture": "Instagram 需要一張圖片或一段影片"
+  },
+  "composer": {
+    "uploading": "正在等待上傳完成。",
+    "connectFirst": "連結一個帳號才能發佈。",
+    "chooseAccount": "請至少選擇一個帳號。",
+    "writeSomething": "寫點內容，或新增一個檔案。",
+    "fixFirst": "請先解決各平台標出的問題。",
+    "label": "貼文",
+    "placeholder": "你想分享什麼？",
+    "failed": "操作沒有成功",
+    "publishNow": "立即發佈",
+    "schedule": "排程",
+    "scheduleTitle": "為這則貼文排程",
+    "back": "返回作品庫",
+    "deleteDraft": "這份草稿和你在其中寫的內容都會被刪除。",
+    "saving": "正在儲存草稿…",
+    "notSaved": "草稿未能儲存：{reason}",
+    "saved": "草稿已儲存",
+    "savedToGallery": "已作為草稿儲存到你的作品庫",
+    "characters": "{count, number} 個字元。",
+    "charactersChoose": "{count, number} 個字元。選擇一個帳號即可查看它的上限。",
+    "ownText": "{name}：另寫的文字",
+    "count": "{name} {count, number} / {max, number}{over, plural, =0 {} other {（超出 #）}}"
+  },
+  "issues": {
+    "empty": "{name} 需要一些文字或媒體檔案。",
+    "text_required": "{name} 需要一些文字。",
+    "media_required": "{name} 只接受附有{kind, select, video {影片} other {圖片或影片}}的貼文。",
+    "too_long": "{name} 最多允許 {max, number} 個字元；目前是 {count, number} 個。",
+    "no_images": "{name} 不接受圖片。",
+    "too_many_images": "{name} 每則貼文最多允許 {max, number} 張圖片。",
+    "no_video": "{name} 不接受影片。",
+    "too_many_videos": "{name} 每則貼文最多允許 {max, number} 部影片。",
+    "mixed_media": "{name} 不能在同一則貼文裡同時放圖片和影片。",
+    "video_length": "{name} 允許的影片最長為 {minutes, number} 分鐘。",
+    "option_title": "{name} 需要一個標題。",
+    "option_title_long": "{name} 的標題最多允許 {max, number} 個字元。",
+    "hashtags": "{name} 的說明文字中最多允許 30 個主題標籤。",
+    "mentions": "{name} 的說明文字中最多允許 20 次提及。",
+    "aspect": "{name} 接受長寬比在 4:5 到 1.91:1 之間的圖片。這裡有一張超出了這個範圍，可能會被拒絕。",
+    "video_short": "{name} 需要至少 3 秒的影片。",
+    "links": "{name} 每則貼文最多允許 5 個不同的連結。",
+    "title_brackets": "{name} 的標題不能包含 '<' 或 >。",
+    "description_brackets": "{name} 的說明不能包含 '<' 或 >。"
+  },
+  "connectProblems": {
+    "unavailable": "這個平台無法在此連結。",
+    "declined": "你沒有授權工作室就離開了平台的登入頁面，所以沒有連結任何帳號。",
+    "expired": "登入花了太久，或是在另一個視窗中開始的。請再試一次。",
+    "failed": "平台沒有完成登入。請再試一次。",
+    "no_ongoing_access": "Google 沒有授予持續存取權。請在你的 Google 帳號的第三方存取權中移除工作室，然後重新連結。",
+    "permission_missing": "工作室需要上傳影片的權限。請重新連結，並保持該選項為勾選狀態。",
+    "no_channel": "這個 Google 帳號沒有 YouTube 頻道。請先在 YouTube 上建立一個，然後重新連結。",
+    "no_pages": "沒有與工作室分享任何 Facebook 粉絲專頁。請重新連結，並至少選擇一個你可以發文的粉絲專頁。",
+    "no_instagram": "沒有與工作室分享任何 Instagram 帳號。請重新連結，並選擇一個專業帳號（商業或創作者）；個人帳號可以在 Instagram 的設定中切換。"
+  },
+  "networks": {
+    "instagram": {
+      "intro": "你會被帶到 Meta，在那裡用 Instagram 或 Facebook 登入，選擇一個 Meta 商家資產管理組合（business portfolio，也可以當場建立），再選擇要分享的帳號。帳號必須是專業帳號（商業或創作者）；個人帳號可以在 Instagram 的設定中切換。"
+    },
+    "facebook": {
+      "intro": "你會被帶到 Facebook，選擇允許工作室發佈到你的哪些粉絲專頁。Facebook 只允許應用程式發佈到粉絲專頁，不能發佈到個人檔案。"
+    },
+    "threads": {
+      "intro": "你會被帶到 Threads，授權工作室代你發佈。"
+    },
+    "youtube": {
+      "intro": "你會被帶到 Google，選擇頻道並授權工作室向它上傳影片。",
+      "options": {
+        "title": {
+          "label": "標題",
+          "placeholder": "影片在 YouTube 上的名稱"
+        },
+        "privacy": {
+          "label": "誰可以看到",
+          "choices": {
+            "public": "公開",
+            "unlisted": "不公開（知道連結的人都能看）",
+            "private": "私人"
+          }
+        }
+      }
+    },
+    "linkedin": {
+      "intro": "你會被帶到 LinkedIn，授權工作室發佈到你自己的個人檔案。LinkedIn 大約每兩個月會要求你重新授權一次。"
+    },
+    "bluesky": {
+      "intro": "Bluesky 透過應用程式密碼連結：這是你專門為工作室建立的獨立密碼，可以隨時撤銷。永遠不需要你的主要密碼。",
+      "fields": {
+        "handle": {
+          "label": "帳號代碼"
+        },
+        "appPassword": {
+          "label": "應用程式密碼",
+          "help": "在 Bluesky 中：設定、隱私與安全性、應用程式密碼、新增應用程式密碼。"
+        }
+      },
+      "helpUrl": "建立應用程式密碼"
+    }
+  }
+}

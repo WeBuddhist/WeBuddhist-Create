@@ -1,0 +1,293 @@
+{
+  "page": {
+    "metaTitle": "剪輯",
+    "title": "剪輯",
+    "description": "上傳一段長談話。談話會轉成文字，其中能獨立成篇的時刻會作為片段推薦給你，供你檢查和調整。",
+    "howItWorks": {
+      "heading": "從一段長影片，到可以發佈的片段",
+      "bring": {
+        "title": "上傳一段長談話",
+        "line": "你錄下的一場開示、一場講座或一段訪談。"
+      },
+      "read": {
+        "title": "閱讀逐字稿",
+        "line": "談話會為你轉成文字，並從中推薦片段。"
+      },
+      "make": {
+        "title": "製作你要保留的片段",
+        "line": "把每個片段調整成適合手機的畫面，加上字幕，然後下載或發佈。"
+      }
+    },
+    "yourVideos": "你的影片"
+  },
+  "sourcePage": {
+    "metaTitle": "剪輯"
+  },
+  "actions": {
+    "notUnderstood": "無法理解這個請求。請重新載入頁面後再試一次。"
+  },
+  "askedFor": {
+    "about": "片段應該圍繞什麼內容？（選填）",
+    "aboutPlaceholder": "兩位僧人的那個故事，或任何關於耐心的內容",
+    "howLong": "一個片段最長可以多長？",
+    "lengths": {
+      "seconds90": "最長 90 秒",
+      "seconds180": "最長 3 分鐘"
+    }
+  },
+  "bringVideo": {
+    "notReady": {
+      "title": "這裡暫時還不能接收影片",
+      "body": "此部署尚未設定好剪輯工具。"
+    },
+    "chooseAnother": "改選另一個",
+    "bring": "上傳這部影片",
+    "notNow": "稍後再說",
+    "drop": "把長影片拖放到這裡",
+    "limits": "MP4 或 MOV，最長 {minutes, number} 分鐘，最大 4 GB。",
+    "choose": "選擇影片",
+    "notTaken": "這部影片未被接收",
+    "onItsWay": {
+      "notTaken": "「{title}」未被接收",
+      "dismiss": "關閉",
+      "stopped": "已停止",
+      "goingUp": "上傳中，{percent, number}%",
+      "keepOpen": "上傳完成前請讓此分頁保持開啟。等待期間可以開啟這部影片。"
+    }
+  },
+  "sourceList": {
+    "standing": {
+      "waiting": "傳送中",
+      "listening": "正在轉成文字",
+      "choosing": "正在挑選片段",
+      "failed": "未能轉成文字",
+      "ready": "{count, plural, =0 {還沒有片段} other {# 個片段}}"
+    },
+    "loading": "正在載入你的影片"
+  },
+  "sourceDesk": {
+    "problems": {
+      "refused": "工作室未能完成這個操作。請再試一次。",
+      "unreachable": "無法連上工作室。請檢查網路連線後再試一次。"
+    },
+    "notHere": {
+      "notTaken": "「{title}」未被接收",
+      "gone": "這部影片已不在工作室中",
+      "deleted": "它已被刪除，可能是在另一個分頁中刪除的。",
+      "bringAgain": "重新上傳",
+      "bring": "上傳影片"
+    },
+    "allVideos": "所有影片",
+    "waits": {
+      "taking": {
+        "title": "正在準備談話，以便轉成文字",
+        "note": "完成前請讓此分頁保持開啟。"
+      },
+      "writing": {
+        "title": "正在把談話轉成文字",
+        "note": "一小時的談話需要幾分鐘。這段時間你可以使用工作室的其他功能。"
+      },
+      "choosing": {
+        "title": "正在挑選片段",
+        "note": "談話已轉成文字。片段一準備好就會顯示在這裡。"
+      }
+    },
+    "runs": {
+      "long": "長度 {length}",
+      "goingUp": "上傳中",
+      "keepOpen": "請讓此分頁保持開啟"
+    },
+    "delete": {
+      "title": "要刪除這部影片嗎？",
+      "body": "影片、由它轉成的逐字稿以及它的片段都會從工作室中移除。你自己裝置上的檔案會保留。",
+      "keep": "保留"
+    },
+    "loading": "正在載入影片",
+    "videoTrouble": {
+      "differentFile": "這是另一個檔案。請選擇 {filename}。",
+      "stopped": "影片上傳中斷了",
+      "unfinished": "影片還沒有上傳完",
+      "missing": "影片不在工作室中",
+      "unfinishedBody": "如果它已不在另一個分頁中上傳，請重新選擇檔案來傳送。",
+      "missingBody": "它一直沒有上傳完。請重新選擇檔案，以便在這裡觀看你的片段。",
+      "choose": "選擇影片檔案"
+    },
+    "astray": {
+      "title": "這部影片還沒有完全送達",
+      "body": "如果它正從另一個分頁傳來，請讓那個分頁保持開啟。如果那個分頁已經關閉，請刪除這部影片並重新上傳。"
+    },
+    "failed": {
+      "title": "這部影片未能轉成文字",
+      "unknown": "聆聽影片內容時發生問題。",
+      "bringAgain": "請刪除它，然後重新上傳影片。"
+    },
+    "video": {
+      "notYet": "影片進入工作室後，就可以在這裡觀看。"
+    },
+    "said": {
+      "title": "逐字稿",
+      "stopMarking": "停止標記",
+      "markOwn": "自己標出片段",
+      "pressFirst": "點按片段的第一句。",
+      "pressLast": "現在點按它的最後一句。開始於 {start}。",
+      "marked": "{start} 至 {end} · {length}",
+      "add": "加入這個片段",
+      "press": "點按一句話，影片就從那裡開始播放。",
+      "pressTinted": "點按一句話，影片就從那裡開始播放。<tint>帶底色的句子</tint>已在某個片段中。",
+      "unread": "暫時無法讀取逐字稿。請重新載入頁面再試一次。",
+      "loading": "正在載入逐字稿"
+    },
+    "clips": {
+      "title": "片段",
+      "proposeAgain": "重新推薦片段",
+      "choosing": "正在挑選新的片段。你修改過或自己標出的片段會保留。",
+      "noNew": "沒有推薦新的片段",
+      "none": "沒有推薦任何片段",
+      "emptyTitle": "還沒有片段",
+      "emptyBody": "在逐字稿中自己標出一個，或者重新推薦片段。",
+      "hint": "逐一播放。展開你想保留的片段，調整畫面並製作。"
+    },
+    "proposeAgain": {
+      "kept": "你修改過或自己標出的片段會保留。其餘推薦會被取代。",
+      "submit": "推薦片段",
+      "notNow": "稍後再說"
+    }
+  },
+  "clipCard": {
+    "play": "播放「{title}」",
+    "stop": "停止播放「{title}」",
+    "range": "{start} 至 {end}",
+    "open": "展開",
+    "close": "收合",
+    "openLabel": "展開「{title}」",
+    "closeLabel": "收合「{title}」",
+    "standing": {
+      "yours": "自己標出",
+      "changedByYou": "你已修改",
+      "waiting": "排隊中",
+      "making": "製作中，{percent, number}%",
+      "sending": "傳送中",
+      "notMade": "未能製作",
+      "made": "已製作",
+      "changedSinceMade": "製作後有更動"
+    },
+    "unreachable": "無法連上工作室。請檢查網路連線後再試一次。",
+    "whyProposed": "推薦理由：",
+    "startEnd": {
+      "title": "開頭和結尾",
+      "note": "每按一次，開頭或結尾移動一句，並播放那一處。",
+      "start": "開頭",
+      "end": "結尾",
+      "startEarlier": "「{title}」的開頭：提前一句",
+      "startLater": "「{title}」的開頭：延後一句",
+      "endEarlier": "「{title}」的結尾：提前一句",
+      "endLater": "「{title}」的結尾：延後一句",
+      "earlier": "提前一句",
+      "later": "延後一句"
+    },
+    "picture": "畫面",
+    "captions": "字幕",
+    "remove": {
+      "label": "移除「{title}」",
+      "title": "要移除這個片段嗎？",
+      "body": "「{title}」和用它製作的影片會從工作室中移除。已經附上這部影片的貼文會保留它。",
+      "keep": "保留",
+      "confirm": "移除片段"
+    }
+  },
+  "clipCaptions": {
+    "write": "把文字顯示在畫面上",
+    "hide": "收合文字",
+    "check": "檢查文字",
+    "checkChanged": "檢查文字（已改 {count, number} 處）",
+    "hint": "播放片段即可看到字幕。製作前請讀一遍：人名或術語可能被聽錯。",
+    "nothing": "這裡不顯示任何文字",
+    "lineLabel": "{time} 處顯示的文字"
+  },
+  "clipPicture": {
+    "legend": "「{title}」的畫面",
+    "shapes": {
+      "upright-crop": {
+        "name": "直式，裁切",
+        "hint": "填滿手機螢幕"
+      },
+      "upright-blur": {
+        "name": "直式，完整畫面",
+        "hint": "畫面不被裁掉"
+      },
+      "wide": {
+        "name": "原始畫面",
+        "hint": "維持不變"
+      }
+    },
+    "left": "左",
+    "right": "右",
+    "focusLabel": "「{title}」顯示畫面的哪一部分",
+    "closer": "更近",
+    "wider": "更寬",
+    "spreadLabel": "「{title}」顯示多少畫面",
+    "widened": "較寬的畫面填不滿直式片段：它會疊放在自身的模糊副本上，上下露出模糊的部分。",
+    "frame": "影片上的框顯示片段保留的範圍。如果重要的內容放不下，就把它調寬。"
+  },
+  "clipMaker": {
+    "stillReading": "逐字稿還在讀取中。請稍後再試。",
+    "differentFile": "這是另一個檔案。請選擇 {filename}。",
+    "phases": {
+      "waiting": "等待前一個片段完成",
+      "making": "正在製作片段",
+      "sending": "正在傳送到工作室"
+    },
+    "stop": "停止製作「{title}」",
+    "made": "已製作，{size}",
+    "stale": "這部影片是在你修改片段之前製作的。",
+    "fromFileNamed": "片段在這台電腦上用影片檔案製作。屆時會請你選擇 {filename}。",
+    "fromFile": "片段在這台電腦上用影片檔案製作。屆時會請你選擇該檔案。",
+    "makeAgain": "重新製作",
+    "make": "製作片段",
+    "post": "發佈這個片段"
+  },
+  "editableTitle": {
+    "rename": "重新命名「{title}」",
+    "titleOf": {
+      "video": "影片標題",
+      "clip": "片段標題"
+    },
+    "keep": "保留這個標題",
+    "leave": "維持原標題"
+  },
+  "measures": {
+    "length": {
+      "minutesSeconds": "{minutes, number} 分 {seconds, number} 秒",
+      "minutes": "{minutes, number} 分鐘",
+      "seconds": "{seconds, number} 秒"
+    },
+    "size": {
+      "gb": "{value, number} GB",
+      "mb": "{value, number} MB",
+      "kb": "{value, number} KB"
+    }
+  },
+  "waiting": {
+    "label": "這部影片的進度",
+    "steps": {
+      "taken": "從影片中取出談話",
+      "written": "轉成文字",
+      "proposed": "推薦片段"
+    },
+    "done": "（已完成）",
+    "now": "（進行中）",
+    "toCome": "（尚未開始）"
+  },
+  "refusals": {
+    "source": {
+      "type": "剪輯工具只接受 MP4 和 MOV 影片。",
+      "empty": "這個檔案是空的。",
+      "tooLarge": "影片最大 {limit}；這部影片有 {size}。",
+      "tooLong": "影片最長 {limit, number} 分鐘；這部影片有 {minutes, number} 分鐘。"
+    },
+    "clip": {
+      "tooShort": "片段至少要 {seconds, number} 秒。",
+      "tooLong": "片段最長 {minutes, number} 分鐘。"
+    }
+  }
+}

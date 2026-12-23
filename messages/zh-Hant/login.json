@@ -1,0 +1,21 @@
+{
+  "metaTitle": "登入",
+  "metaDescription": "使用 Google 或 Apple 帳號登入 {site}。",
+  "title": "登入 {site}",
+  "intro": "使用你的 Google 或 Apple 帳號。它在整個 WeBuddhist 通用。",
+  "google": "使用 Google 帳號繼續",
+  "apple": "使用 Apple 帳號繼續",
+  "waitingGoogle": "正在等待 Google…",
+  "waitingApple": "正在等待 Apple…",
+  "agree": "還沒有帳號？首次登入時會自動建立。繼續即表示你同意<terms>服務條款</terms>與<privacy>隱私權政策</privacy>。",
+  "partOf": "{site} 是 <link>WeBuddhist</link> 的一部分。",
+  "problems": {
+    "popupBlocked": "瀏覽器封鎖了登入視窗。請允許本站的彈出式視窗，然後再試一次。",
+    "otherWay": "這個電子郵件地址已經用另一種方式登入過。請使用你第一次用的那個按鈕。",
+    "network": "無法連上登入服務。請檢查網路連線，然後再試一次。",
+    "disabled": "此帳號已被停用。如果你認為這是誤會，請寫信給我們。",
+    "unverified": "此帳號沒有經過驗證的電子郵件地址，無法在這裡使用。請換一個帳號。",
+    "notConfigured": "本站尚未設定登入功能。",
+    "failed": "登入沒有完成。請選擇一個帳號再試一次。"
+  }
+}

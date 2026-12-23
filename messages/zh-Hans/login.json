@@ -1,0 +1,21 @@
+{
+  "metaTitle": "登录",
+  "metaDescription": "使用 Google 或 Apple 账号登录 {site}。",
+  "title": "登录 {site}",
+  "intro": "使用你的 Google 或 Apple 账号。它与整个 WeBuddhist 通用。",
+  "google": "使用 Google 账号继续",
+  "apple": "使用 Apple 账号继续",
+  "waitingGoogle": "正在等待 Google…",
+  "waitingApple": "正在等待 Apple…",
+  "agree": "还没有账号？首次登录时会自动创建。继续即表示你同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。",
+  "partOf": "{site} 是 <link>WeBuddhist</link> 的一部分。",
+  "problems": {
+    "popupBlocked": "浏览器拦截了登录窗口。请允许本站弹出窗口，然后重试。",
+    "otherWay": "这个邮箱地址已经用另一种方式登录过。请使用你第一次用的那个按钮。",
+    "network": "无法连接登录服务。请检查网络，然后重试。",
+    "disabled": "此账号已被停用。如果你认为这是误会，请写信给我们。",
+    "unverified": "此账号没有经过验证的邮箱地址，无法在这里使用。请换一个账号。",
+    "notConfigured": "本站点尚未设置登录功能。",
+    "failed": "登录没有完成。请选择一个账号重试。"
+  }
+}
