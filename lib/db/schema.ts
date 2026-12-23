@@ -51,6 +51,13 @@ export const users = pgTable(
     /** IANA zone, e.g. "Asia/Kolkata". Null until the browser has told us;
         schedules are shown and entered in it. */
     timezone: text("timezone"),
+    /** What the creator has left to spend on what the studio's AI makes
+        for them (lib/credits.ts). The default is STARTING_CREDITS
+        (lib/credits/rules.ts): a new row starts with it. */
+    credits: integer("credits").default(100).notNull(),
+    /** No limit: nothing this creator makes is taken from `credits`. Set
+        by an admin, for someone who should never run out. */
+    creditsUnlimited: boolean("credits_unlimited").default(false).notNull(),
     ...timestamps,
   },
   (table) => [
@@ -664,6 +671,87 @@ export const clipperClips = pgTable(
   ],
 )
 
+export const creditRequestStatus = pgEnum("credit_request_status", ["pending", "approved", "declined"])
+
+/* A creator asking for more credits, with their reason, and what the team
+   answered. Someone reads each one by hand, because credits are given to
+   the organisation's partners and nobody is charged for them. A creator
+   has one request waiting at a time. Written only in lib/credits.ts. */
+export const creditRequests = pgTable(
+  "credit_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Why they ask, in their words. */
+    reason: text("reason").notNull(),
+    status: creditRequestStatus("status").default("pending").notNull(),
+    /** What was added when it was approved. Null when the limit was lifted instead. */
+    credits: integer("credits"),
+    /** True when it was approved by lifting the creator's limit. */
+    lifted: boolean("lifted").default(false).notNull(),
+    /** What the team wrote back, for the creator to read. */
+    reply: text("reply"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("credit_requests_user_id_created_at_idx").on(table.userId, table.createdAt),
+    uniqueIndex("credit_requests_one_pending_idx")
+      .on(table.userId)
+      .where(sql`${table.status} = 'pending'`),
+    index("credit_requests_pending_created_at_idx")
+      .on(table.createdAt)
+      .where(sql`${table.status} = 'pending'`),
+  ],
+)
+
+/* Every change to a creator's credits, and every spend of a creator who
+   has no limit: the record an admin reads before answering a request, and
+   the list a creator reads to see where theirs went.
+
+   spend:  something was asked of the AI. `credits` is below zero.
+   refund: the thing could not be made, and the spend it names came back.
+   grant:  an admin added credits (or, below zero, took some away).
+
+   The balance itself is `users.credits`. `counted` is false for a creator
+   with no limit: the spend is written down and the balance did not move.
+   Written only in lib/credits.ts. */
+export const creditEvents = pgTable(
+  "credit_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    /** What the balance changed by, or would have for a creator with no limit. */
+    credits: integer("credits").notNull(),
+    counted: boolean("counted").default(true).notNull(),
+    /** What was made (lib/credits/rules.ts, MADE). Null for a grant. */
+    what: text("what"),
+    /** The row it paid for: a script, a frame, a video. Not a foreign key, since that row may be deleted and the spend stays. */
+    ref: uuid("ref"),
+    /** For a refund, the spend it gives back. One refund for a spend, at most. */
+    refundOf: uuid("refund_of").references((): AnyPgColumn => creditEvents.id, { onDelete: "cascade" }),
+    /** For a grant: who gave it, the request it answered, and what they noted. */
+    byUserId: uuid("by_user_id").references(() => users.id, { onDelete: "set null" }),
+    requestId: uuid("request_id").references(() => creditRequests.id, { onDelete: "set null" }),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("credit_events_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("credit_events_ref_created_at_idx").on(table.ref, table.createdAt),
+    uniqueIndex("credit_events_refund_of_idx").on(table.refundOf),
+    check("credit_events_kind", sql`${table.kind} in ('spend', 'refund', 'grant')`),
+  ],
+)
+
+export type CreditRequestRow = typeof creditRequests.$inferSelect
+export type CreditEventRow = typeof creditEvents.$inferSelect
 export type StorybookRow = typeof storybooks.$inferSelect
 export type ClipperSourceRow = typeof clipperSources.$inferSelect
 export type ClipperTranscriptRow = typeof clipperTranscripts.$inferSelect

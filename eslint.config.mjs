@@ -72,6 +72,14 @@ const CLIP_WRITES = {
   message: "Clips are written only in lib/clipper/clips.ts, which keeps every edge on a sentence of the transcript.",
 }
 
+/* Only lib/credits.ts writes what a creator spent, was given or asked
+   for: a spend and the balance it comes out of change together, and a
+   spend is returned once. */
+const CREDIT_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name=/^(creditEvents|creditRequests)$/]",
+  message: "Credits are written only in lib/credits.ts, which keeps every spend in step with the balance and returns it once.",
+}
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -107,7 +115,7 @@ const eslintConfig = defineConfig([
               "Only a network's own folder and the two registries (lib/publish/registry.ts, lib/publish/adapters.ts) name a network. Everything else is driven by its rules.",
           },
           {
-            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts|cast|frames|voice|storybooks)(/|$)|^@/lib/clipper/(clips|sources|worker)$|^@/lib/script/(agents/[^/]+|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
+            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts|cast|frames|voice|storybooks)(/|$)|^@/lib/clipper/(clips|sources|worker)$|^@/lib/credits$|^@/lib/script/(agents/[^/]+|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
             notIn: [
               "^lib/publish/networks/[^/]+/rules\\.ts$",
               "^lib/publish/(registry|types)\\.ts$",
@@ -115,6 +123,7 @@ const eslintConfig = defineConfig([
               "^lib/script/rules\\.ts$",
               "^lib/storybook/rules\\.ts$",
               "^lib/clipper/rules\\.ts$",
+              "^lib/credits/(rules|changed)\\.ts$",
             ],
             types: true,
             message:
@@ -182,6 +191,7 @@ const eslintConfig = defineConfig([
         STORYBOOK_WRITES,
         SOURCE_WRITES,
         CLIP_WRITES,
+        CREDIT_WRITES,
       ],
     },
   },
@@ -198,6 +208,7 @@ const eslintConfig = defineConfig([
         STORYBOOK_WRITES,
         SOURCE_WRITES,
         CLIP_WRITES,
+        CREDIT_WRITES,
       ],
     },
   },
@@ -214,6 +225,7 @@ const eslintConfig = defineConfig([
         STORYBOOK_WRITES,
         SOURCE_WRITES,
         CLIP_WRITES,
+        CREDIT_WRITES,
       ],
     },
   },
@@ -230,6 +242,7 @@ const eslintConfig = defineConfig([
         STORYBOOK_WRITES,
         SOURCE_WRITES,
         CLIP_WRITES,
+        CREDIT_WRITES,
       ],
     },
   },
@@ -246,6 +259,7 @@ const eslintConfig = defineConfig([
         STORYBOOK_WRITES,
         SOURCE_WRITES,
         CLIP_WRITES,
+        CREDIT_WRITES,
       ],
     },
   },
@@ -262,13 +276,25 @@ const eslintConfig = defineConfig([
         STORYBOOK_WRITES,
         SOURCE_WRITES,
         CLIP_WRITES,
+        CREDIT_WRITES,
       ],
     },
   },
   {
     files: ["lib/storybooks.ts"],
     rules: {
-      "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES, SOURCE_WRITES, CLIP_WRITES],
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
     },
   },
   {
@@ -284,6 +310,7 @@ const eslintConfig = defineConfig([
         AUDIO_WRITES,
         STORYBOOK_WRITES,
         CLIP_WRITES,
+        CREDIT_WRITES,
       ],
     },
   },
@@ -300,6 +327,24 @@ const eslintConfig = defineConfig([
         AUDIO_WRITES,
         STORYBOOK_WRITES,
         SOURCE_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
+  },
+  {
+    files: ["lib/credits.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
       ],
     },
   },
@@ -317,6 +362,7 @@ const eslintConfig = defineConfig([
         STORYBOOK_WRITES,
         SOURCE_WRITES,
         CLIP_WRITES,
+        CREDIT_WRITES,
       ],
     },
   },
