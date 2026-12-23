@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
-import { saveStorybookAction } from "@/app/studio/script/storybooks/actions"
+import { saveStorybookAction } from "@/app/[locale]/studio/script/storybooks/actions"
 import { autosave, type SaveState } from "@/components/storybook/autosave"
 import { holdSaved } from "@/components/storybook/use-storybook"
 import type { StorybookView } from "@/lib/storybooks"

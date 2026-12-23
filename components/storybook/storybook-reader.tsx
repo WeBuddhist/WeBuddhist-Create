@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import { cn } from "cn"
 
 import {
@@ -31,6 +32,8 @@ import { BOOK_RATIOS, readingFor } from "@/lib/storybook/rules"
    each is read aloud in the story's voice-over once it lies open
    (narrator.ts), or the book reads itself from where it is to the end. */
 export function StorybookReader({ storybook: initial }: { storybook: StorybookView }) {
+  const t = useTranslations("storybook.reader")
+  const tActions = useTranslations("common.actions")
   const { id, book, pictures, readings, scriptId } = useStorybook(initial)
   const pictureOf = usePictures(pictures)
   const root = useRef<HTMLDivElement>(null)
@@ -92,12 +95,12 @@ export function StorybookReader({ storybook: initial }: { storybook: StorybookVi
         style={{ "--widest": widest } as CSSProperties}
       >
         <h1 className="min-w-0 font-heading text-lg font-semibold tracking-tight break-words">
-          {book.cover.title.trim() || "Untitled storybook"}
+          {book.cover.title.trim() || t("untitled")}
         </h1>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" render={<Link href={`/studio/script/storybooks/${id}`} />} nativeButton={false}>
             <PencilSimpleIcon data-icon="inline-start" />
-            Edit
+            {tActions("edit")}
           </Button>
           <SaveAsPdf book={book} pictureOf={pictureOf} />
         </div>
@@ -116,44 +119,32 @@ export function StorybookReader({ storybook: initial }: { storybook: StorybookVi
             <Button
               size="lg"
               onClick={() => (playing ? narrator.pause() : narrator.play())}
-              aria-label={playing ? "Pause" : "Read to me"}
+              aria-label={playing ? t("pause") : t("play")}
               className="max-sm:size-9 max-sm:p-0!"
             >
               {playing ? <PauseIcon data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
               {/* Both words take the room of the longer, so the button keeps its size. */}
               <span aria-hidden className="grid text-start *:[grid-area:1/1] max-sm:hidden">
-                <span className={cn(playing && "invisible")}>Read to me</span>
-                <span className={cn(!playing && "invisible")}>Pause</span>
+                <span className={cn(playing && "invisible")}>{t("play")}</span>
+                <span className={cn(!playing && "invisible")}>{t("pause")}</span>
               </span>
             </Button>
           ) : null}
         </div>
-        <nav aria-label="Turn the pages" className="flex items-center justify-center sm:gap-3">
-          <Button
-            variant="outline"
-            size="icon-lg"
-            disabled={going === 0}
-            onClick={() => turner.goTo(going - 1)}
-            aria-label="The page before"
-          >
+        <nav aria-label={t("turn")} className="flex items-center justify-center sm:gap-3">
+          <Button variant="outline" size="icon-lg" disabled={going === 0} onClick={() => turner.goTo(going - 1)} aria-label={t("before")}>
             <ArrowLeftIcon />
           </Button>
           <p role="status" className="min-w-28 text-center text-sm text-muted-foreground tabular-nums">
-            {going === 0 ? "Cover" : going === last ? "The end" : `Page ${going} of ${pages}`}
+            {going === 0 ? t("cover") : going === last ? t("end") : t("page", { page: going, pages })}
           </p>
-          <Button
-            variant="outline"
-            size="icon-lg"
-            disabled={going === last}
-            onClick={() => turner.goTo(going + 1)}
-            aria-label="The next page"
-          >
+          <Button variant="outline" size="icon-lg" disabled={going === last} onClick={() => turner.goTo(going + 1)} aria-label={t("next")}>
             <ArrowRightIcon />
           </Button>
         </nav>
         <div className="flex items-center justify-end">
           {spoken ? (
-            <Button variant="ghost" size="icon-lg" onClick={() => narrator.setVoice(!voice)} aria-pressed={voice} aria-label="Voice">
+            <Button variant="ghost" size="icon-lg" onClick={() => narrator.setVoice(!voice)} aria-pressed={voice} aria-label={t("voice")}>
               {voice ? <SpeakerHighIcon /> : <SpeakerSlashIcon />}
             </Button>
           ) : null}
@@ -162,7 +153,7 @@ export function StorybookReader({ storybook: initial }: { storybook: StorybookVi
               variant="ghost"
               size="icon-lg"
               onClick={() => void (full ? document.exitFullscreen() : root.current?.requestFullscreen())?.catch(() => undefined)}
-              aria-label={full ? "Leave full screen" : "Full screen"}
+              aria-label={full ? t("leaveFullScreen") : t("fullScreen")}
             >
               {full ? <CornersInIcon /> : <CornersOutIcon />}
             </Button>
@@ -175,16 +166,18 @@ export function StorybookReader({ storybook: initial }: { storybook: StorybookVi
 
       {failed ? (
         <p role="alert" className="text-center text-sm text-destructive">
-          The voice could not be played. Try again, or reload the page.
+          {t("voiceFailed")}
         </p>
       ) : null}
       {!spoken && scriptId ? (
         <p className={cn("text-center text-sm text-pretty text-muted-foreground", full && "sr-only")}>
-          This book has no voice yet.{" "}
-          <Link href={`/studio/script/${scriptId}`} className="underline underline-offset-4 hover:text-foreground">
-            Record the story&apos;s voice-over
-          </Link>{" "}
-          to have it read aloud.
+          {t.rich("noVoice", {
+            link: (chunks) => (
+              <Link href={`/studio/script/${scriptId}`} className="underline underline-offset-4 hover:text-foreground">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       ) : null}
       <audio ref={sound} preload="none" className="hidden" />

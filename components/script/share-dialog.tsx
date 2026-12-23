@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
+import { useTranslations } from "next-intl"
 
 import { CheckIcon, ShareNetworkIcon, WarningCircleIcon, XIcon } from "@/components/icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -21,7 +22,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { unwrap } from "@/components/publish/unwrap"
-import { shareScriptAction, unshareScriptAction } from "@/app/studio/script/actions"
+import { shareScriptAction, unshareScriptAction } from "@/app/[locale]/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
 import { MAX_TAG_LENGTH, MAX_TAGS, tidyTags } from "@/lib/script/rules"
 
@@ -34,12 +35,13 @@ import { MAX_TAG_LENGTH, MAX_TAGS, tidyTags } from "@/lib/script/rules"
    For a script already shared the same dialog changes its tags, or takes
    it out of the directory again. */
 export function ShareDialog({ script }: { script: ScriptView }) {
+  const t = useTranslations("script.shareDialog")
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant={script.shared ? "outline" : "default"} />}>
         {script.shared ? <CheckIcon data-icon="inline-start" /> : <ShareNetworkIcon data-icon="inline-start" />}
-        {script.shared ? "Shared" : "Share"}
+        {script.shared ? t("shared") : t("share")}
       </DialogTrigger>
       <DialogContent>
         {/* Mounted when opened, so each opening begins from the script as it now is. */}
@@ -50,6 +52,8 @@ export function ShareDialog({ script }: { script: ScriptView }) {
 }
 
 function ShareForm({ script, onDone }: { script: ScriptView; onDone: () => void }) {
+  const t = useTranslations("script.shareDialog")
+  const actions = useTranslations("common.actions")
   const [tags, setTags] = useState(() => tidyTags(script.tags))
   const [typing, setTyping] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -68,8 +72,8 @@ function ShareForm({ script, onDone }: { script: ScriptView; onDone: () => void 
     onSuccess: () => {
       toast.add(
         script.shared
-          ? { type: "success", title: "Tags saved" }
-          : { type: "success", title: "Shared", description: "The script is in the directory for other creators." },
+          ? { type: "success", title: t("toast.tagsSaved") }
+          : { type: "success", title: t("toast.shared.title"), description: t("toast.shared.body") },
       )
       onDone()
     },
@@ -81,8 +85,8 @@ function ShareForm({ script, onDone }: { script: ScriptView; onDone: () => void 
     onSuccess: () => {
       toast.add({
         type: "success",
-        title: "No longer shared",
-        description: "The script is out of the directory. Copies already made stay.",
+        title: t("toast.unshared.title"),
+        description: t("toast.unshared.body"),
       })
       onDone()
     },
@@ -96,21 +100,18 @@ function ShareForm({ script, onDone }: { script: ScriptView; onDone: () => void 
       onSubmit={(event) => {
         event.preventDefault()
         if (chosen().length > 0) share.mutate()
-        else setError("Add at least one tag, so the script can be found.")
+        else setError(t("noTags"))
       }}
     >
       <DialogHeader>
-        <DialogTitle>{script.shared ? "This script is shared" : "Share this script"}</DialogTitle>
-        <DialogDescription>
-          Every signed-in creator can read it in the directory, with its sources and your name, {script.authorName}, and can copy it as a
-          starting point. What you asked for stays private.
-        </DialogDescription>
+        <DialogTitle>{script.shared ? t("title.shared") : t("title.share")}</DialogTitle>
+        <DialogDescription>{t("body", { author: script.authorName })}</DialogDescription>
       </DialogHeader>
 
       <Field>
-        <FieldLabel htmlFor="script-tags">Tags</FieldLabel>
+        <FieldLabel htmlFor="script-tags">{t("tags")}</FieldLabel>
         {tags.length > 0 ? (
-          <ul aria-label="Chosen tags" className="flex flex-wrap gap-1.5">
+          <ul aria-label={t("chosen")} className="flex flex-wrap gap-1.5">
             {tags.map((tag) => (
               <li key={tag} className="flex items-center rounded-md border bg-muted/50 ps-2 text-xs">
                 {tag}
@@ -118,7 +119,7 @@ function ShareForm({ script, onDone }: { script: ScriptView; onDone: () => void 
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Remove ${tag}`}
+                  aria-label={t("removeTag", { tag })}
                   disabled={busy}
                   onClick={() => setTags(tags.filter((kept) => kept !== tag))}
                 >
@@ -145,21 +146,17 @@ function ShareForm({ script, onDone }: { script: ScriptView; onDone: () => void 
                 add()
               }
             }}
-            placeholder={full ? "" : "patience"}
+            placeholder={full ? "" : t("placeholder")}
             maxLength={MAX_TAG_LENGTH}
             disabled={busy || full}
             aria-describedby="script-tags-help"
             autoComplete="off"
           />
           <Button type="button" variant="outline" disabled={busy || full || !typing.trim()} onClick={add}>
-            Add
+            {t("add")}
           </Button>
         </div>
-        <FieldDescription id="script-tags-help">
-          {full
-            ? `That is the most a script can carry (${MAX_TAGS}). Remove one to add another.`
-            : `What a creator would look for: the topic, the text, the format. Up to ${MAX_TAGS}.`}
-        </FieldDescription>
+        <FieldDescription id="script-tags-help">{full ? t("full", { max: MAX_TAGS }) : t("help", { max: MAX_TAGS })}</FieldDescription>
       </Field>
 
       {error ? (
@@ -173,14 +170,14 @@ function ShareForm({ script, onDone }: { script: ScriptView; onDone: () => void 
         {script.shared ? (
           <Button type="button" variant="ghost" className="sm:me-auto" disabled={busy} onClick={() => unshare.mutate()}>
             {unshare.isPending ? <Spinner data-icon="inline-start" /> : null}
-            Stop sharing
+            {t("stop")}
           </Button>
         ) : (
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+          <DialogClose render={<Button type="button" variant="outline" />}>{actions("cancel")}</DialogClose>
         )}
         <Button type="submit" disabled={busy}>
           {share.isPending ? <Spinner data-icon="inline-start" /> : null}
-          {script.shared ? "Save tags" : "Share"}
+          {script.shared ? t("saveTags") : t("share")}
         </Button>
       </DialogFooter>
     </form>

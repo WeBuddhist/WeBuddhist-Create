@@ -1,4 +1,5 @@
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { LocalTime } from "@/components/local-time"
 import { bookFonts } from "@/components/storybook/fonts"
@@ -7,6 +8,7 @@ import type { StorybookCard } from "@/lib/storybooks"
 
 /** Storybooks as their covers, as many across as fit. */
 export function StorybookList({ storybooks }: { storybooks: StorybookCard[] }) {
+  const t = useTranslations("storybook.list")
   return (
     <ul className={`grid grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-6 ${bookFonts}`}>
       {storybooks.map((storybook) => (
@@ -20,7 +22,7 @@ export function StorybookList({ storybooks }: { storybooks: StorybookCard[] }) {
             </div>
             <span className="line-clamp-2 font-medium break-words">{storybook.title}</span>
             <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
-              {storybook.openings === 1 ? "1 page" : `${storybook.openings} pages`}
+              {t("pages", { count: storybook.openings })}
               <span aria-hidden>·</span>
               <LocalTime iso={storybook.at} />
             </span>

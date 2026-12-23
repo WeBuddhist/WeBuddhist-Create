@@ -1,12 +1,14 @@
 "use client"
 
 import type { ReactNode, RefObject } from "react"
+import { useTranslations } from "next-intl"
 
 import { ArrowUpIcon } from "@/components/icons"
+import { useDurationText } from "@/components/script/duration"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
 import { StepSlider } from "@/components/ui/step-slider"
-import { DEFAULT_DURATION, durationLabel, DURATIONS, MAX_PROMPT_LENGTH, wordsFor } from "@/lib/script/rules"
+import { DEFAULT_DURATION, DURATIONS, MAX_PROMPT_LENGTH, wordsFor } from "@/lib/script/rules"
 
 type Props = {
   prompt: string
@@ -33,9 +35,6 @@ type Props = {
   busyLabel?: string
 }
 
-/** The length as the slider says it: the time, and the words it comes to. */
-const lengthText = (seconds: number) => `${durationLabel(seconds)}, about ${wordsFor(seconds).toLocaleString("en")} words`
-
 /* Where a script is asked for: one box to say what it is about, and along
    its foot how long it should take to say and the button that sends it. The length is a slider over a few fixed stops,
    each shown with the number of words it comes to, since that is what the
@@ -58,10 +57,14 @@ export function PromptInput({
   describedBy,
   textareaRef,
   id = "script-prompt",
-  label = "What the story is about",
-  sendLabel = "Write the story",
-  busyLabel = "A story is being written",
+  label,
+  sendLabel,
+  busyLabel,
 }: Props) {
+  const t = useTranslations("script.promptInput")
+  const durationText = useDurationText()
+  /** The length as the slider says it: the time, and the words it comes to. */
+  const lengthText = (seconds: number) => t("lengthText", { duration: durationText(seconds), words: wordsFor(seconds) })
   return (
     <form
       onSubmit={(event) => {
@@ -77,7 +80,7 @@ export function PromptInput({
           ref={textareaRef}
           id={id}
           name="prompt"
-          aria-label={label}
+          aria-label={label ?? t("label")}
           aria-describedby={describedBy}
           value={prompt}
           onChange={(event) => onPrompt(event.target.value)}
@@ -106,7 +109,7 @@ export function PromptInput({
               {/* Wide enough that the knob covers one stop's dot and no part of the next. */}
               <div className="w-36 sm:w-44">
                 <StepSlider
-                  aria-label="Length"
+                  aria-label={t("length")}
                   stops={DURATIONS.length}
                   value={Math.max(0, DURATIONS.indexOf(duration as (typeof DURATIONS)[number]))}
                   onValueChange={(stop) => onDuration(DURATIONS[stop] ?? DEFAULT_DURATION)}
@@ -115,8 +118,11 @@ export function PromptInput({
                 />
               </div>
               <span className="text-foreground tabular-nums">
-                {durationLabel(duration)}
-                <span className="font-normal text-muted-foreground"> · about {wordsFor(duration).toLocaleString("en")} words</span>
+                {t.rich("lengthShown", {
+                  duration: durationText(duration),
+                  words: wordsFor(duration),
+                  note: (chunks) => <span className="font-normal text-muted-foreground">{chunks}</span>,
+                })}
               </span>
             </div>
           ) : null}
@@ -127,7 +133,7 @@ export function PromptInput({
               type="submit"
               variant="default"
               size="icon-sm"
-              aria-label={busy ? busyLabel : sendLabel}
+              aria-label={busy ? (busyLabel ?? t("busy")) : (sendLabel ?? t("send"))}
               disabled={busy || unavailable || !prompt.trim()}
               focusableWhenDisabled={!unavailable}
               className="data-disabled:opacity-50"

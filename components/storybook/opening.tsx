@@ -12,7 +12,6 @@ import {
   COVER_LINES,
   isLight,
   pageRatio,
-  readable,
   shareOf,
   styleOf,
   type Book,
@@ -243,7 +242,3 @@ export const CoverView = memo(function CoverView({
 
 /** Puts a box at its shares of the room left over in the one around it. */
 export const placed = ({ x, y }: Pick<Place, "x" | "y">) => ({ left: `${x}%`, top: `${y}%`, translate: `-${x}% -${y}%` })
-
-/** What to say of colours that are hard to read. Null when they are not. */
-export const colourNotice = (style: Pick<Style, "ink" | "paper">) =>
-  readable(style) ? null : "These words are hard to read on this paper. Choose a darker or a lighter one."

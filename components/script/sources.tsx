@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
 import { ArrowSquareOutIcon } from "@/components/icons"
@@ -39,14 +40,10 @@ type Props = {
 }
 
 export function Sources({ body, sources, open, onOpenChange, marked }: Props) {
+  const t = useTranslations("script.sources")
   const cited = citedKeys(body).flatMap((key) => sources.filter((source) => source.key === key))
   if (cited.length === 0) {
-    return (
-      <p className="text-sm text-pretty text-muted-foreground">
-        This script cites no passage from the WeBuddhist library, so anything it says about a text is in its own words. Check those before
-        you publish.
-      </p>
-    )
+    return <p className="text-sm text-pretty text-muted-foreground">{t("none")}</p>
   }
   return (
     <ol className="flex flex-col divide-y">
@@ -73,6 +70,7 @@ type SourceProps = {
 }
 
 function Source({ source, number, open, onOpenChange, marked }: SourceProps) {
+  const t = useTranslations("script.sources")
   const row = useRef<HTMLLIElement>(null)
   const passage = useRef<HTMLParagraphElement>(null)
   const [long, setLong] = useState(false)
@@ -117,7 +115,7 @@ function Source({ source, number, open, onOpenChange, marked }: SourceProps) {
             rel="noreferrer"
             className="inline-flex items-center gap-1 py-1 text-primary underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
           >
-            Read on WeBuddhist
+            {t("read")}
             <ArrowSquareOutIcon aria-hidden className="size-3.5" />
           </a>
         </p>
@@ -140,8 +138,7 @@ function Source({ source, number, open, onOpenChange, marked }: SourceProps) {
             !long && "invisible",
           )}
         >
-          {open ? "Show less" : "Show more"}
-          <span className="sr-only"> of source {number}</span>
+          {t.rich(open ? "less" : "more", { number, hidden: (chunks) => <span className="sr-only">{chunks}</span> })}
         </button>
       </div>
     </li>

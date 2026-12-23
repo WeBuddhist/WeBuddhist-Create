@@ -1,7 +1,8 @@
 "use client"
 
 import { useRef, useState } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import {
   ArrowCounterClockwiseIcon,
@@ -42,12 +43,14 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace"
-import { count, searchLines, Step, type TraceStep } from "@/components/library/search-trace"
+import { searchLines, Step, type TraceStep } from "@/components/library/search-trace"
 import { BriefCard } from "@/components/script/brief-card"
+import { useDurationText } from "@/components/script/duration"
 import { PromptInput } from "@/components/script/prompt-input"
 import { ReviseForm } from "@/components/script/revise-form"
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
 import { SkillPicker } from "@/components/script/skill-picker"
+import { useSkillWords } from "@/components/script/skill-words"
 import { isOver, isRunning, openTurn, useGenerate, type Turn } from "@/components/script/use-generate"
 import { useSavedScript } from "@/components/script/use-script"
 import type { ScriptView } from "@/lib/scripts"
@@ -55,7 +58,6 @@ import {
   citedKeys,
   countWords,
   DEFAULT_DURATION,
-  durationLabel,
   isDuration,
   MAX_PROMPT_LENGTH,
   plainText,
@@ -86,10 +88,13 @@ type Props = {
 
 const HELP = "script-prompt-help"
 
-/* The thread is as wide as the studio's header (app/studio/script/page.tsx).
+/* The thread is as wide as the studio's header (app/[locale]/studio/script/page.tsx).
    A script in it is not: a line that long is lost by the eye on its way
    back, so the words keep to a width that reads. */
 const MEASURE = "max-w-3xl"
+
+type Words = ReturnType<typeof useTranslations<"script.scriptChat">>
+type ActionWords = ReturnType<typeof useTranslations<"common.actions">>
 
 /* The Write page: a conversation in which each message asks for a story.
 
@@ -126,6 +131,8 @@ export function ScriptChat({
   passage = null,
   passageMissing = false,
 }: Props) {
+  const t = useTranslations("script.scriptChat")
+  const words = useSkillWords()
   const [prompt, setPrompt] = useState(initialPrompt)
   const [chosen, setChosen] = useState(passage)
   // The format stays for every story asked here until another is chosen, so a creator can make a series.
@@ -171,16 +178,12 @@ export function ScriptChat({
     <div className={cn("flex min-h-0 flex-1 flex-col gap-4", empty && "justify-center")}>
       {empty ? (
         <div className="flex flex-col gap-2 text-center">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">{shape.question}</h1>
-          <p className="mx-auto max-w-prose text-sm text-pretty text-muted-foreground">
-            {format
-              ? format.detail
-              : "Say what it is about, and anything else that matters: who it is for, the tradition, the tone, the characters. The story is written as a script, scene by scene, at the length you choose, and where it draws on a text in the WeBuddhist library the passage is kept beside it."}
-          </p>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">{words.question(shape)}</h1>
+          <p className="mx-auto max-w-prose text-sm text-pretty text-muted-foreground">{format ? words.detail(format) : t("intro")}</p>
         </div>
       ) : (
         <>
-          <h1 className="sr-only">New script</h1>
+          <h1 className="sr-only">{t("title")}</h1>
           <ScriptThread
             turns={turns}
             busy={busy}
@@ -207,23 +210,21 @@ export function ScriptChat({
         {!modelReady ? (
           <Alert>
             <WarningCircleIcon />
-            <AlertTitle>Scripts cannot be written here yet</AlertTitle>
-            <AlertDescription>This deployment has no AI model set up. Nothing is wrong with your account.</AlertDescription>
+            <AlertTitle>{t("noModel.title")}</AlertTitle>
+            <AlertDescription>{t("noModel.body")}</AlertDescription>
           </Alert>
         ) : !libraryReady ? (
           <Alert>
             <BooksIcon />
-            <AlertTitle>The WeBuddhist library is not connected here</AlertTitle>
-            <AlertDescription>Scripts are written without passages from the texts until it is.</AlertDescription>
+            <AlertTitle>{t("noLibrary.title")}</AlertTitle>
+            <AlertDescription>{t("noLibrary.body")}</AlertDescription>
           </Alert>
         ) : null}
         {passageMissing ? (
           <Alert>
             <BooksIcon />
-            <AlertTitle>The passage could not be found</AlertTitle>
-            <AlertDescription>
-              The WeBuddhist library did not give the passage you chose. Write the story without it, or go back and try again.
-            </AlertDescription>
+            <AlertTitle>{t("passageMissing.title")}</AlertTitle>
+            <AlertDescription>{t("passageMissing.body")}</AlertDescription>
           </Alert>
         ) : null}
         {chosen ? <ChosenPassage passage={chosen} onRemove={() => setChosen(null)} /> : null}
@@ -245,26 +246,27 @@ export function ScriptChat({
           onSend={send}
           busy={busy}
           unavailable={unavailable}
-          placeholder={empty ? shape.placeholder : format ? `Ask for another ${format.name.toLowerCase()}` : "Ask for another story"}
+          placeholder={empty ? words.placeholder(shape) : words.another(shape)}
           describedBy={HELP}
           textareaRef={box}
         />
         <p id={HELP} className="text-xs text-pretty text-muted-foreground">
-          {empty
-            ? "Enter sends, Shift+Enter starts a new line. Write in the language you want the story in."
-            : "Each message plans a new story. To change a script, revise it with your notes, or open it to edit it yourself."}
+          {empty ? t("helpEmpty") : t("helpThread")}
         </p>
       </div>
 
       {empty ? (
-        <ul aria-label="Stories to start from" className="flex flex-wrap justify-center gap-2">
-          {shape.ideas.map((suggestion) => (
-            <li key={suggestion.label}>
-              <Button variant="outline" size="sm" disabled={unavailable} onClick={() => offer(suggestion.prompt)}>
-                {suggestion.label}
-              </Button>
-            </li>
-          ))}
+        <ul aria-label={t("ideas")} className="flex flex-wrap justify-center gap-2">
+          {shape.ideas.map((suggestion, index) => {
+            const idea = words.idea(shape, index)
+            return (
+              <li key={suggestion.label}>
+                <Button variant="outline" size="sm" disabled={unavailable} onClick={() => offer(idea.prompt)}>
+                  {idea.label}
+                </Button>
+              </li>
+            )
+          })}
         </ul>
       ) : null}
     </div>
@@ -274,20 +276,21 @@ export function ScriptChat({
 /* The passage the next story is to be built on, brought from the Library
    tool: where it is from and its first lines, and a way to write without it. */
 function ChosenPassage({ passage, onRemove }: { passage: ScriptSource; onRemove: () => void }) {
+  const t = useTranslations("script.scriptChat")
   return (
     <div className="flex items-start gap-3 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm">
       <BookOpenTextIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-pretty">
-          <span className="text-muted-foreground">Writing from </span>
-          <span className="font-medium">
-            {passage.title}
-            {passage.reference ? `, ${passage.reference}` : ""}
-          </span>
+          {t.rich("writingFrom", {
+            name: passage.reference ? t("titleAndReference", { title: passage.title, reference: passage.reference }) : passage.title,
+            muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
+            strong: (chunks) => <span className="font-medium">{chunks}</span>,
+          })}
         </p>
         <p className="line-clamp-2 text-xs whitespace-pre-line text-muted-foreground">{passage.text}</p>
       </div>
-      <Button variant="ghost" size="icon-sm" aria-label="Write without this passage" onClick={onRemove}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("withoutPassage")} onClick={onRemove}>
         <XIcon />
       </Button>
     </div>
@@ -356,7 +359,11 @@ export function ScriptThread({ turns, busy, closed, onAgain, onAnother, onWrite,
 
 /** The creator's side of a turn: the idea, or what they pressed, and at what length. */
 function Asked({ turn }: { turn: Turn }) {
-  const said = turn.stage === "script" ? "Write the script from this plan." : turn.prompt
+  const t = useTranslations("script.scriptChat")
+  const words = useSkillWords()
+  const durationText = useDurationText()
+  const said = turn.stage === "script" ? t("askedScript") : turn.prompt
+  const length = { duration: durationText(turn.durationSeconds), words: wordsFor(turn.durationSeconds) }
   return (
     <Message align="end">
       <MessageContent>
@@ -365,8 +372,7 @@ function Asked({ turn }: { turn: Turn }) {
         </Bubble>
         {turn.stage === "brief" ? (
           <MessageFooter className="tabular-nums">
-            {turn.skill ? `${skillFor(turn.skill)?.name ?? "Story"} · ` : ""}
-            {durationLabel(turn.durationSeconds)} · about {wordsFor(turn.durationSeconds).toLocaleString("en")} words
+            {turn.skill ? t("askedLengthSkill", { skill: words.name(skillFor(turn.skill) ?? STORY), ...length }) : t("askedLength", length)}
           </MessageFooter>
         ) : null}
       </MessageContent>
@@ -391,6 +397,8 @@ type AnswerProps = {
    which is the one to trust: a script's title is written after its text,
    and a mark that names no passage the library gave has been taken out. */
 function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: AnswerProps) {
+  const t = useTranslations("script.scriptChat")
+  const actions = useTranslations("common.actions")
   const { script, unread } = useSavedScript(turn.id, turn.phase === "done" || turn.phase === "lost")
   const [revising, setRevising] = useState(false)
   const failure = turn.phase === "failed" ? turn.message : script?.status === "failed" ? script.errorMessage : null
@@ -412,11 +420,7 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
             <MarkerIcon>
               <WifiSlashIcon />
             </MarkerIcon>
-            <MarkerContent>
-              {unread
-                ? "The connection was lost, and this page cannot reach the script. It is still being written: look for it in My scripts."
-                : "The connection was lost, but the script is still being written. It will appear here when it is ready, and it will be in My scripts."}
-            </MarkerContent>
+            <MarkerContent>{unread ? t("away.unread") : t("away.waiting")}</MarkerContent>
           </Marker>
         ) : null}
 
@@ -447,7 +451,7 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
         {failure !== null ? (
           <Alert variant="destructive">
             <WarningCircleIcon />
-            <AlertTitle>{turn.stage === "brief" ? "The story was not planned" : "The script was not written"}</AlertTitle>
+            <AlertTitle>{turn.stage === "brief" ? t("failed.plan") : t("failed.script")}</AlertTitle>
             <AlertDescription>{failure}</AlertDescription>
           </Alert>
         ) : null}
@@ -457,25 +461,25 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
             <MessageFooter className="px-0">
               <Button variant="outline" size="sm" onClick={onAgain}>
                 <ArrowCounterClockwiseIcon data-icon="inline-start" />
-                Use this request again
+                {t("again")}
               </Button>
             </MessageFooter>
           ) : null
         ) : turn.id && turn.stage !== "brief" && (written || turn.phase === "done" || unread) ? (
           <MessageFooter className="flex-wrap gap-2">
             <Button variant="outline" size="sm" render={<Link href={`/studio/script/${turn.id}`} />} nativeButton={false}>
-              Open the script
+              {t("open")}
               <ArrowRightIcon data-icon="inline-end" />
             </Button>
             {written ? (
               <>
                 <Button variant="ghost" size="sm" aria-expanded={revising} onClick={() => setRevising(!revising)}>
                   <ArrowsClockwiseIcon data-icon="inline-start" />
-                  Revise
+                  {t("revise")}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => copy(written)}>
+                <Button variant="ghost" size="sm" onClick={() => copy(written, t, actions)}>
                   <CopyIcon data-icon="inline-start" />
-                  Copy text
+                  {t("copyText")}
                 </Button>
               </>
             ) : null}
@@ -505,12 +509,13 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
    shown, so that opening them is instant and what they say is there for
    whoever reads the page without eyes. */
 function Run({ turn, planned }: { turn: Turn; planned: boolean }) {
+  const t = useTranslations("script.scriptChat")
   const running = isRunning(turn)
   const lines: TraceStep[] = [
     {
       icon: <ChatTextIcon />,
       status: turn.phase === "starting" ? "running" : undefined,
-      title: turn.phase === "starting" ? "Reading your request" : "Read your request",
+      title: turn.phase === "starting" ? t("run.reading") : t("run.read"),
     },
     ...turn.searches.flatMap((search) => searchLines(search, running)),
   ]
@@ -518,13 +523,13 @@ function Run({ turn, planned }: { turn: Turn; planned: boolean }) {
     lines.push({
       icon: turn.stage === "brief" ? <MapTrifoldIcon /> : <PenNibIcon />,
       status: "running",
-      title: turn.stage === "brief" ? "Planning the story" : "Writing the script",
+      title: turn.stage === "brief" ? t("run.planning") : t("run.writing"),
     })
   }
   if (turn.stage === "brief" && (planned || turn.phase === "done")) {
-    lines.push({ icon: <MapTrifoldIcon />, title: "Planned the story" })
+    lines.push({ icon: <MapTrifoldIcon />, title: t("run.planned") })
   }
-  const summary = summarize(turn, lines)
+  const summary = summarize(turn, lines, t)
 
   return (
     <Trace>
@@ -549,7 +554,7 @@ function Run({ turn, planned }: { turn: Turn; planned: boolean }) {
 }
 
 /** The one line that stands for the run: the step it is at, the step it stopped at, or what its searches came to. */
-function summarize(turn: Turn, lines: TraceStep[]): TraceStep {
+function summarize(turn: Turn, lines: TraceStep[], t: Words): TraceStep {
   const last = lines[lines.length - 1]
   if (last.status === "running") return { ...last, detail: undefined }
   const halted = lines.find((line) => line.status === "error")
@@ -558,8 +563,8 @@ function summarize(turn: Turn, lines: TraceStep[]): TraceStep {
     const passages = turn.searches.reduce((sum, search) => sum + (search.found?.read.length ?? 0), 0)
     return {
       icon: <MagnifyingGlassIcon />,
-      title: "Searched the WeBuddhist library",
-      description: passages > 0 ? count(passages, "passage") : "nothing to read",
+      title: t("run.searched"),
+      description: passages > 0 ? t("run.passages", { count: passages }) : t("run.nothing"),
     }
   }
   return { ...last, detail: undefined }
@@ -567,6 +572,8 @@ function summarize(turn: Turn, lines: TraceStep[]): TraceStep {
 
 /** A script that is written and saved: its title, its text, the passages it cites, and how long it runs. */
 function Written({ script }: { script: ScriptView }) {
+  const t = useTranslations("script.scriptChat")
+  const durationText = useDurationText()
   const page = `/studio/script/${script.id}`
   const cited = citedKeys(script.body).flatMap((key) => script.sources.filter((source) => source.key === key))
   const words = countWords(script.body)
@@ -584,7 +591,7 @@ function Written({ script }: { script: ScriptView }) {
             <TraceIcon>
               <BooksIcon />
             </TraceIcon>
-            <TraceTitle>Cites no passage from the WeBuddhist library</TraceTitle>
+            <TraceTitle>{t("written.citesNone")}</TraceTitle>
           </TraceLine>
         ) : (
           <TraceCollapsible>
@@ -593,7 +600,7 @@ function Written({ script }: { script: ScriptView }) {
                 <TraceIcon>
                   <BooksIcon />
                 </TraceIcon>
-                <TraceTitle>Cites {count(cited.length, "passage")} from the WeBuddhist library</TraceTitle>
+                <TraceTitle>{t("written.cites", { count: cited.length })}</TraceTitle>
               </TraceLine>
             </TraceCollapsibleTrigger>
             <TraceCollapsibleContent>
@@ -605,8 +612,8 @@ function Written({ script }: { script: ScriptView }) {
                         <BookOpenTextIcon />
                       </TraceIcon>
                       <TraceTitle>
-                        {index + 1}. {source.title}
-                        {source.reference ? `, ${source.reference}` : ""}
+                        {index + 1}.{" "}
+                        {source.reference ? t("titleAndReference", { title: source.title, reference: source.reference }) : source.title}
                       </TraceTitle>
                       <TraceIcon>
                         <ArrowRightIcon />
@@ -623,9 +630,7 @@ function Written({ script }: { script: ScriptView }) {
             <TraceIcon>
               <PenNibIcon />
             </TraceIcon>
-            <TraceTitle>
-              {words.toLocaleString("en")} words, about {durationLabel(spokenSeconds(words))} to say
-            </TraceTitle>
+            <TraceTitle>{t("written.length", { words, duration: durationText(spokenSeconds(words)) })}</TraceTitle>
           </TraceLine>
         ) : null}
       </Trace>
@@ -633,11 +638,11 @@ function Written({ script }: { script: ScriptView }) {
   )
 }
 
-async function copy(script: ScriptView) {
+async function copy(script: ScriptView, t: Words, actions: ActionWords) {
   try {
     await navigator.clipboard.writeText(`${script.title}\n\n${plainText(script.body)}`)
-    toast.add({ type: "success", title: "Copied", description: "The script is on your clipboard as plain text, without its source marks." })
+    toast.add({ type: "success", title: actions("copied"), description: t("copied") })
   } catch {
-    toast.add({ type: "error", title: "Could not copy", description: "The browser did not allow it. Select the text and copy it by hand." })
+    toast.add({ type: "error", title: t("copyFailed.title"), description: t("copyFailed.body") })
   }
 }

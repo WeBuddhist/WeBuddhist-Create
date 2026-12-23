@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Slider } from "@base-ui/react/slider"
+import { useTranslations } from "next-intl"
 import { useQuery } from "@tanstack/react-query"
 import { cn } from "cn"
 
@@ -81,6 +82,7 @@ export function SoundPlayer({
   /** What the sound is, for a screen reader: "Clip of scene 1". */
   label: string
 }) {
+  const t = useTranslations("script.soundPlayer")
   const audio = useRef<HTMLAudioElement>(null)
   const wave = useRef<HTMLDivElement>(null)
   const [columns, setColumns] = useState(0)
@@ -98,7 +100,7 @@ export function SoundPlayer({
 
   const total = durationMs ? durationMs / 1000 : loadedSeconds
   const shown = Math.min(dragged ?? at, total)
-  const times = `${timeLabel(Math.floor(shown))} of ${timeLabel(Math.round(total))}`
+  const times = t("times", { at: timeLabel(Math.floor(shown)), total: timeLabel(Math.round(total)) })
 
   useEffect(() => {
     const el = wave.current
@@ -221,7 +223,7 @@ export function SoundPlayer({
         <Button
           size="icon"
           onClick={toggle}
-          aria-label={playing ? "Pause" : "Play"}
+          aria-label={playing ? t("pause") : t("play")}
           className="relative size-10 rounded-full bg-foreground text-background hover:bg-foreground/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <span className="grid place-items-center *:[grid-area:1/1]">
@@ -269,12 +271,7 @@ export function SoundPlayer({
                 />
                 <path d={heard} className="stroke-foreground" />
               </svg>
-              <Slider.Thumb
-                aria-label="Place in the sound"
-                getAriaValueText={() => times}
-                onKeyDown={press}
-                className="h-full w-px outline-none"
-              />
+              <Slider.Thumb aria-label={t("place")} getAriaValueText={() => times} onKeyDown={press} className="h-full w-px outline-none" />
             </div>
           </Slider.Control>
         </Slider.Root>
@@ -285,7 +282,7 @@ export function SoundPlayer({
       </div>
       {failed ? (
         <p role="alert" className="text-xs text-destructive">
-          The sound could not be played. Try again, or reload the page.
+          {t("failed")}
         </p>
       ) : null}
     </div>

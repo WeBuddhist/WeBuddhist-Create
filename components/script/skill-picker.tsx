@@ -1,7 +1,10 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { CaretDownIcon } from "@/components/icons"
 import { SkillIcon, skillIcon } from "@/components/script/skill-icons"
+import { useSkillWords } from "@/components/script/skill-words"
 import { InputGroupButton } from "@/components/ui/input-group"
 import {
   DropdownMenu,
@@ -21,14 +24,16 @@ import { SKILLS, STORY, type Skill } from "@/lib/script/skills"
    page of their own: they are here, always in sight, where a story is
    asked for. */
 export function SkillPicker({ skill, onSkill, disabled }: { skill: Skill; onSkill: (skill: Skill) => void; disabled?: boolean }) {
+  const t = useTranslations("script.skillPicker")
+  const words = useSkillWords()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<InputGroupButton variant="outline" size="sm" aria-label={`Format: ${skill.name}. Change it`} />}
+        render={<InputGroupButton variant="outline" size="sm" aria-label={t("change", { name: words.name(skill) })} />}
         disabled={disabled}
       >
         <SkillIcon id={skill.id} data-icon="inline-start" className="text-primary" />
-        {skill.name}
+        {words.name(skill)}
         <CaretDownIcon
           data-icon="inline-end"
           className="transition-transform group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
@@ -42,7 +47,7 @@ export function SkillPicker({ skill, onSkill, disabled }: { skill: Skill; onSkil
           <Choice skill={STORY} />
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Skills</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("skills")}</DropdownMenuLabel>
             {SKILLS.map((each) => (
               <Choice key={each.id} skill={each} />
             ))}
@@ -54,9 +59,10 @@ export function SkillPicker({ skill, onSkill, disabled }: { skill: Skill; onSkil
 }
 
 function Choice({ skill }: { skill: Skill }) {
+  const words = useSkillWords()
   return (
     <DropdownMenuRadioItem value={skill.id} className="items-start gap-3 px-3">
-      <DropdownMenuItemText icon={skillIcon(skill.id)} name={skill.name} note={skill.summary} />
+      <DropdownMenuItemText icon={skillIcon(skill.id)} name={words.name(skill)} note={words.summary(skill)} />
     </DropdownMenuRadioItem>
   )
 }

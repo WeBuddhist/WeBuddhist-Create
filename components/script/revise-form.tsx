@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -20,6 +21,8 @@ type Props = {
 /* What to change in a finished script, in the creator's own words. The
    script is written again from the same plan, as a new script. */
 export function ReviseForm({ onRevise, onCancel, busy, className }: Props) {
+  const t = useTranslations("script.reviseForm")
+  const actions = useTranslations("common.actions")
   const [notes, setNotes] = useState("")
   const id = useId()
   return (
@@ -31,7 +34,7 @@ export function ReviseForm({ onRevise, onCancel, busy, className }: Props) {
       }}
     >
       <Field>
-        <FieldLabel htmlFor={`${id}-notes`}>What should change?</FieldLabel>
+        <FieldLabel htmlFor={`${id}-notes`}>{t("label")}</FieldLabel>
         <Textarea
           id={`${id}-notes`}
           value={notes}
@@ -40,20 +43,18 @@ export function ReviseForm({ onRevise, onCancel, busy, className }: Props) {
           rows={3}
           required
           autoFocus
-          placeholder="Make the ending quieter, and say the lesson only once"
+          placeholder={t("placeholder")}
           aria-describedby={`${id}-notes-help`}
           className="min-h-0 text-sm"
         />
-        <FieldDescription id={`${id}-notes-help`}>
-          The script is written again from the same plan, with your notes. This one stays in My scripts.
-        </FieldDescription>
+        <FieldDescription id={`${id}-notes-help`}>{t("help")}</FieldDescription>
       </Field>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={busy || !notes.trim()}>
-          Revise the script
+          {t("submit")}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          Cancel
+          {actions("cancel")}
         </Button>
       </div>
     </form>

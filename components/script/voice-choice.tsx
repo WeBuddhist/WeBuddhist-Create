@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 
 import { GenderFemaleIcon, GenderMaleIcon, PlayIcon, StopIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -24,6 +25,7 @@ export function VoiceChoice({
   onChoose: (voice: Voice) => void
   onError: (message: string | null) => void
 }) {
+  const t = useTranslations("script.voiceChoice")
   const group = useId()
   const sample = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState<Voice | null>(null)
@@ -42,16 +44,14 @@ export function VoiceChoice({
       // Another sample was started, or this one stopped, before it began.
       if (failure instanceof DOMException && failure.name === "AbortError") return
       setPlaying(null)
-      onError("The sample could not be played. Try again.")
+      onError(t("failed"))
     })
   }
 
   return (
     <FieldSet className="gap-2">
-      <FieldLegend variant="label">Voice</FieldLegend>
-      <FieldDescription>
-        Listen to a voice, then choose one. The story is read in it from now on. Scenes already recorded keep theirs.
-      </FieldDescription>
+      <FieldLegend variant="label">{t("legend")}</FieldLegend>
+      <FieldDescription>{t("help")}</FieldDescription>
       <audio ref={sample} preload="none" onEnded={() => setPlaying(null)} className="hidden" />
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {VOICES.map((voice) => (
@@ -73,15 +73,15 @@ export function VoiceChoice({
                   <GenderMaleIcon aria-hidden className="size-4 shrink-0 text-blue-500 dark:text-blue-400" />
                 )}
                 {voice.label}
-                <span className="sr-only">, {voice.gender} voice,</span>
-                <span className="truncate text-muted-foreground">· {voice.note}</span>
+                <span className="sr-only">{t("gender", { gender: voice.gender })}</span>
+                <span className="truncate text-muted-foreground">· {t(`notes.${voice.key}`)}</span>
               </span>
             </label>
             <Button
               size="icon-sm"
               variant="ghost"
               onClick={() => listen(voice.key)}
-              aria-label={playing === voice.key ? `Stop ${voice.label}` : `Listen to ${voice.label}`}
+              aria-label={playing === voice.key ? t("stop", { voice: voice.label }) : t("listen", { voice: voice.label })}
             >
               {playing === voice.key ? <StopIcon /> : <PlayIcon />}
             </Button>

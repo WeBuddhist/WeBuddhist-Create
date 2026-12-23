@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from "react"
 import { flushSync } from "react-dom"
+import { useTranslations } from "next-intl"
 
 import { ScriptText, sourceAnchor } from "@/components/script/script-text"
 import { Sources } from "@/components/script/sources"
@@ -34,6 +35,7 @@ const onFragment = (changed: () => void) => {
 }
 
 export function ScriptWithSources({ body, sources, language }: { body: string; sources: ScriptSource[]; language: string | null }) {
+  const t = useTranslations("script.scriptWithSources")
   const columns = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   useRoomBelow(columns)
@@ -86,7 +88,7 @@ export function ScriptWithSources({ body, sources, language }: { body: string; s
         className="flex min-h-0 flex-col gap-2 border-t pt-4 lg:sticky lg:top-6 lg:max-h-(--room-below,calc(100dvh-3rem)) lg:border-s lg:border-t-0 lg:ps-4 lg:pt-0"
       >
         <h3 id="sources-heading" className="px-2 font-heading text-sm font-medium">
-          Sources
+          {t("title")}
           {cited.length > 0 ? <span className="ms-2 font-normal text-muted-foreground tabular-nums">{cited.length}</span> : null}
         </h3>
         {/* Positioned, so that the words only a screen reader is given scroll with their rows and do not lengthen the page. */}

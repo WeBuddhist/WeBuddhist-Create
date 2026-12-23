@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
+import { useTranslations } from "next-intl"
 
 import { PaintBrushIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
@@ -12,7 +13,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { unwrap } from "@/components/publish/unwrap"
-import { removeCharacterAction, saveCharacterAction } from "@/app/studio/script/actions"
+import { removeCharacterAction, saveCharacterAction } from "@/app/[locale]/studio/script/actions"
 import type { CharacterView } from "@/lib/scripts"
 import { CHARACTER_ROLES, MAX_CHARACTER_NAME_LENGTH, MAX_CHARACTER_TEXT_LENGTH, type CastMember } from "@/lib/script/rules"
 import { cn } from "@/lib/utils"
@@ -35,9 +36,9 @@ type Props = {
   onError: (message: string | null) => void
 }
 
-const roleLabel = (role: CastMember["role"]) => CHARACTER_ROLES.find((entry) => entry.key === role)?.label ?? role
-
 export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawing, onError }: Props) {
+  const t = useTranslations("script.characterCard")
+  const actions = useTranslations("common.actions")
   const [editing, setEditing] = useState(false)
   const remove = useMutation({
     mutationFn: () => unwrap(removeCharacterAction(scriptId, member.id)),
@@ -54,7 +55,7 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
           {member.name}
         </h3>
         <Badge variant="outline" className="font-normal">
-          {roleLabel(member.role)}
+          {t(`roles.${member.role}`)}
         </Badge>
         <SheetStatus member={member} />
       </header>
@@ -63,7 +64,7 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
         // eslint-disable-next-line @next/next/no-img-element -- a signed link to the creator's own bucket, good for an hour.
         <img
           src={member.sheet.url}
-          alt={`Design sheet of ${member.name}`}
+          alt={t("sheetAlt", { name: member.name })}
           width={member.sheet.width ?? undefined}
           height={member.sheet.height ?? undefined}
           className="w-full rounded-md border bg-muted object-contain"
@@ -88,7 +89,10 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
           <p className="text-pretty break-words whitespace-pre-line">{member.description}</p>
           {member.features ? (
             <p className="text-pretty break-words whitespace-pre-line text-muted-foreground">
-              <span className="font-medium text-foreground">The same in every picture:</span> {member.features}
+              {t.rich("features", {
+                features: member.features,
+                label: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+              })}
             </p>
           ) : null}
         </div>
@@ -96,9 +100,7 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
 
       {member.earlierSheets.length > 0 ? (
         <details className="text-xs text-muted-foreground">
-          <summary className="cursor-pointer">
-            {member.earlierSheets.length === 1 ? "One earlier sheet" : `${member.earlierSheets.length} earlier sheets`}
-          </summary>
+          <summary className="cursor-pointer">{t("earlier", { count: member.earlierSheets.length })}</summary>
           <ul className="mt-2 grid grid-cols-3 gap-2">
             {member.earlierSheets.map((sheet, index) =>
               sheet.url ? (
@@ -106,7 +108,7 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
                   {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
                   <img
                     src={sheet.url}
-                    alt={`Earlier sheet ${index + 1} of ${member.name}`}
+                    alt={t("earlierAlt", { number: index + 1, name: member.name })}
                     className="w-full rounded-md border object-contain"
                   />
                 </li>
@@ -121,22 +123,22 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
           {drawable ? (
             <Button size="sm" variant={member.sheet ? "outline" : "default"} disabled={busy} onClick={() => onDraw(member.id)}>
               {busy ? <Spinner data-icon="inline-start" /> : <PaintBrushIcon data-icon="inline-start" />}
-              {member.sheet ? "Draw again" : "Draw the sheet"}
+              {member.sheet ? t("drawAgain") : t("draw")}
             </Button>
           ) : null}
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(true)}>
             <PencilSimpleIcon data-icon="inline-start" />
-            Edit
+            {actions("edit")}
           </Button>
           <Button
             size="sm"
             variant="ghost"
             disabled={busy || remove.isPending}
             onClick={() => remove.mutate()}
-            aria-label={`Remove ${member.name}`}
+            aria-label={t("removeLabel", { name: member.name })}
           >
             {remove.isPending ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
-            Remove
+            {actions("remove")}
           </Button>
         </div>
       ) : null}
@@ -145,23 +147,24 @@ export function CharacterCard({ scriptId, member, mine, drawable, onDraw, drawin
 }
 
 function SheetStatus({ member }: { member: CharacterView }) {
+  const t = useTranslations("script.characterCard")
   switch (member.sheetStatus) {
     case "drawing":
       return (
         <Badge variant="secondary" className="font-normal">
-          <Spinner className="size-3" /> Being drawn
+          <Spinner className="size-3" /> {t("status.drawing")}
         </Badge>
       )
     case "drawn":
       return (
         <Badge variant="secondary" className="font-normal">
-          Drawn
+          {t("status.drawn")}
         </Badge>
       )
     case "failed":
       return (
         <Badge variant="destructive" className="font-normal">
-          Not drawn
+          {t("status.failed")}
         </Badge>
       )
     default:
@@ -184,6 +187,8 @@ export function MemberForm({
   onError: (message: string | null) => void
   className?: string
 }) {
+  const t = useTranslations("script.characterCard")
+  const actions = useTranslations("common.actions")
   const id = useId()
   const [words, setWords] = useState<CastMember>(member ?? { name: "", role: "character", description: "", features: "" })
   const save = useMutation({
@@ -195,7 +200,7 @@ export function MemberForm({
   return (
     <form
       className={cn("flex flex-col gap-4", className)}
-      aria-label={member ? `Edit ${member.name}` : "Add to the cast"}
+      aria-label={member ? t("form.edit", { name: member.name }) : t("form.add")}
       onSubmit={(event) => {
         event.preventDefault()
         save.mutate()
@@ -204,7 +209,7 @@ export function MemberForm({
       <FieldGroup>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
           <Field>
-            <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+            <FieldLabel htmlFor={`${id}-name`}>{t("form.name")}</FieldLabel>
             <Input
               id={`${id}-name`}
               value={words.name}
@@ -214,8 +219,13 @@ export function MemberForm({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-role`}>Kind</FieldLabel>
-            <Select value={words.role} onValueChange={(role) => setWords({ ...words, role: role as CastMember["role"] })}>
+            <FieldLabel htmlFor={`${id}-role`}>{t("form.kind")}</FieldLabel>
+            {/* With its items named, the box shows the kind in the page's language, not the key it is saved under. */}
+            <Select
+              items={CHARACTER_ROLES.map((role) => ({ value: role.key, label: t(`roles.${role.key}`) }))}
+              value={words.role}
+              onValueChange={(role) => setWords({ ...words, role: role as CastMember["role"] })}
+            >
               <SelectTrigger id={`${id}-role`} className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -223,7 +233,7 @@ export function MemberForm({
                 <SelectGroup>
                   {CHARACTER_ROLES.map((role) => (
                     <SelectItem key={role.key} value={role.key}>
-                      {role.label}
+                      {t(`roles.${role.key}`)}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -232,7 +242,7 @@ export function MemberForm({
           </Field>
         </div>
         <Field>
-          <FieldLabel htmlFor={`${id}-description`}>How it looks</FieldLabel>
+          <FieldLabel htmlFor={`${id}-description`}>{t("form.looks")}</FieldLabel>
           <Textarea
             id={`${id}-description`}
             value={words.description}
@@ -242,12 +252,10 @@ export function MemberForm({
             required
             aria-describedby={`${id}-description-help`}
           />
-          <FieldDescription id={`${id}-description-help`}>
-            Only what is seen: age, build, face, hair, clothes and their colours. Say what is there, not what is not.
-          </FieldDescription>
+          <FieldDescription id={`${id}-description-help`}>{t("form.looksHelp")}</FieldDescription>
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-features`}>The same in every picture</FieldLabel>
+          <FieldLabel htmlFor={`${id}-features`}>{t("form.same")}</FieldLabel>
           <Textarea
             id={`${id}-features`}
             value={words.features}
@@ -256,18 +264,16 @@ export function MemberForm({
             rows={3}
             aria-describedby={`${id}-features-help`}
           />
-          <FieldDescription id={`${id}-features-help`}>
-            Three to six things, each placed: a mala on the left wrist, a patch on the right knee.
-          </FieldDescription>
+          <FieldDescription id={`${id}-features-help`}>{t("form.sameHelp")}</FieldDescription>
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={save.isPending}>
           {save.isPending ? <Spinner data-icon="inline-start" /> : null}
-          {member ? "Save" : "Add"}
+          {member ? actions("save") : t("form.addButton")}
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={save.isPending} onClick={onDone}>
-          Cancel
+          {actions("cancel")}
         </Button>
       </div>
     </form>

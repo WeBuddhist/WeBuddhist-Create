@@ -1,7 +1,8 @@
 "use client"
 
 import { startTransition, useOptimistic, useRef } from "react"
-import { useRouter } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
+import { useRouter } from "@/i18n/navigation"
 import { useMutation } from "@tanstack/react-query"
 
 import { CaretDownIcon, FilmStripIcon, MicrophoneIcon, WarningCircleIcon } from "@/components/icons"
@@ -15,7 +16,7 @@ import { currentFrame, FrameStatus, GoneFrames, pictured, SceneFrame } from "@/c
 import { SceneSummary, SceneTimes } from "@/components/script/scenes"
 import { VoiceChoice } from "@/components/script/voice-choice"
 import { MakeStorybook } from "@/components/storybook/make-storybook"
-import { chooseVoiceAction } from "@/app/studio/script/actions"
+import { chooseVoiceAction } from "@/app/[locale]/studio/script/actions"
 import type { FrameView } from "@/lib/frames"
 import type { ScriptView } from "@/lib/scripts"
 import { scenes as scenesOf, VOICES, type Scene, type Voice } from "@/lib/script/rules"
@@ -66,15 +67,16 @@ const byScene = (script: ScriptView, durations: (number | null)[]): Entry[] =>
     clips: script.audio.filter((clip) => clip.sceneIndex === scene.index),
   }))
 
-/** Names as a list is read out: "Pema", "Pema and Gen-la", "Pema, Gen-la and the tree". */
-const named = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`)
+/** Names as a list is read out: "Pema", "Pema and Gen-la", "Pema, Gen-la and the tree". English as it was written here before, without a comma before "and". */
+const named = (names: string[], locale: string) =>
+  new Intl.ListFormat(locale === "en" ? "en-GB" : locale, { type: "conjunction" }).format(names)
 
 /* The voice the story is read in. One just chosen shows at once, and goes
    on showing until the page has its new copy of the script: the save is
    answered before that copy is on the page, so showing the choice only
    while it is being saved would let the old voice back for a moment.
    A choice that could not be saved goes back by itself, and says why. */
-function useVoice(script: ScriptView, onError: (message: string | null) => void) {
+function useVoice(script: ScriptView, notSaved: string, onError: (message: string | null) => void) {
   const [voice, showVoice] = useOptimistic<string, Voice>(script.voice, (_, next) => next)
   const saving = useRef<Promise<void> | null>(null)
   const choose = (next: Voice) => {
@@ -86,7 +88,7 @@ function useVoice(script: ScriptView, onError: (message: string | null) => void)
       try {
         await save
       } catch (failure) {
-        onError(failure instanceof Error ? failure.message : "The voice could not be saved. Try again.")
+        onError(failure instanceof Error ? failure.message : notSaved)
       } finally {
         if (saving.current === save) saving.current = null
       }
@@ -99,8 +101,14 @@ function useVoice(script: ScriptView, onError: (message: string | null) => void)
   return { voice, choose, saved }
 }
 
-/** Asks for scenes to be drawn or recorded: those named, or every one (null), once `ready`. The page then shows each as it arrives. */
-function useSceneRun(url: string, unavailable: string, onError: (message: string | null) => void, ready?: () => Promise<void>) {
+/** Asks for scenes to be drawn or recorded: those named, or every one (null), once `ready`. The page then shows each as it arrives.
+    `words` are what it says when the answer gives no reason: that this cannot be done here, or that it did not work. */
+function useSceneRun(
+  url: string,
+  words: { unavailable: string; failed: string },
+  onError: (message: string | null) => void,
+  ready?: () => Promise<void>,
+) {
   const router = useRouter()
   const run = useMutation({
     mutationFn: async (sceneIndexes: number[] | null) => {
@@ -112,7 +120,7 @@ function useSceneRun(url: string, unavailable: string, onError: (message: string
       })
       if (response.ok) return
       const answer = (await response.json().catch(() => null)) as { message?: string } | null
-      throw new Error(answer?.message ?? (response.status === 503 ? unavailable : "That did not work. Try again."))
+      throw new Error(answer?.message ?? (response.status === 503 ? words.unavailable : words.failed))
     },
     onMutate: () => onError(null),
     onSuccess: () => router.refresh(),
@@ -129,14 +137,16 @@ function useSceneRun(url: string, unavailable: string, onError: (message: string
 }
 
 export function StoryboardColumn({ script, drawing, speaking, storybooks, durations, onError }: Props) {
+  const t = useTranslations("script.storyboardColumn")
+  const locale = useLocale()
   const list = byScene(script, durations)
   const approved = script.look.approvedAt !== null
   const drawable = script.mine && approved && drawing && list.length > 0
   const recordable = script.mine && speaking && list.length > 0
 
-  const draw = useSceneRun(`/api/scripts/${script.id}/frames`, "Pictures cannot be made on this deployment.", onError)
-  const { voice, choose, saved } = useVoice(script, onError)
-  const record = useSceneRun(`/api/scripts/${script.id}/voice`, "The voice-over cannot be recorded on this deployment.", onError, saved)
+  const draw = useSceneRun(`/api/scripts/${script.id}/frames`, { unavailable: t("noPictures"), failed: t("failed") }, onError)
+  const { voice, choose, saved } = useVoice(script, t("voiceNotSaved"), onError)
+  const record = useSceneRun(`/api/scripts/${script.id}/voice`, { unavailable: t("noVoice"), failed: t("failed") }, onError, saved)
 
   const anyDrawing = script.frames.some((frame) => frame.status === "drawing")
   const anyRecording = script.audio.some((clip) => clip.status === "recording")
@@ -154,29 +164,20 @@ export function StoryboardColumn({ script, drawing, speaking, storybooks, durati
 
   return (
     <div className="flex flex-col gap-4">
-      {list.length === 0 ? <p className="text-sm text-muted-foreground">This script has no scenes yet.</p> : null}
+      {list.length === 0 ? <p className="text-sm text-muted-foreground">{t("noScenes")}</p> : null}
 
       {script.mine && !approved && list.length > 0 ? (
-        <p className="text-sm text-pretty text-muted-foreground">
-          The frames are drawn in the look, with the cast&apos;s sheets beside each prompt. Approve the look first.
-          {recordable ? " The voice-over can be recorded without it." : ""}
-        </p>
+        <p className="text-sm text-pretty text-muted-foreground">{t("approveFirst", { recordable: recordable ? "yes" : "no" })}</p>
       ) : null}
-      {script.mine && approved && !drawing ? (
-        <p className="text-sm text-pretty text-muted-foreground">Pictures cannot be drawn on this deployment.</p>
-      ) : null}
-      {script.mine && !speaking ? (
-        <p className="text-sm text-pretty text-muted-foreground">The voice-over cannot be recorded on this deployment.</p>
-      ) : null}
+      {script.mine && approved && !drawing ? <p className="text-sm text-pretty text-muted-foreground">{t("cannotDraw")}</p> : null}
+      {script.mine && !speaking ? <p className="text-sm text-pretty text-muted-foreground">{t("noVoice")}</p> : null}
 
       {drawable && unsheeted.length > 0 ? (
         <Alert variant="warning">
           <WarningCircleIcon />
-          <AlertTitle>The cast will not look the same from scene to scene</AlertTitle>
+          <AlertTitle>{t("unsheeted.title")}</AlertTitle>
           <AlertDescription>
-            {named(unsheeted)} {unsheeted.length === 1 ? "has" : "have"} no design sheet yet, so each frame draws them afresh from words
-            alone. Draw the sheets under Characters first, then draw the frames.
-            {anyPicture ? " A frame already drawn stays as it is: draw it again once the sheets are there." : ""}
+            {t("unsheeted.body", { names: named(unsheeted, locale), count: unsheeted.length, drawn: anyPicture ? "yes" : "no" })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -192,11 +193,7 @@ export function StoryboardColumn({ script, drawing, speaking, storybooks, durati
                 onClick={() => draw.ask(script.frames.length === 0 ? null : undrawn)}
               >
                 {draw.askingMany ? <Spinner data-icon="inline-start" /> : <FilmStripIcon data-icon="inline-start" />}
-                {script.frames.length === 0
-                  ? "Draw all scenes"
-                  : undrawn.length === 1
-                    ? "Draw the missing scene"
-                    : `Draw the ${undrawn.length} missing scenes`}
+                {script.frames.length === 0 ? t("drawAll") : t("drawMissing", { count: undrawn.length })}
               </Button>
             ) : null}
             {recordable && unrecorded.length > 0 ? (
@@ -207,16 +204,12 @@ export function StoryboardColumn({ script, drawing, speaking, storybooks, durati
                 onClick={() => record.ask(script.audio.length === 0 ? null : unrecorded)}
               >
                 {record.askingMany ? <Spinner data-icon="inline-start" /> : <MicrophoneIcon data-icon="inline-start" />}
-                {script.audio.length === 0
-                  ? "Record all scenes"
-                  : unrecorded.length === 1
-                    ? "Record the missing scene"
-                    : `Record the ${unrecorded.length} missing scenes`}
+                {script.audio.length === 0 ? t("recordAll") : t("recordMissing", { count: unrecorded.length })}
               </Button>
             ) : null}
             {recordable ? (
               <CollapsibleTrigger render={<Button size="sm" variant="outline" />}>
-                Voice: {VOICES.find(({ key }) => key === voice)?.label ?? voice}
+                {t("voice", { voice: VOICES.find(({ key }) => key === voice)?.label ?? voice })}
                 <CaretDownIcon
                   data-icon="inline-end"
                   className="transition-transform group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
@@ -243,7 +236,7 @@ export function StoryboardColumn({ script, drawing, speaking, storybooks, durati
             <li key={scene.index} aria-labelledby={headingId} className="@container flex flex-col gap-4 rounded-lg border p-4 text-sm">
               <header className="flex flex-wrap items-center gap-2">
                 <h3 id={headingId} className="font-heading font-medium text-primary tabular-nums">
-                  Scene {scene.index}
+                  {t("scene", { scene: scene.index })}
                 </h3>
                 <SceneTimes scene={scene} className="text-muted-foreground tabular-nums" />
                 <FrameStatus frame={currentFrame(frames)} />
