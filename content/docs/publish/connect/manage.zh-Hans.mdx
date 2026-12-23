@@ -1,0 +1,79 @@
+---
+title: 重新连接或断开连接
+description: "“需要重新连接”是什么意思、断开连接会发生什么，以及怎样从平台那一侧收回工作室的访问权限。"
+---
+
+## 需要重新连接 [#needs-reconnecting]
+
+登录信息不会永远有效。当平台不再接受工作室持有的登录信息时，账号仍会留在[“账号”页面](/studio/publish/accounts)上，带有红色的**需要重新连接**标记，下方有一行文字说明平台给出的原因。
+
+出现这种情况的原因有：
+
+- 平台的授权到期了（LinkedIn，[每 60 天一次](/docs/publish/connect/linkedin#every-two-months-allow-it-again)），
+- 你更改了账号的密码，或者平台出于安全考虑让它的应用退出了登录，
+- 你在平台那一侧移除了工作室的访问权限，或者
+- 你删除了 Bluesky 的应用密码。
+
+YouTube 频道是例外：当 Google 不再接受它的登录信息时，工作室会直接[断开它的连接](#when-the-studio-disconnects-a-channel-itself)。
+
+账号需要重新连接期间，不会向它发布任何内容。为它定时的帖子到了时间，在这个账号上会失败，但仍会发到你的其他账号。重新连接之后，请打开这篇帖子，点按该账号旁边的**重试**。
+
+要解决这个问题，请点按账号旁边的**重新连接**。流程与连接时的往返相同。对于 Bluesky，请创建一个新的应用密码，并在账号下方的表单中输入它。
+
+## 断开连接 [#disconnecting]
+
+点按账号旁边的**断开连接**。工作室会请你确认，并说明将会发生什么。
+
+对于 Instagram、Facebook、Threads、LinkedIn 和 Bluesky：
+
+- 工作室会忘记这个账号的登录信息。
+- 为这个账号定时的帖子不会再发到这个账号。
+- 已经发布的帖子保持原样，留在平台上，也留在工作室中。
+
+你可以随时重新连接同一个账号。
+
+### 断开 YouTube 的连接 [#disconnecting-youtube]
+
+YouTube 的规则要求应用在访问权限结束后彻底忘记频道，所以断开频道的连接会做得更彻底：
+
+- 工作室会忘记这个频道：它的登录信息、名称，以及它在那里发布的视频的链接。
+- 工作室会告知 Google，它的访问权限已经结束。
+- 已发布的帖子会留在工作室中，显示为已断开连接。
+- **只**发往这个频道的草稿和已定时帖子会被删除。同时发往其他账号的会保留，只是不再包含这个频道。
+
+已经在 YouTube 上的一切都会留在 YouTube 上。
+
+<Callout type="warning" title="先检查你的草稿">
+只为 YouTube 写的草稿会随频道一起删除，而且无法恢复。如果你打算连接另一个频道，请在断开连接之前，为草稿添加另一个账号，或者复制它的文字。
+</Callout>
+
+### 工作室自行断开频道连接时 [#when-the-studio-disconnects-a-channel-itself]
+
+YouTube 的规则还规定，应用只有在访问权限有效、并且持续重新读取的情况下，才可以保留 YouTube 提供给它的信息。所以工作室每天会就每个已连接的频道向 Google 查询一次：
+
+- 它会重新读取频道的名称、标识名（handle）和头像，并按现在的样子显示。
+- 你在 YouTube 上删除的视频，在工作室中会失去链接。帖子会保留。
+- 如果 Google 不再接受工作室的登录信息，工作室会断开这个频道的连接，做法与上面完全相同。你不需要点按任何按钮。
+
+当你在 Google 账号中移除 **WeBuddhist Create** 时，Google 就不再接受这份登录信息；Google 账号被关闭，或者 Google 出于安全考虑终止登录时，也是如此。之后频道会在一天之内从“账号”页面上消失。要继续向它发布，请重新连接；之前发出的帖子仍显示为已断开连接。
+
+<Callout type="warning" title="在 Google 那里移除访问权限，也会删除仅发往 YouTube 的草稿">
+在 Google 账号中移除工作室，结果与点按“断开连接”相同：只发往那个频道的草稿和已定时帖子会被删除。
+</Callout>
+
+## 从平台那一侧收回访问权限 [#take-back-access-on-the-networks-side]
+
+在工作室中断开连接，就足以让工作室停止发布。你也可以在各平台列出已授权应用的地方移除工作室。先在那里操作也可以：账号会在工作室中显示**需要重新连接**，然后你可以把它断开连接。YouTube 频道则会在一天之内[自动为你断开连接](#when-the-studio-disconnects-a-channel-itself)。
+
+| 平台 | 在哪里移除 WeBuddhist Create |
+| --- | --- |
+| Instagram | 在 Meta Business Suite 中，你的业务组合的设置里，已关联的应用下。 |
+| Facebook | 在 facebook.com 上：Settings and privacy、Settings、Business integrations。 |
+| Threads | 在 Threads 中：Settings、Account、Website permissions。 |
+| YouTube | 在你的 Google 账号中，[第三方访问权限](https://security.google.com/settings/security/permissions)下。 |
+| LinkedIn | 在 linkedin.com 上：Settings & Privacy、Data privacy、Other applications、Permitted services。 |
+| Bluesky | 在 Bluesky 中：Settings、Privacy and security、App passwords。删除你为工作室创建的那一个。 |
+
+## 删除全部内容 [#deleting-everything]
+
+要让工作室删除你的账号以及它保存的与你有关的一切，请参见[数据删除](/data-deletion)。

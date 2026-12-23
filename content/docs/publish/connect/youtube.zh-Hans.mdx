@@ -1,0 +1,63 @@
+---
+title: 连接 YouTube
+description: 用拥有频道的 Google 账号登录，就可以连接 YouTube 频道。
+---
+
+<Fits>
+  <Fit title="没有频道的 Google 账号">登录 YouTube 并不等于拥有频道。请先创建一个。</Fit>
+  <Fit title="你受邀加入的频道">通过 YouTube Studio 中的频道权限添加的人，无法把频道连接到应用。YouTube 只允许所有者这样做。</Fit>
+  <Fit ok title="你拥有的频道">你自己的频道，或者你拥有的 Brand Account（品牌账号）上的频道。</Fit>
+</Fits>
+
+## 如果你还没有频道 [#if-you-do-not-have-a-channel]
+
+在浏览器中打开 youtube.com：
+
+<Path steps="Profile picture > Settings > Add or manage channel(s) > Create a channel" />
+
+为它填写名称和标识名（handle），然后选择 **Create channel**（创建频道）。
+
+## 连接 [#connect-it]
+
+YouTube 的登录由 Google 负责，所以你被带到的页面上写的是 Google。
+
+<Flow network="youtube" on="Google" caption="Google 会先问用哪个账号，再问授予哪些权限。">
+  <Hop at="studio" title="点按“连接 YouTube”">在“账号”页面上，YouTube 的卡片里。</Hop>
+  <Hop at="Google" title="选择账号">拥有该频道的 Google 账号。如果有多个频道，Google 会问你选哪一个。</Hop>
+  <Hop at="Google" title="两项权限都允许">上传视频，以及查看频道的名称和头像。两个选项都保持勾选。</Hop>
+  <Hop at="studio" title="频道出现">出现在 YouTube 的卡片上，带有名称和头像。</Hop>
+</Flow>
+
+## 如果连接不上 [#if-it-does-not-connect]
+
+<Message code="no_channel" />
+
+你选的 Google 账号没有 YouTube 频道。请[创建一个](#if-you-do-not-have-a-channel)，或者重新连接并选择另一个 Google 账号。
+
+<Message code="permission_missing" />
+
+Google 允许你取消勾选每一项权限，而上传视频的那一项被取消了。请重新连接，并保持每个选项都勾选。
+
+<Message code="no_ongoing_access" />
+
+Google 让你登录了，却没有给工作室保持登录的途径。这种情况很少见，通常说明工作室以前连接过这个 Google 账号，但一直没有彻底移除。打开[你的 Google 账号的第三方访问权限](https://security.google.com/settings/security/permissions)，移除 **WeBuddhist Create**，然后重新连接。
+
+其他提示请参见[连接失败时](/docs/publish/connect/troubleshooting)。
+
+## 可以发布什么 [#what-you-can-post]
+
+一篇 YouTube 帖子就是一个视频。帖子的文字会成为视频的说明。
+
+<Limits network="youtube" />
+
+- 每个视频都需要一个**标题**，最多 100 个字符。
+- 由你选择谁可以看到：**公开**、**不公开列出**（知道链接的人都能看）或**私享**。
+- 标题和说明都不能包含尖括号（`<` 和 `>`）。YouTube 会拒绝它们。
+- 一段简短的竖屏视频是否显示为 Short，由 YouTube 自行决定。
+- YouTube 只接受已验证的频道上传超过 15 分钟的视频。请在 [youtube.com/verify](https://www.youtube.com/verify) 验证你的频道。
+
+## 这里的断开连接有所不同 [#disconnecting-is-different-here]
+
+YouTube 的规则要求应用在访问权限结束后彻底忘记频道。你断开频道的连接时，工作室就会这样做：参见[重新连接或断开连接](/docs/publish/connect/manage#disconnecting-youtube)。
+
+如果你在 Google 账号中移除了工作室，它也会在一天之内自动这样做：参见[工作室自行断开频道连接时](/docs/publish/connect/manage#when-the-studio-disconnects-a-channel-itself)。

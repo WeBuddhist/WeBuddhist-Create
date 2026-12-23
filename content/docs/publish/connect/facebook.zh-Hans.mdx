@@ -1,0 +1,54 @@
+---
+title: 连接 Facebook
+description: Facebook 只允许应用发布到公共主页，绝不允许发布到个人主页。你连接的是你管理的公共主页。
+---
+
+<Fits>
+  <Fit title="你的个人主页">Facebook 不允许任何应用发布到个人主页的时间线。</Fit>
+  <Fit ok title="你管理的公共主页">为一位老师、一个中心或一个项目设立的公开主页。一次登录可以共享多个。</Fit>
+</Fits>
+
+你仍然用自己的 Facebook 账号登录。Facebook 就是据此知道你可以共享哪些公共主页的。
+
+## 如果你还没有公共主页 [#if-you-do-not-have-a-page]
+
+创建公共主页是免费的，只需几分钟。在 facebook.com 上：
+
+<Path steps="Pages > Create page > Public page" />
+
+为它填写名称和类别，然后选择 **Create Page**（创建公共主页）。在 Facebook 应用中，入口依次是 **Menu**、**Pages**、**Create**。
+
+## 检查你对公共主页的权限 [#check-your-access-to-the-page]
+
+要把公共主页共享给工作室，你必须能在主页上创建内容并管理它。如果主页是你创建的，你就有这些权限。如果是别人给你的权限，就要看对方给了什么：
+
+- **Facebook access**（Facebook 访问权限），无论是完全控制还是部分控制：足够。
+- 只有 **Task access**（任务访问权限）：往往不够，公共主页可能不会出现在 Facebook 的列表中。请拥有该主页完全控制权的人给你 Facebook access。
+
+## 连接 [#connect-it]
+
+<Flow network="facebook" on="Facebook" caption="你选的每个公共主页，都会成为工作室中一个单独的账号。">
+  <Hop at="studio" title="点按“连接 Facebook”">在“账号”页面上，Facebook 的卡片里。</Hop>
+  <Hop at="Facebook" title="登录">用你自己的 Facebook 账号。</Hop>
+  <Hop at="Facebook" title="选择你的公共主页">Facebook 会列出你管理的公共主页。勾选允许工作室发布的每一个。</Hop>
+  <Hop at="Facebook" title="授权工作室">Facebook 会显示工作室申请的权限：查看你的公共主页列表，以及在这些主页上创建帖子。</Hop>
+  <Hop at="studio" title="公共主页出现">每一个都出现在 Facebook 的卡片上，写帖子时就可以选择。</Hop>
+</Flow>
+
+## 如果连接不上 [#if-it-does-not-connect]
+
+<Message code="no_pages" />
+
+Facebook 的页面走完了，但没有带回任何公共主页。重新连接，并在列出你的公共主页的界面上至少勾选一个。如果列表是空的，要么是你[还没有公共主页](#if-you-do-not-have-a-page)，要么是你[对它的权限](#check-your-access-to-the-page)不够。
+
+**Facebook 的列表中缺少某个公共主页**。Facebook 会记住你上一次的选择。请在 facebook.com 上修改：
+
+<Path steps="Settings and privacy > Settings > Business integrations > WeBuddhist Create > View and edit" />
+
+在那里勾选这个公共主页，然后在工作室中重新连接。
+
+其他提示请参见[连接失败时](/docs/publish/connect/troubleshooting)。
+
+## 可以发布什么 [#what-you-can-post]
+
+<Limits network="facebook" />

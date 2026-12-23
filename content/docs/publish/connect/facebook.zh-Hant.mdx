@@ -1,0 +1,54 @@
+---
+title: 連結 Facebook
+description: Facebook 允許應用程式發佈到粉絲專頁，但絕不能發佈到個人檔案。你連結的是你管理的粉絲專頁。
+---
+
+<Fits>
+  <Fit title="你的個人檔案">Facebook 不允許任何應用程式在個人檔案的動態時報上發文。</Fit>
+  <Fit ok title="你管理的粉絲專頁">為一位老師、一個中心或一項計畫設立的公開粉絲專頁。一次登入可以分享好幾個。</Fit>
+</Fits>
+
+你仍然是用自己的 Facebook 帳號登入。Facebook 就是藉此知道你可以分享哪些粉絲專頁。
+
+## 如果你沒有粉絲專頁 [#if-you-do-not-have-a-page]
+
+粉絲專頁是免費的，幾分鐘就能建立。在 facebook.com 上：
+
+<Path steps="Pages > Create page > Public page" />
+
+為它取個名稱、選一個類別，然後選擇 **Create Page**（建立粉絲專頁）。在 Facebook 應用程式中，它位於 **Menu**（功能表），再到 **Pages**（粉絲專頁），再到 **Create**（建立）。
+
+## 確認你對粉絲專頁的權限 [#check-your-access-to-the-page]
+
+要與工作室分享粉絲專頁，你必須能在上面建立內容並管理它。如果粉絲專頁是你建立的，你就可以。如果是別人給你的權限，就要看對方給的是哪一種：
+
+- **Facebook access**（Facebook 存取權），不論是完整或部分控制權：足夠。
+- 只有 **Task access**（工作存取權）：往往不夠，粉絲專頁可能不會出現在 Facebook 的清單中。請對粉絲專頁有完整控制權的人，給你 Facebook access。
+
+## 開始連結 [#connect-it]
+
+<Flow network="facebook" on="Facebook" caption="你選的每個粉絲專頁，都會成為工作室中一個獨立的帳號。">
+  <Hop at="studio" title="按下「連結 Facebook」">在「帳號」頁面上的 Facebook 卡片中。</Hop>
+  <Hop at="Facebook" title="登入">用你自己的 Facebook 帳號。</Hop>
+  <Hop at="Facebook" title="選擇你的粉絲專頁">Facebook 會列出你管理的粉絲專頁。勾選每一個允許工作室發佈的粉絲專頁。</Hop>
+  <Hop at="Facebook" title="授權工作室">Facebook 會顯示工作室要求的權限：查看你的粉絲專頁清單，以及在這些粉絲專頁上建立貼文。</Hop>
+  <Hop at="studio" title="粉絲專頁出現了">每一個都在 Facebook 卡片上，寫貼文時就可以選擇。</Hop>
+</Flow>
+
+## 如果無法連結 [#if-it-does-not-connect]
+
+<Message code="no_pages" />
+
+Facebook 的頁面完成了，但沒有帶回任何粉絲專頁。請重新連結，並在列出你粉絲專頁的畫面上，至少勾選一個。如果清單是空的，表示你[還沒有粉絲專頁](#if-you-do-not-have-a-page)，或是你[對它的權限](#check-your-access-to-the-page)不夠。
+
+**Facebook 的清單中少了某個粉絲專頁**。Facebook 會記住你上次的選擇。請在 facebook.com 上更改：
+
+<Path steps="Settings and privacy > Settings > Business integrations > WeBuddhist Create > View and edit" />
+
+在那裡勾選該粉絲專頁，然後回到工作室重新連結。
+
+其他訊息請參閱[連結失敗時](/docs/publish/connect/troubleshooting)。
+
+## 可以發佈什麼 [#what-you-can-post]
+
+<Limits network="facebook" />

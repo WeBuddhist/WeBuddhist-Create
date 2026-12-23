@@ -1,0 +1,61 @@
+---
+title: 連結你的帳號
+description: 工作室會發佈到你與它連結的社群帳號。以下說明連結如何運作，以及各平台事先需要你準備什麼。
+---
+
+你可以在**發佈**下方的[「帳號」頁面](/studio/publish/accounts)連結帳號。每個平台在那裡都有一張卡片。帳號連結之後，每次寫貼文時都可以選擇它。
+
+<Networks caption="貼文只要寫一次。工作室會以各平台接受的形式，把它送到你選的每個帳號。" />
+
+<Callout title="四個平台仍在審核中">
+Meta 和 Google 會先審核每一個應用程式，通過後才能為大眾發佈內容。在它們核准工作室之前，Instagram、Facebook、Threads 和 YouTube 只有 WeBuddhist 團隊自己的帳號和測試人員可以連結。如果 Google 顯示「This app is blocked」（這個應用程式已被封鎖），或 Meta 表示應用程式無法使用，原因就在這裡。LinkedIn 和 Bluesky 現在已開放給所有人。
+</Callout>
+
+## 連結如何運作 [#how-connecting-works]
+
+六個平台中有五個，你完全不必在工作室輸入密碼。你會被帶到平台自己的登入頁面，在那裡授權工作室代你發佈，然後平台再把你送回來。
+
+<Flow network="any" on="平台" caption="Instagram、Facebook、Threads、YouTube 和 LinkedIn 都是同樣的往返流程，只有平台自己的頁面不同。">
+  <Hop at="studio" title="按下「連結」">在「帳號」頁面上，該平台的卡片中。</Hop>
+  <Hop at="平台" title="登入">在平台自己的頁面上。工作室永遠看不到你的密碼。</Hop>
+  <Hop at="平台" title="選擇並授權">選擇帳號、粉絲專頁或頻道，並授權工作室發佈到它。</Hop>
+  <Hop at="studio" title="帳號出現了">它會出現在卡片上，寫貼文時也會出現在清單中。</Hop>
+</Flow>
+
+Bluesky 的運作方式不同。它沒有供應用程式使用的登入頁面，所以你要在 Bluesky 中建立一個**應用程式密碼**，再把它貼到工作室。[連結 Bluesky](/docs/publish/connect/bluesky)有詳細說明。
+
+## 各平台需要什麼 [#what-each-network-needs]
+
+連結時遇到的問題，多半出在帳號的類型，而不是登入。開始之前請先確認這一點。
+
+| 平台 | 你連結的是什麼 | 開始之前 |
+| --- | --- | --- |
+| [Instagram](/docs/publish/connect/instagram) | 專業帳號 | 把個人帳號切換為創作者（Creator）或商業（Business）帳號。只要一分鐘，在 Instagram 中完成。 |
+| [Facebook](/docs/publish/connect/facebook) | 粉絲專頁 | 要有一個你管理的粉絲專頁。Facebook 不允許應用程式發佈到個人檔案。 |
+| [Threads](/docs/publish/connect/threads) | 你的 Threads 個人檔案 | 不需要。 |
+| [YouTube](/docs/publish/connect/youtube) | 頻道 | 用擁有該頻道的 Google 帳號登入。 |
+| [LinkedIn](/docs/publish/connect/linkedin) | 你自己的個人檔案 | 不需要。公司專頁無法連結。 |
+| [Bluesky](/docs/publish/connect/bluesky) | 你的帳號 | 在 Bluesky 的設定中建立一個應用程式密碼。 |
+
+## 工作室保存什麼 [#what-the-studio-keeps]
+
+連結帳號時，平台會給工作室一份該帳號的登入資訊：一把只能讓工作室發佈到那個帳號、不能做其他事的金鑰。工作室會把它加密儲存，同時儲存帳號的名稱和圖片，方便你辨認。
+
+工作室只向各平台要求發佈所需的權限。它無法讀取你的訊息，也無法更改你的密碼或帳號設定。[隱私權政策](/privacy)列出了各平台保存的內容。
+
+## 一次一個帳號 [#one-account-at-a-time]
+
+某個平台還沒有連結任何帳號時，它的卡片會提供**連結**。Facebook 和 Instagram 可以讓你在一次登入中選擇多個粉絲專頁或帳號，你選的每一個都會出現在卡片上。
+
+要連結另一個帳號，請先把現有的那個[中斷連結](/docs/publish/connect/manage)。
+
+## 接下來 [#next]
+
+<Cards>
+  <Card href="/docs/publish/connect/instagram" title="Instagram" network="instagram">僅限專業帳號，以及如何切換。</Card>
+  <Card href="/docs/publish/connect/facebook" title="Facebook" network="facebook">粉絲專頁，不是個人檔案。</Card>
+  <Card href="/docs/publish/connect/threads" title="Threads" network="threads">任何 Threads 個人檔案。</Card>
+  <Card href="/docs/publish/connect/youtube" title="YouTube" network="youtube">由頻道的擁有者連結。</Card>
+  <Card href="/docs/publish/connect/linkedin" title="LinkedIn" network="linkedin">你自己的個人檔案，每兩個月重新授權一次。</Card>
+  <Card href="/docs/publish/connect/bluesky" title="Bluesky" network="bluesky">應用程式密碼，絕不是你的主要密碼。</Card>
+</Cards>

@@ -1,0 +1,61 @@
+---
+title: 连接你的账号
+description: 工作室会发布到你连接的社交账号。这里说明连接是怎样进行的，以及各平台需要你先准备什么。
+---
+
+你在**发布**下的[“账号”页面](/studio/publish/accounts)连接账号。每个平台在那里都有一张卡片。账号连接之后，每次写帖子时都可以选择它。
+
+<Networks caption="帖子只需写一次。工作室会按各平台接受的形式，把它发到你选的每个账号。" />
+
+<Callout title="四个平台仍在审核中">
+Meta 和 Google 会先审核每个应用，之后才允许它面向公众发布。在它们批准工作室之前，Instagram、Facebook、Threads 和 YouTube 只能由 WeBuddhist 团队自己的账号和测试人员连接。如果 Google 显示“This app is blocked”（此应用已被屏蔽），或者 Meta 提示应用不可用，原因就在这里。LinkedIn 和 Bluesky 现在已对所有人开放。
+</Callout>
+
+## 连接是怎样进行的 [#how-connecting-works]
+
+六个平台中有五个，你都不需要在工作室中输入密码。你会被带到平台自己的登录页面，在那里授权工作室代你发布，然后平台再把你送回来。
+
+<Flow network="any" on="平台" caption="Instagram、Facebook、Threads、YouTube 和 LinkedIn 都是同样的往返流程。只有平台自己的页面不同。">
+  <Hop at="studio" title="点按“连接”">在“账号”页面上，平台的卡片里。</Hop>
+  <Hop at="平台" title="登录">在平台自己的页面上。工作室永远看不到你的密码。</Hop>
+  <Hop at="平台" title="选择并授权">选择账号、公共主页或频道，并授权工作室向它发布。</Hop>
+  <Hop at="studio" title="账号出现">它会出现在自己的卡片上，也会出现在写帖子时的列表中。</Hop>
+</Flow>
+
+Bluesky 的方式不同。它没有供应用使用的登录页面，所以你要在 Bluesky 中创建一个**应用密码**，再把它粘贴到工作室中。[连接 Bluesky](/docs/publish/connect/bluesky) 有详细说明。
+
+## 各平台需要什么 [#what-each-network-needs]
+
+连接时遇到的麻烦，大多出在账号类型上，而不是登录上。开始之前请先核对这张表。
+
+| 平台 | 你连接的是什么 | 开始之前 |
+| --- | --- | --- |
+| [Instagram](/docs/publish/connect/instagram) | 专业账号 | 把个人账号切换为 Creator（创作者）或 Business（商家）账号。只需一分钟，在 Instagram 中完成。 |
+| [Facebook](/docs/publish/connect/facebook) | 公共主页 | 要有一个你管理的公共主页。Facebook 不允许应用发布到个人主页。 |
+| [Threads](/docs/publish/connect/threads) | 你的 Threads 个人主页 | 无需准备。 |
+| [YouTube](/docs/publish/connect/youtube) | 频道 | 用拥有该频道的 Google 账号登录。 |
+| [LinkedIn](/docs/publish/connect/linkedin) | 你自己的个人主页 | 无需准备。公司主页无法连接。 |
+| [Bluesky](/docs/publish/connect/bluesky) | 你的账号 | 在 Bluesky 的设置中创建一个应用密码。 |
+
+## 工作室保存什么 [#what-the-studio-keeps]
+
+连接账号时，平台会给工作室一份该账号的登录信息：一把只能让工作室向该账号发布内容的钥匙，除此之外什么也做不了。工作室会把它加密保存，同时保存账号的名称和头像，方便你辨认。
+
+工作室只向各平台申请发布所需的权限。它不能读取你的私信，也不能更改你的密码或账号设置。[隐私政策](/privacy)列出了针对每个平台保存的内容。
+
+## 一次一个账号 [#one-account-at-a-time]
+
+某个平台还没有连接任何账号时，它的卡片上会有**连接**按钮。Facebook 和 Instagram 允许你在一次登录中选择多个公共主页或账号，你选的每一个都会出现在卡片上。
+
+要连接另一个账号，请先把现有的那个[断开连接](/docs/publish/connect/manage)。
+
+## 接下来 [#next]
+
+<Cards>
+  <Card href="/docs/publish/connect/instagram" title="Instagram" network="instagram">仅限专业账号，以及怎样切换。</Card>
+  <Card href="/docs/publish/connect/facebook" title="Facebook" network="facebook">公共主页，而不是个人主页。</Card>
+  <Card href="/docs/publish/connect/threads" title="Threads" network="threads">任何 Threads 个人主页。</Card>
+  <Card href="/docs/publish/connect/youtube" title="YouTube" network="youtube">由频道的所有者来连接。</Card>
+  <Card href="/docs/publish/connect/linkedin" title="LinkedIn" network="linkedin">你自己的个人主页，每两个月续期一次。</Card>
+  <Card href="/docs/publish/connect/bluesky" title="Bluesky" network="bluesky">使用应用密码，绝不使用主密码。</Card>
+</Cards>

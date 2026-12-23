@@ -1,0 +1,37 @@
+---
+title: 连接 Threads
+description: 任何 Threads 个人主页都可以连接。不需要事先做任何设置。
+---
+
+<Fits>
+  <Fit ok title="任何 Threads 个人主页">个人的或专业的都可以。对应用来说，Threads 不区分这两者。</Fit>
+</Fits>
+
+Threads 有自己的登录，与 Instagram 的登录是分开的，尽管两者共用一个账号。连接 Instagram 不会同时连接 Threads，反过来也一样。
+
+## 连接 [#connect-it]
+
+<Flow network="threads" on="Threads" caption="在 Threads 上只有一个界面，然后直接返回。">
+  <Hop at="studio" title="点按“连接 Threads”">在“账号”页面上，Threads 的卡片里。</Hop>
+  <Hop at="Threads" title="登录并授权">Threads 会显示工作室申请的权限：查看你的个人主页，以及代你发布。</Hop>
+  <Hop at="studio" title="个人主页出现">出现在 Threads 的卡片上，带有名称和头像。</Hop>
+</Flow>
+
+Threads 会用浏览器当前正在使用的个人主页为你登录。如果那不是你想要的，请先在 threads.com 上退出登录。
+
+<Callout title="如果团队把你添加为测试人员">
+工作室审核期间，Threads 要求每位测试人员在连接之前先接受邀请。在 Threads 中，依次打开 **Settings**、**Account**、**Website permissions**（网站权限），然后接受来自 WeBuddhist Create 的邀请。
+</Callout>
+
+## 保持连接 [#staying-connected]
+
+工作室会自动为它的 Threads 登录信息续期，所以已连接的个人主页会一直保持连接。如果 Threads 不再接受它，这个个人主页会在“账号”页面上标为**需要重新连接**；在那里点按**重新连接**即可。
+
+如果个人主页是私密的，Threads 可能不允许工作室为访问权限续期，你可能需要不时重新连接。
+
+## 可以发布什么 [#what-you-can-post]
+
+<Limits network="threads" />
+
+- Threads 把一个表情符号算作不止一个字符，所以满是表情符号的帖子会比看上去更快达到字数上限。工作室的计数方式与 Threads 相同。
+- 一篇帖子最多可以有 5 个不同的链接。

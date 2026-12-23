@@ -1,0 +1,63 @@
+---
+title: 連結 YouTube
+description: 用擁有頻道的 Google 帳號登入，就能連結 YouTube 頻道。
+---
+
+<Fits>
+  <Fit title="沒有頻道的 Google 帳號">登入 YouTube 不等於擁有頻道。請先建立一個。</Fit>
+  <Fit title="你受邀加入的頻道">透過 YouTube Studio 中頻道權限加入的人，無法把頻道連結到應用程式。YouTube 只允許擁有者這麼做。</Fit>
+  <Fit ok title="你擁有的頻道">你自己的頻道，或你擁有的品牌帳戶（Brand Account）上的頻道。</Fit>
+</Fits>
+
+## 如果你沒有頻道 [#if-you-do-not-have-a-channel]
+
+在瀏覽器中的 youtube.com 上：
+
+<Path steps="Profile picture > Settings > Add or manage channel(s) > Create a channel" />
+
+為它取個名稱和帳號代碼，然後選擇 **Create channel**（建立頻道）。
+
+## 開始連結 [#connect-it]
+
+YouTube 的登入由 Google 負責，所以你被帶到的頁面上寫的是 Google。
+
+<Flow network="youtube" on="Google" caption="Google 會先問哪一個帳號，再問哪些權限。">
+  <Hop at="studio" title="按下「連結 YouTube」">在「帳號」頁面上的 YouTube 卡片中。</Hop>
+  <Hop at="Google" title="選擇帳號">擁有該頻道的 Google 帳號。如果有好幾個頻道，Google 會問你要哪一個。</Hop>
+  <Hop at="Google" title="兩項權限都要允許">上傳影片，以及查看頻道的名稱和圖片。兩個選項都保持勾選。</Hop>
+  <Hop at="studio" title="頻道出現了">出現在 YouTube 卡片上，附有名稱和圖片。</Hop>
+</Flow>
+
+## 如果無法連結 [#if-it-does-not-connect]
+
+<Message code="no_channel" />
+
+你選的 Google 帳號沒有 YouTube 頻道。請[建立一個](#if-you-do-not-have-a-channel)，或重新連結並選擇另一個 Google 帳號。
+
+<Message code="permission_missing" />
+
+Google 讓你可以取消勾選每一項權限，而上傳的那一項被取消了。請重新連結，並讓每個選項都保持勾選。
+
+<Message code="no_ongoing_access" />
+
+Google 讓你登入了，卻沒有給工作室保持登入的方式。這種情況很少見，通常表示工作室以前連結過這個 Google 帳號，卻一直沒有完全移除。請開啟[你 Google 帳號的第三方存取權](https://security.google.com/settings/security/permissions)，移除 **WeBuddhist Create**，然後重新連結。
+
+其他訊息請參閱[連結失敗時](/docs/publish/connect/troubleshooting)。
+
+## 可以發佈什麼 [#what-you-can-post]
+
+一則 YouTube 貼文就是一部影片。貼文的文字會成為影片的說明。
+
+<Limits network="youtube" />
+
+- 每部影片都需要一個**標題**，最多 100 個字元。
+- 你可以選擇誰看得到：**公開**、**不公開**（知道連結的人都能看）或**私人**。
+- 標題和說明都不能包含角括號（`<` 和 `>`）。YouTube 會拒絕。
+- 簡短的直式影片是否顯示為 Short，由 YouTube 自行決定。
+- YouTube 只接受已驗證的頻道上傳超過 15 分鐘的影片。請在 [youtube.com/verify](https://www.youtube.com/verify) 驗證你的頻道。
+
+## 這裡的中斷連結不一樣 [#disconnecting-is-different-here]
+
+YouTube 的規定要求應用程式在存取權結束後，完全忘記該頻道。你中斷頻道的連結時，工作室就會這麼做：請參閱[重新連結或中斷連結](/docs/publish/connect/manage#disconnecting-youtube)。
+
+如果你在 Google 帳號中移除工作室，它也會在一天之內自行這麼做：請參閱[工作室自行中斷頻道連結時](/docs/publish/connect/manage#when-the-studio-disconnects-a-channel-itself)。
