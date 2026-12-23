@@ -1,6 +1,7 @@
 import "server-only"
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm"
 
+import { charge, refundQuietly } from "@/lib/credits"
 import type { Db } from "@/lib/db"
 import { scriptCharacters, scriptFrames, scripts, type ScriptFrameRow } from "@/lib/db/schema"
 import * as media from "@/lib/media"
@@ -129,10 +130,20 @@ export async function startFrames(
       )
     ).map((asset) => [asset.id, asset.storageKey]),
   )
-  const rows = await db
-    .insert(scriptFrames)
-    .values(toDraw.map((scene) => ({ scriptId, sceneIndex: scene.index, cue: scene.visual ?? "", createdAt: now, updatedAt: now })))
-    .returning({ id: scriptFrames.id, sceneIndex: scriptFrames.sceneIndex })
+  // Every frame takes its credits as its row is opened, or none is opened: a creator who cannot pay for them all is told so.
+  const rows = await db.transaction(async (tx) => {
+    const opened = await tx
+      .insert(scriptFrames)
+      .values(toDraw.map((scene) => ({ scriptId, sceneIndex: scene.index, cue: scene.visual ?? "", createdAt: now, updatedAt: now })))
+      .returning({ id: scriptFrames.id, sceneIndex: scriptFrames.sceneIndex })
+    await charge(
+      tx,
+      userId,
+      opened.map((row) => ({ what: "frame" as const, ref: row.id })),
+      now,
+    )
+    return opened
+  })
   return toDraw.map((scene) => ({
     frameId: rows.find((row) => row.sceneIndex === scene.index)!.id,
     scene,
@@ -212,6 +223,7 @@ export async function failFrame(db: Db, frameId: string, message: string, now = 
     .set({ status: "failed", errorMessage: message, updatedAt: now })
     .where(and(eq(scriptFrames.id, frameId), eq(scriptFrames.status, "drawing")))
     .returning({ id: scriptFrames.id })
+  if (updated.length > 0) await refundQuietly(db, frameId)
   return updated.length > 0
 }
 

@@ -27,6 +27,8 @@ import {
   wordsOfSource,
 } from "@/lib/clipper/sources"
 import { runDueSources, runSource, type Services } from "@/lib/clipper/worker"
+import { OutOfCredits } from "@/lib/credits"
+import { PRICES, STARTING_CREDITS } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { clipperSources, mediaAssets, users } from "@/lib/db/schema"
 import { completeUpload } from "@/lib/media"
@@ -35,6 +37,7 @@ import { RunError } from "@/lib/script/agents/run"
 import { TranscriberBusy } from "@/lib/script/agents/transcribe"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
+import { creditsLeft, setCredits } from "@/tests/credits"
 import { startFakeS3 } from "@/tests/fake-s3"
 
 /* A video from the moment a creator brings it to the clips proposed for
@@ -204,6 +207,25 @@ describe("bringing a video", () => {
     await expect(openSource(db(), userId, video, new Date(Date.now() + 25 * 60 * 60_000))).resolves.toBeTruthy()
   })
 
+  it("takes credits for the talk's length and its first proposal as it is handed over, and for a proposal alone after", async () => {
+    // Six minutes of talk: a credit for every three minutes, and the proposal.
+    const sourceId = await bring()
+    expect(await creditsLeft(userId)).toBe(STARTING_CREDITS - 2 - PRICES.clips)
+    // Handing it over again while it is being written down takes nothing more.
+    await startListening(db(), userId, sourceId)
+    expect(await creditsLeft(userId)).toBe(STARTING_CREDITS - 2 - PRICES.clips)
+    await runSource(db(), sourceId, services())
+    await proposeAgain(db(), userId, sourceId)
+    expect(await creditsLeft(userId)).toBe(STARTING_CREDITS - 2 - PRICES.clips * 2)
+  })
+
+  it("turns a creator without the credits away before the video is sent, and takes nothing", async () => {
+    await setCredits(userId, 2 + PRICES.clips - 1)
+    await expect(openSource(db(), userId, video)).rejects.toThrow(OutOfCredits)
+    expect(await db().select().from(clipperSources)).toEqual([])
+    expect(await creditsLeft(userId)).toBe(2 + PRICES.clips - 1)
+  })
+
   it("keeps one creator out of another's videos", async () => {
     const sourceId = await bring()
     await runSource(db(), sourceId, services())
@@ -267,6 +289,8 @@ describe("a step that fails", () => {
       message: "No speech was heard in this video.",
       retryable: false,
     })
+    // A talk that could not be written down gives back everything it took.
+    expect(await creditsLeft(userId)).toBe(STARTING_CREDITS)
 
     const long = await bring()
     const words: Word[] = [{ text: "Late.", start: 77 * 60_000, end: 77 * 60_000 + 400 }]
@@ -283,6 +307,8 @@ describe("a step that fails", () => {
     const source = (await getSource(db(), userId, sourceId))!
     expect(source).toMatchObject({ status: "ready", heard: true, clips: [] })
     expect(source.message).toMatch(/could not be proposed/)
+    // The talk was written down, so that is paid for; the proposal that failed is not.
+    expect(await creditsLeft(userId)).toBe(STARTING_CREDITS - 2)
 
     // Its transcript is there to mark clips in, and proposing can be asked for again.
     await addClip(db(), userId, sourceId, { first: 1, last: 4 })

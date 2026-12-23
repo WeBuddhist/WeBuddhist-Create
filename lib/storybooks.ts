@@ -1,6 +1,7 @@
 import "server-only"
 import { and, count, desc, eq, sql } from "drizzle-orm"
 
+import { charge, refundQuietly } from "@/lib/credits"
 import type { Db } from "@/lib/db"
 import { scriptCharacters, scripts, storybooks, users, type StorybookRow } from "@/lib/db/schema"
 import type { FrameJob } from "@/lib/frames"
@@ -227,18 +228,22 @@ export async function startCover(db: Db, userId: string, id: string, notes: stri
       `You have drawn ${MAX_IMAGES_PER_DAY} pictures in the last day, which is the most the studio can draw for one creator. Try again tomorrow.`,
     )
 
-  const started = await db
-    .update(storybooks)
-    .set({ coverStatus: "drawing", coverAskedAt: now, coverError: null })
-    .where(
-      and(
-        own(userId, id),
-        eq(storybooks.coverStatus, row.coverStatus),
-        sql`${storybooks.coverAskedAt} is not distinct from ${row.coverAskedAt}`,
-      ),
-    )
-    .returning({ id: storybooks.id })
-  if (started.length === 0) throw new StorybookError("A cover is being drawn. Wait for that one.")
+  await db.transaction(async (tx) => {
+    const started = await tx
+      .update(storybooks)
+      .set({ coverStatus: "drawing", coverAskedAt: now, coverError: null })
+      .where(
+        and(
+          own(userId, id),
+          eq(storybooks.coverStatus, row.coverStatus),
+          sql`${storybooks.coverAskedAt} is not distinct from ${row.coverAskedAt}`,
+        ),
+      )
+      .returning({ id: storybooks.id })
+    if (started.length === 0) throw new StorybookError("A cover is being drawn. Wait for that one.")
+    // The picture's credits are taken as the book is marked, and come back if it cannot be drawn (failCover).
+    await charge(tx, userId, [{ what: "cover", ref: id }], now)
+  })
 
   const members = await db.select().from(scriptCharacters).where(eq(scriptCharacters.scriptId, script.id)).orderBy(scriptCharacters.sort)
   const sheets = new Map(
@@ -300,8 +305,10 @@ export async function finishCover(db: Db, userId: string, id: string, picture: m
 
 /** Records why there is no picture. */
 export async function failCover(db: Db, userId: string, id: string, message: string) {
-  await db
+  const failed = await db
     .update(storybooks)
     .set({ coverStatus: "failed", coverError: message })
     .where(and(own(userId, id), eq(storybooks.coverStatus, "drawing")))
+    .returning({ id: storybooks.id })
+  if (failed.length > 0) await refundQuietly(db, id)
 }

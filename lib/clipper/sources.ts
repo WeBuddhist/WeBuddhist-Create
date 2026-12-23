@@ -12,6 +12,7 @@ import {
   MAX_STEP_ATTEMPTS,
   MAX_TITLE_LENGTH,
   refusalForSource,
+  SOUND_BITRATE,
   STEP_LEASE_MS,
   tidy,
   titleFromFilename,
@@ -22,6 +23,8 @@ import {
   type SourceView,
   type Word,
 } from "@/lib/clipper/rules"
+import { assertCanAfford, charge, refundQuietly } from "@/lib/credits"
+import { PRICES, transcriptCredits } from "@/lib/credits/rules"
 import type { Db } from "@/lib/db"
 import { clipperClips, clipperSources, clipperTranscripts, mediaAssets, type ClipperSourceRow, type MediaAssetRow } from "@/lib/db/schema"
 import * as media from "@/lib/media"
@@ -47,7 +50,13 @@ import * as media from "@/lib/media"
 
    A source the creator deletes loses its files, its transcript and its
    clips at once and keeps its row for a day, because the day's allowance
-   is counted from the rows. */
+   is counted from the rows.
+
+   Credits (lib/credits.ts). Handing a source over takes two spends: the
+   writing down, priced by the talk's length, and the first proposal.
+   Proposing again takes the proposal's alone. `giveUp` returns what the
+   step that failed had taken: both for a talk that could not be written
+   down, the proposal's for a talk that was. */
 
 export { ClipperError }
 
@@ -102,6 +111,8 @@ export async function openSource(db: Db, userId: string, request: SourceRequest,
   if (refusal) throw new ClipperError(refusal)
   // Asked here as well as when listening begins, so that nobody sends up an hour of video to be told no.
   if ((await listenedSince(db, userId, new Date(now.getTime() - DAY_MS))) >= MAX_SOURCES_PER_DAY) throw new ClipperError(tooManyToday)
+  // The same for credits: nothing is taken until the sound has arrived, but a creator who could not pay is told now.
+  await assertCanAfford(db, userId, listeningCredits(request.durationMs ?? null, null))
 
   const upload = await media.createUpload(db, userId, request, "source")
   const duration =
@@ -172,18 +183,44 @@ export async function startListening(db: Db, userId: string, sourceId: string, n
   if (source.proposedAt.length === 0 && (await listenedSince(db, userId, since)) >= MAX_SOURCES_PER_DAY)
     throw new ClipperError(tooManyToday)
   if (source.proposedAt.length > 0) await assertProposalsLeft(db, userId, since)
-  await db
-    .update(clipperSources)
-    .set({
-      status: "listening",
-      errorMessage: null,
-      attempts: 0,
-      lockedUntil: null,
-      runAt: now,
-      proposedAt: sql`array_append(${clipperSources.proposedAt}, ${now.toISOString()}::timestamptz)`,
-      updatedAt: now,
-    })
-    .where(and(own(userId, sourceId), inArray(clipperSources.status, ["waiting", "failed"])))
+  await db.transaction(async (tx) => {
+    const handed = await tx
+      .update(clipperSources)
+      .set({
+        status: "listening",
+        errorMessage: null,
+        attempts: 0,
+        lockedUntil: null,
+        runAt: now,
+        proposedAt: sql`array_append(${clipperSources.proposedAt}, ${now.toISOString()}::timestamptz)`,
+        updatedAt: now,
+      })
+      .where(and(own(userId, sourceId), inArray(clipperSources.status, ["waiting", "failed"])))
+      .returning({ id: clipperSources.id })
+    // Handed over by another request meanwhile: that one took the credits.
+    if (handed.length === 0) return
+    await charge(
+      tx,
+      userId,
+      [
+        { what: "transcript", ref: source.id, credits: listeningCredits(source.durationMs, sound.bytes) - PRICES.clips },
+        { what: "clips", ref: source.id },
+      ],
+      now,
+    )
+  })
+}
+
+/* What handing a source over takes: the writing down, by the talk's
+   length, and the first proposal. The length is the browser's measure;
+   failing that it is worked out from the sound, at the rate the browser
+   encodes it, and never counted as more than the longest talk the Clipper
+   takes. With neither, the shortest talk's price: enough to ask whether a
+   creator has anything left. */
+function listeningCredits(durationMs: number | null, soundBytes: number | null): number {
+  const measured = durationMs && Number.isFinite(durationMs) && durationMs > 0 ? durationMs : null
+  const worked = soundBytes ? (soundBytes / (SOUND_BITRATE / 8)) * 1000 : 0
+  return transcriptCredits(Math.min(measured ?? worked, MAX_SOURCE_MS)) + PRICES.clips
 }
 
 async function assertProposalsLeft(db: Pick<Db, "select">, userId: string, since: Date) {
@@ -207,20 +244,25 @@ export async function proposeAgain(
   if (source.status === "choosing") return
   if (source.status !== "ready") throw new ClipperError("This video has not been written down yet.")
   await assertProposalsLeft(db, userId, new Date(now.getTime() - DAY_MS))
-  await db
-    .update(clipperSources)
-    .set({
-      status: "choosing",
-      errorMessage: null,
-      attempts: 0,
-      lockedUntil: null,
-      runAt: now,
-      ...(asked.note !== undefined ? { note: tidy(asked.note, MAX_NOTE_LENGTH) } : {}),
-      ...(asked.longestSeconds !== undefined && isLongest(asked.longestSeconds) ? { longestSeconds: asked.longestSeconds } : {}),
-      proposedAt: sql`array_append(${clipperSources.proposedAt}, ${now.toISOString()}::timestamptz)`,
-      updatedAt: now,
-    })
-    .where(and(own(userId, sourceId), eq(clipperSources.status, "ready")))
+  await db.transaction(async (tx) => {
+    const sent = await tx
+      .update(clipperSources)
+      .set({
+        status: "choosing",
+        errorMessage: null,
+        attempts: 0,
+        lockedUntil: null,
+        runAt: now,
+        ...(asked.note !== undefined ? { note: tidy(asked.note, MAX_NOTE_LENGTH) } : {}),
+        ...(asked.longestSeconds !== undefined && isLongest(asked.longestSeconds) ? { longestSeconds: asked.longestSeconds } : {}),
+        proposedAt: sql`array_append(${clipperSources.proposedAt}, ${now.toISOString()}::timestamptz)`,
+        updatedAt: now,
+      })
+      .where(and(own(userId, sourceId), eq(clipperSources.status, "ready")))
+      .returning({ id: clipperSources.id })
+    if (sent.length === 0) return
+    await charge(tx, userId, [{ what: "clips", ref: source.id }], now)
+  })
 }
 
 export async function renameSource(db: Db, userId: string, sourceId: string, title: string) {
@@ -476,7 +518,7 @@ export async function tryStepLater(db: Db, source: ClipperSourceRow, delayMs: nu
    proposing can be asked for again. */
 export async function giveUp(db: Db, source: ClipperSourceRow, message: string, { keepSound = false } = {}, now = new Date()) {
   const dropSound = source.status === "listening" && !keepSound
-  await db
+  const ended = await db
     .update(clipperSources)
     .set({
       status: source.status === "choosing" ? "ready" : "failed",
@@ -488,6 +530,9 @@ export async function giveUp(db: Db, source: ClipperSourceRow, message: string, 
       updatedAt: now,
     })
     .where(and(eq(clipperSources.id, source.id), eq(clipperSources.status, source.status)))
+    .returning({ id: clipperSources.id })
+  // What the step took comes back: the writing down and its proposal, or the proposal alone.
+  if (ended.length > 0) await refundQuietly(db, source.id, source.status === "listening" ? 2 : 1)
   if (dropSound && source.soundAssetId) await media.discardUnused(db, source.userId, [source.soundAssetId])
 }
 

@@ -1,6 +1,7 @@
 import "server-only"
 import { and, arrayContains, asc, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 
+import { charge, refundQuietly } from "@/lib/credits"
 import type { Db, Executor, Tx } from "@/lib/db"
 import { scriptCharacters, scripts, users, type ScriptCharacterRow, type ScriptRow, type ScriptStatus } from "@/lib/db/schema"
 import { frameAssetIds, framesOf, type FrameView } from "@/lib/frames"
@@ -187,7 +188,9 @@ async function assertUnderDayLimit(tx: Tx, userId: string, now: Date) {
 
 /** Opens a run: the script's row, `generating`. One at a time for a
     creator, and no more than MAX_RUNS_PER_DAY in any 24 hours. The row
-    serves the story's first stage, its brief, and then its script. */
+    serves the story's first stage, its brief, and then its script. Each
+    stage takes its credits as it opens (lib/credits.ts) and has them
+    returned by failScript. */
 export async function startScript(db: Db, userId: string, input: RunInput, now = new Date()): Promise<string> {
   const prompt = input.prompt.trim()
   if (!prompt) throw new ScriptError("Say what the script should be about.")
@@ -206,6 +209,7 @@ export async function startScript(db: Db, userId: string, input: RunInput, now =
       .insert(scripts)
       .values({ userId, prompt, durationSeconds: input.durationSeconds, createdAt: now, updatedAt: now })
       .returning({ id: scripts.id })
+    await charge(tx, userId, [{ what: "plan", ref: row.id }], now)
     return row.id
   })
 }
@@ -260,6 +264,7 @@ export async function startFromBrief(db: Db, userId: string, id: string, brief: 
       .where(and(eq(scripts.id, id), eq(scripts.userId, userId), inArray(scripts.status, ["briefed", "failed"]), isNotNull(scripts.brief)))
       .returning({ prompt: scripts.prompt, durationSeconds: scripts.durationSeconds, passages: scripts.sources })
     if (!row) throw new ScriptError("That story is not waiting to be written: it is not here any more, or its script was started already.")
+    await charge(tx, userId, [{ what: "script", ref: id }], now)
     return { id, ...row, brief, revision: null }
   })
 }
@@ -296,6 +301,7 @@ export async function reviseScript(db: Db, userId: string, id: string, notes: st
         updatedAt: now,
       })
       .returning({ id: scripts.id })
+    await charge(tx, userId, [{ what: "revise", ref: row.id }], now)
     return {
       id: row.id,
       prompt: source.prompt,
@@ -345,6 +351,8 @@ export async function failScript(db: Db, id: string, message: string, now = new 
     .set({ status: "failed", errorMessage: message, updatedAt: now })
     .where(and(eq(scripts.id, id), eq(scripts.status, "generating")))
     .returning({ id: scripts.id })
+  // The stage that failed gives its credits back; a stage before it, which did end, keeps its own.
+  if (updated.length > 0) await refundQuietly(db, id)
   return updated.length > 0
 }
 

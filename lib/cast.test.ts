@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import { addCharacter, CastError, failSheet, finishSheet, proposeCast, removeCharacter, saveCharacter, startSheet } from "@/lib/cast"
+import { OutOfCredits } from "@/lib/credits"
+import { PRICES } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
 import { cleanUpMedia } from "@/lib/media"
@@ -21,6 +23,7 @@ import {
 } from "@/lib/scripts"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
+import { creditsLeft, setCredits } from "@/tests/credits"
 import { startFakeS3 } from "@/tests/fake-s3"
 
 /* The look and the cast of a story: proposed, edited, approved, drawn,
@@ -257,14 +260,19 @@ describe("a sheet", () => {
   it("records why it was not drawn, and can be tried again", async () => {
     const id = await approved(tenzin)
     const [fox] = (await castOf(tenzin, id)).characters
+    const before = await creditsLeft(tenzin)
     await startSheet(db(), tenzin, id, fox.id, later(1))
+    expect(await creditsLeft(tenzin)).toBe(before - PRICES.sheet)
     expect(await failSheet(db(), fox.id, "The picture model answered without a picture.", later(2))).toBe(true)
     expect((await castOf(tenzin, id, later(2))).characters[0]).toMatchObject({
       sheetStatus: "failed",
       errorMessage: "The picture model answered without a picture.",
     })
     expect(await failSheet(db(), fox.id, "again", later(3))).toBe(false)
+    // What the sheet took came back with the failure, once.
+    expect(await creditsLeft(tenzin)).toBe(before)
     await startSheet(db(), tenzin, id, fox.id, later(3))
+    expect(await creditsLeft(tenzin)).toBe(before - PRICES.sheet)
     expect((await castOf(tenzin, id, later(3))).characters[0]).toMatchObject({ sheetStatus: "drawing", errorMessage: null })
   })
 
@@ -291,7 +299,18 @@ describe("a sheet", () => {
     expect(s3.objects.size).toBe(0)
   })
 
+  it("is not begun for a creator who cannot pay for it", async () => {
+    const id = await approved(tenzin)
+    const [fox] = (await castOf(tenzin, id)).characters
+    await setCredits(tenzin, PRICES.sheet - 1)
+    await expect(startSheet(db(), tenzin, id, fox.id, later(1))).rejects.toThrow(OutOfCredits)
+    expect((await castOf(tenzin, id, later(1))).characters[0].sheetStatus).toBe("none")
+    expect(await creditsLeft(tenzin)).toBe(PRICES.sheet - 1)
+  })
+
   it("stops at the day's limit of pictures", async () => {
+    // A day's pictures are more than a new creator's credits draw: this one has no limit.
+    await db().update(users).set({ creditsUnlimited: true }).where(eq(users.id, tenzin))
     const id = await approved(tenzin)
     const [fox] = (await castOf(tenzin, id)).characters
     for (let index = 0; index < MAX_IMAGES_PER_DAY; index++) {

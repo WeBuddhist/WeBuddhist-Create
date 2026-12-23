@@ -1,6 +1,7 @@
 import "server-only"
 import { and, asc, desc, eq, gt, inArray, or, sql } from "drizzle-orm"
 
+import { charge, refundQuietly } from "@/lib/credits"
 import type { Db } from "@/lib/db"
 import { mediaAssets, scriptAudio, scripts, type ScriptAudioRow } from "@/lib/db/schema"
 import * as media from "@/lib/media"
@@ -117,12 +118,29 @@ export async function startClips(
     )
   }
 
-  const rows = await db
-    .insert(scriptAudio)
-    .values(
-      toRead.map((scene) => ({ scriptId, sceneIndex: scene.index, narration: narrationOf(scene), voice, createdAt: now, updatedAt: now })),
+  // Every recording takes its credit as its row is opened, or none is opened.
+  const rows = await db.transaction(async (tx) => {
+    const opened = await tx
+      .insert(scriptAudio)
+      .values(
+        toRead.map((scene) => ({
+          scriptId,
+          sceneIndex: scene.index,
+          narration: narrationOf(scene),
+          voice,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      )
+      .returning({ id: scriptAudio.id, sceneIndex: scriptAudio.sceneIndex })
+    await charge(
+      tx,
+      userId,
+      opened.map((row) => ({ what: "recording" as const, ref: row.id })),
+      now,
     )
-    .returning({ id: scriptAudio.id, sceneIndex: scriptAudio.sceneIndex })
+    return opened
+  })
   return toRead.map((scene) => ({
     clipId: rows.find((row) => row.sceneIndex === scene.index)!.id,
     sceneIndex: scene.index,
@@ -164,6 +182,7 @@ export async function failClip(db: Db, clipId: string, message: string, now = ne
     .set({ status: "failed", errorMessage: message, updatedAt: now })
     .where(and(eq(scriptAudio.id, clipId), eq(scriptAudio.status, "recording")))
     .returning({ id: scriptAudio.id })
+  if (updated.length > 0) await refundQuietly(db, clipId)
   return updated.length > 0
 }
 

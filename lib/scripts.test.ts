@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
+import { OutOfCredits } from "@/lib/credits"
+import { PRICES, STARTING_CREDITS } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { scripts, users } from "@/lib/db/schema"
 import { MAX_RUNS_PER_DAY, type Brief, type ScriptSource } from "@/lib/script/rules"
@@ -24,6 +26,7 @@ import {
   type RunResult,
 } from "@/lib/scripts"
 import { findOrCreateUser } from "@/lib/users"
+import { creditsLeft, setCredits } from "@/tests/credits"
 
 let tenzin: string
 let pema: string
@@ -159,6 +162,33 @@ describe("a run", () => {
     const id = await startScript(db(), tenzin, { prompt: "anger", durationSeconds: 120 }, now)
     expect(await failScript(db(), id, "The model did not answer.", later(1))).toBe(true)
     expect(await getScript(db(), tenzin, id, later(1))).toMatchObject({ status: "failed", errorMessage: "The model did not answer." })
+  })
+
+  it("takes each stage's credits as it opens, and gives back those of a stage that failed", async () => {
+    const id = await planned(tenzin)
+    expect(await creditsLeft(tenzin)).toBe(STARTING_CREDITS - PRICES.plan)
+    await startFromBrief(db(), tenzin, id, brief, later(1))
+    expect(await creditsLeft(tenzin)).toBe(STARTING_CREDITS - PRICES.plan - PRICES.script)
+    // The writing failed: its credits come back, the plan's stay spent, and a second ending returns nothing more.
+    await failScript(db(), id, "The model stopped answering.", later(2))
+    await failScript(db(), id, "again", later(2))
+    expect(await creditsLeft(tenzin)).toBe(STARTING_CREDITS - PRICES.plan)
+
+    await startFromBrief(db(), tenzin, id, brief, later(3))
+    await finishScript(db(), id, written(), later(4))
+    await reviseScript(db(), tenzin, id, "Make the ending gentler.", later(5))
+    expect(await creditsLeft(tenzin)).toBe(STARTING_CREDITS - PRICES.plan - PRICES.script - PRICES.revise)
+  })
+
+  it("opens nothing for a creator who has no credits left", async () => {
+    await setCredits(tenzin, 0)
+    await expect(startScript(db(), tenzin, { prompt: "anger", durationSeconds: 120 }, now)).rejects.toThrow(OutOfCredits)
+    expect(await listScripts(db(), tenzin)).toEqual([])
+    // A plan made while there were credits waits, briefed, until there are some again.
+    await setCredits(pema, PRICES.plan)
+    const id = await planned(pema)
+    await expect(startFromBrief(db(), pema, id, brief, later(1))).rejects.toThrow(/Ask for more on the Credits page/)
+    expect((await getScript(db(), pema, id, later(1)))?.status).toBe("briefed")
   })
 
   it("closes a run once: a second ending changes nothing", async () => {
