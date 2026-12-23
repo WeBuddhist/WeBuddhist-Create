@@ -1,12 +1,13 @@
 import type { ComponentProps, ReactNode } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import type { MDXComponents } from "mdx/types"
 
 import { Fit, Fits, Flow, Hop, Networks } from "@/components/docs/diagrams"
 import { Limits } from "@/components/docs/limits"
 import { ArrowRightIcon, ArrowSquareOutIcon, CaretRightIcon, InfoIcon, WarningCircleIcon, WarningIcon } from "@/components/icons"
 import { NetworkMark } from "@/components/publish/network-mark"
-import { connectProblems, type ConnectProblem } from "@/lib/publish/connect-problems"
+import type { ConnectProblem } from "@/lib/publish/connect-problems"
 import { cn } from "@/lib/utils"
 
 /* What a docs page is made of. A page is written in Markdown
@@ -55,12 +56,13 @@ function heading(Tag: "h2" | "h3" | "h4", className: string) {
     is loaded as a page, so the proxy can ask for a sign-in first; anywhere
     else opens beside the docs, since the reader is following steps here. */
 function Anchor({ href = "", children, className, ...props }: ComponentProps<"a">) {
+  const t = useTranslations("docs.mdx")
   if (/^https?:\/\//.test(href)) {
     return (
       <a href={href} target="_blank" rel="noreferrer" className={cn(textLink, className)} {...props}>
         {children}
         <ArrowSquareOutIcon aria-hidden className="ml-0.5 inline size-[0.9em] align-[-0.1em] text-muted-foreground" />
-        <span className="sr-only"> (opens in a new tab)</span>
+        <span className="sr-only"> {t("newTab")}</span>
       </a>
     )
   }
@@ -83,9 +85,11 @@ function Anchor({ href = "", children, className, ...props }: ComponentProps<"a"
     fades at the side that has more. The frame is a box of its own, so its
     border and the outline of focus stay whole. */
 function Table({ className, ...props }: ComponentProps<"table">) {
+  const t = useTranslations("docs.mdx")
+
   return (
     <div className="mt-6 overflow-hidden rounded-lg border -outline-offset-2 outline-primary first:mt-0 has-[>:focus-visible]:outline-2">
-      <div role="region" aria-label="Table" tabIndex={0} className="scroll-fade-x overflow-x-auto outline-none">
+      <div role="region" aria-label={t("table")} tabIndex={0} className="scroll-fade-x overflow-x-auto outline-none">
         <table className={cn("w-full min-w-[32rem] border-collapse text-left text-sm", className)} {...props} />
       </div>
     </div>
@@ -141,7 +145,9 @@ export function Step({ title, children }: { title: string; children?: ReactNode 
 /** A way through someone else's menus, one name after another:
     `<Path steps="Settings > Privacy and security > App passwords" />`. */
 export function Path({ steps }: { steps: string }) {
+  const t = useTranslations("docs.mdx")
   const names = steps.split(">").map((name) => name.trim())
+
   return (
     <p className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-1.5 text-sm first:mt-0">
       {names.map((name, index) => (
@@ -149,7 +155,7 @@ export function Path({ steps }: { steps: string }) {
           {index > 0 ? (
             <>
               <CaretRightIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="sr-only">then</span>
+              <span className="sr-only">{t("then")}</span>
             </>
           ) : null}
           <span className="rounded-sm border bg-muted/40 px-2 py-0.5 font-medium">{name}</span>
@@ -163,14 +169,19 @@ export function Path({ steps }: { steps: string }) {
     draws it. By `code` the words are the studio's own
     (lib/publish/connect-problems.ts); otherwise they are the children. */
 export function Message({ code, children }: { code?: ConnectProblem; children?: ReactNode }) {
+  const t = useTranslations("docs.mdx")
+  // The same words the Accounts page shows, in the page's language (publish.connectProblems).
+  const problems = useTranslations("publish.connectProblems")
+
   return (
     <div className="mt-4 flex gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm text-destructive first:mt-0">
       <WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div className="min-w-0">
         <p className="font-medium">
-          <span className="sr-only">The studio says: </span>Not connected
+          <span className="sr-only">{t("studioSays")} </span>
+          {t("notConnected")}
         </p>
-        <p className="leading-normal text-pretty text-destructive/90">{code ? connectProblems[code] : children}</p>
+        <p className="leading-normal text-pretty text-destructive/90">{code ? problems(code) : children}</p>
       </div>
     </div>
   )
