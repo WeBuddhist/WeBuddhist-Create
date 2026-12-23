@@ -76,12 +76,23 @@ async function ask(path: string, body: unknown = {}): Promise<string | null> {
 }
 
 export function SourceDesk({ initial }: { initial: SourceView }) {
-  const source = useSource(initial)
+  const { source, gone } = useSource(initial)
   const cache = useSourceCache(source.id)
   const player = usePlayer()
   useKeepTabOpen()
   useKeepTabOpenWhileMaking()
   useMadeClips(source.id, cache.keepClip)
+
+  // What this tab is sending for the video. When its video is up, or its talk handed over, the studio is asked at once how the video now stands.
+  const job = useBringingOf(source.id)
+  const videoUp = job?.videoDone ?? false
+  const handedOver = job?.handedOver ?? false
+  const { refresh } = cache
+  useEffect(() => {
+    if (videoUp || handedOver) void refresh()
+  }, [videoUp, handedOver, refresh])
+  // Deleted from this page: it is left as it is until the list takes its place.
+  const [deleting, setDeleting] = useState(false)
 
   // The clip whose crop is drawn on the video: the last one played or shaped, at the framing being dragged if one is.
   const [framing, setFraming] = useState<{ clipId: string; at: Framing | null } | null>(null)
@@ -111,9 +122,12 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
     [cues, playing],
   )
 
+  // The video is not the studio's any more: its sound could not be sent from this tab, or it was deleted somewhere else.
+  if (job?.error || (gone && !deleting)) return <NotHere title={source.title} why={job?.error ?? null} />
+
   return (
     <div className="flex flex-col gap-6">
-      <Heading source={source} onRenamed={cache.rename} />
+      <Heading source={source} deleting={deleting} onDeleting={setDeleting} onRenamed={cache.rename} />
       <VideoNote source={source} onSent={cache.refresh} />
       {source.status === "failed" ? <Failed source={source} onBegan={() => cache.began("listening")} /> : null}
       <Standing source={source} />
@@ -152,9 +166,51 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
   )
 }
 
-function Heading({ source, onRenamed }: { source: SourceView; onRenamed: (title: string) => void }) {
+/* In place of the desk when the video is gone from the studio, with the
+   way back to where another can be brought. */
+function NotHere({ title, why }: { title: string; why: string | null }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <BackToVideos />
+      <Alert variant={why ? "destructive" : "warning"}>
+        <WarningIcon />
+        <AlertTitle>{why ? `${title} was not taken` : "This video is no longer in the studio"}</AlertTitle>
+        <AlertDescription>
+          <p>{why ?? "It was deleted, perhaps in another tab."}</p>
+          <Button variant="outline" size="sm" className="mt-3" nativeButton={false} render={<Link href="/studio/clipper" />}>
+            <FilmSlateIcon data-icon="inline-start" />
+            {why ? "Bring it again" : "Bring a video"}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    </div>
+  )
+}
+
+function BackToVideos() {
+  return (
+    <Link
+      href="/studio/clipper"
+      className="flex w-fit items-center gap-1 text-xs text-muted-foreground outline-primary hover:text-foreground focus-visible:outline-2"
+    >
+      <ArrowLeftIcon className="size-3.5" />
+      All videos
+    </Link>
+  )
+}
+
+function Heading({
+  source,
+  deleting,
+  onDeleting,
+  onRenamed,
+}: {
+  source: SourceView
+  deleting: boolean
+  onDeleting: (deleting: boolean) => void
+  onRenamed: (title: string) => void
+}) {
   const router = useRouter()
-  const [deleting, setDeleting] = useState(false)
 
   async function rename(name: string) {
     const result = await renameSourceAction(source.id, name)
@@ -164,10 +220,10 @@ function Heading({ source, onRenamed }: { source: SourceView; onRenamed: (title:
   }
 
   async function remove() {
-    setDeleting(true)
+    onDeleting(true)
     const result = await deleteSourceAction(source.id)
     if (!result.ok) {
-      setDeleting(false)
+      onDeleting(false)
       return failed(result.message)
     }
     // What this tab was still sending for it is stopped.
@@ -178,13 +234,7 @@ function Heading({ source, onRenamed }: { source: SourceView; onRenamed: (title:
 
   return (
     <header className="flex flex-col gap-3">
-      <Link
-        href="/studio/clipper"
-        className="flex w-fit items-center gap-1 text-xs text-muted-foreground outline-primary hover:text-foreground focus-visible:outline-2"
-      >
-        <ArrowLeftIcon className="size-3.5" />
-        All videos
-      </Link>
+      <BackToVideos />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <EditableTitle
@@ -257,8 +307,10 @@ function VideoNote({ source, onSent }: { source: SourceView; onSent: () => void 
   }
 
   const stopped = job?.videoError ?? null
-  const unfinished = source.video.state === "uploading"
-  const missing = source.video.state === "missing" && source.status !== "waiting"
+  // Sent whole from this tab a moment ago: the studio's answer saying so is on its way, and there is nothing to warn about.
+  const sentHere = job?.videoDone ?? false
+  const unfinished = source.video.state === "uploading" && !sentHere
+  const missing = source.video.state === "missing" && source.status !== "waiting" && !sentHere
   if (!stopped && !unfinished && !missing) return null
 
   return (
@@ -298,21 +350,25 @@ function VideoNote({ source, onSent }: { source: SourceView; onSent: () => void 
    nothing: the clips and the failure speak for themselves. */
 function Standing({ source }: { source: SourceView }) {
   const job = useBringingOf(source.id)
+  // Handed over from this tab a moment ago: the talk is being written down, before the studio's answer says so.
+  const handedOver = job?.handedOver ?? false
   if (source.status === "waiting" && !job) {
     return (
       <Alert variant="warning">
         <WarningIcon />
-        <AlertTitle>This video did not finish arriving</AlertTitle>
-        <AlertDescription>The tab it was coming from was closed too soon. Delete it and bring the video again.</AlertDescription>
+        <AlertTitle>This video has not finished arriving</AlertTitle>
+        <AlertDescription>
+          If it is coming from another tab, keep that tab open. If that tab was closed, delete this video and bring it again.
+        </AlertDescription>
       </Alert>
     )
   }
-  if (source.status === "waiting" && job) {
+  if (source.status === "waiting" && job && !handedOver) {
     return (
       <Stages at={0} title="Getting the talk ready to be written down" note="Keep this tab open until it is done." progress={job.sound} />
     )
   }
-  if (source.status === "listening") {
+  if (source.status === "listening" || source.status === "waiting") {
     return (
       <Stages
         at={1}

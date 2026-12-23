@@ -124,7 +124,7 @@ describe("the Clipper's screens render", () => {
 
   it("a video that never finished arriving: says to bring it again", () => {
     const html = render(<SourceDesk initial={source({ status: "waiting", heard: false, video: { state: "missing" } })} />)
-    expect(html).toContain("This video did not finish arriving")
+    expect(html).toContain("This video has not finished arriving")
     expect(html).not.toContain("The video is not in the studio")
   })
 

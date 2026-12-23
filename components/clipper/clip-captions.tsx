@@ -23,13 +23,14 @@ export function ClipCaptions({
   /** The clip's captions as they stand, once what was said has been read; null until then. */
   lines: ShownCue[] | null
   disabled: boolean
-  /** Keeps a change to the clip; answers whether it was kept. */
-  save: (change: () => Promise<ClipResult>) => Promise<boolean>
+  /** Keeps a change to the clip, showing what it makes of the clip meanwhile; answers whether it was kept. */
+  save: (change: () => Promise<ClipResult>, hoped?: Partial<ClipView>) => Promise<boolean>
 }) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const corrected = Object.keys(clip.captionEdits).length
-  const caption = (on: boolean, edits = clip.captionEdits) => void save(() => captionClipAction(clip.id, on, edits))
+  const caption = (on: boolean, edits = clip.captionEdits) =>
+    void save(() => captionClipAction(clip.id, on, edits), { captions: on, captionEdits: edits })
 
   return (
     <div className="flex flex-col gap-2">

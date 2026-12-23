@@ -43,9 +43,12 @@ function changed() {
   for (const listener of listeners) listener()
 }
 
-function set(clipId: string, change: Partial<Making>) {
+/* A change from one run of a clip. A run that was stopped can still be
+   winding down when the same clip is asked for again, so a change counts
+   only while that run is the clip's current one. */
+function setOf(clipId: string, stop: AbortController, change: Partial<Making>) {
   const job = jobs.get(clipId)
-  if (!job) return
+  if (!job || stops.get(clipId) !== stop) return
   jobs.set(clipId, { ...job, ...change })
   changed()
 }
@@ -62,8 +65,6 @@ export const makings = () => snapshot
 /** Whether a clip is still being made or sent: the tab should stay open. */
 export const busyMaking = () => snapshot.some((job) => !job.error && !job.made)
 
-const cancelled = (error: unknown) => error instanceof DOMException && error.name === "AbortError"
-
 /* Makes a clip from the file this tab holds for its source, as `from`
    says, with `cues` written on it when it has captions, and gives it to
    the studio. Returns at once; how it goes is in the job. A clip already
@@ -75,11 +76,13 @@ export function make(clipId: string, sourceId: string, from: Made, cues: ShownCu
   stops.set(clipId, stop)
   jobs.set(clipId, { clipId, sourceId, phase: "waiting", progress: 0, error: null, made: null })
   changed()
-  line = line.then(() => run(clipId, sourceId, from, cues, stop.signal))
+  line = line.then(() => run(clipId, sourceId, from, cues, stop))
 }
 
-async function run(clipId: string, sourceId: string, from: Made, cues: ShownCue[] | null, signal: AbortSignal) {
+async function run(clipId: string, sourceId: string, from: Made, cues: ShownCue[] | null, stop: AbortController) {
+  const { signal } = stop
   if (signal.aborted) return
+  const set = (change: Partial<Making>) => setOf(clipId, stop, change)
   try {
     const file = localFile(sourceId)
     if (!file) throw new MakeError("Choose the video file again, so the clip can be made from it.")
@@ -88,28 +91,29 @@ async function run(clipId: string, sourceId: string, from: Made, cues: ShownCue[
       throw new MakeError("This browser could not open that video. Try it in Chrome or Edge on a computer.")
     const plan = renderPlan(from, { width: picture.width, height: picture.height }, from.captions ? cues : null)
 
-    set(clipId, { phase: "making", progress: 0 })
-    const clip = await makeClip(file, plan, (progress) => set(clipId, { progress }), signal)
+    set({ phase: "making", progress: 0 })
+    const clip = await makeClip(file, plan, (progress) => set({ progress }), signal)
 
-    set(clipId, { phase: "sending", progress: 0 })
+    set({ phase: "sending", progress: 0 })
     const upload = await api<Plan>(`/api/clipper/clips/${clipId}/file`, {
       method: "POST",
       signal,
       body: JSON.stringify({ bytes: clip.size, width: plan.width, height: plan.height, durationMs: from.endMs - from.startMs }),
     })
-    await sendToPlan(upload, clip, CLIP_MIME, (progress) => set(clipId, { progress }), signal)
+    await sendToPlan(upload, clip, CLIP_MIME, (progress) => set({ progress }), signal)
     if (signal.aborted) return
     const result = await keepClipFileAction(clipId, upload.assetId, from)
     if (!result.ok) throw new MakeError(result.message)
-    set(clipId, { progress: 1, made: result.clip })
+    set({ progress: 1, made: result.clip })
   } catch (error) {
-    if (cancelled(error) || signal.aborted) return
+    // Stopped by the creator: there is nothing to say. Anything else is said, so no clip is left looking busy.
+    if (signal.aborted) return
     if (!(error instanceof MakeError || error instanceof UploadError)) console.error("clipper:", error)
-    set(clipId, {
+    set({
       error: error instanceof MakeError || error instanceof UploadError ? error.message : "The clip could not be made. Try again.",
     })
   } finally {
-    stops.delete(clipId)
+    if (stops.get(clipId) === stop) stops.delete(clipId)
   }
 }
 

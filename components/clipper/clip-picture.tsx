@@ -5,7 +5,7 @@ import { cn } from "cn"
 
 import { shapeClipAction, type ClipResult } from "@/app/studio/clipper/actions"
 import { CheckIcon, FrameUprightIcon, FrameUprightWholeIcon, FrameWideIcon, type Icon } from "@/components/icons"
-import { SHAPE_HINTS, SHAPE_NAMES, SHAPES, type ClipView, type Framing, type Shape } from "@/lib/clipper/rules"
+import { SHAPE_HINTS, SHAPE_NAMES, SHAPES, tidyFocus, tidySpread, type ClipView, type Framing, type Shape } from "@/lib/clipper/rules"
 
 /* How a clip's picture is shaped: one of three shapes, each shown as a
    small drawing of the screen it gives. An upright, cropped clip is then
@@ -27,8 +27,8 @@ export function ClipPicture({
 }: {
   clip: ClipView
   disabled: boolean
-  /** Keeps a change to the clip; answers whether it was kept. */
-  save: (change: () => Promise<ClipResult>) => Promise<boolean>
+  /** Keeps a change to the clip, showing what it makes of the clip meanwhile; answers whether it was kept. */
+  save: (change: () => Promise<ClipResult>, hoped?: Partial<ClipView>) => Promise<boolean>
   /** Shows where the crop falls on the video: the framing while a slider is being dragged, or null for the clip's own. */
   onFrame: (at: Framing | null) => void
 }) {
@@ -37,8 +37,13 @@ export function ClipPicture({
   const own = { focus: clip.focus, spread: clip.spread }
   const framing = dragged ?? own
 
-  async function shape(to: Shape, at: Framing) {
-    await save(() => shapeClipAction(clip.id, to, at.focus, at.spread))
+  function shape(to: Shape, at: Framing) {
+    // Shown at once, as the studio will keep it: a shape that does not crop has no framing of its own.
+    void save(() => shapeClipAction(clip.id, to, at.focus, at.spread), {
+      shape: to,
+      focus: tidyFocus(to, at.focus),
+      spread: tidySpread(to, at.spread),
+    })
     setDragged(null)
     onFrame(null)
   }
@@ -51,7 +56,7 @@ export function ClipPicture({
   function letGo() {
     // Letting go is heard more than once (the pointer, then the slider losing its place): the first is the one that keeps.
     if (!dragged || disabled) return
-    if (dragged.focus !== clip.focus || dragged.spread !== clip.spread) void shape("upright-crop", dragged)
+    if (dragged.focus !== clip.focus || dragged.spread !== clip.spread) shape("upright-crop", dragged)
     else setDragged(null)
   }
 
@@ -70,7 +75,7 @@ export function ClipPicture({
                 chosen ? "border-primary bg-primary/10" : "hover:bg-muted",
               )}
             >
-              <input type="radio" name={`shape-${clip.id}`} className="sr-only" checked={chosen} onChange={() => void shape(option, own)} />
+              <input type="radio" name={`shape-${clip.id}`} className="sr-only" checked={chosen} onChange={() => shape(option, own)} />
               <Drawing aria-hidden className={cn("size-6 shrink-0", chosen ? "text-primary" : "text-muted-foreground")} />
               <span className="flex min-w-0 flex-col gap-0.5 pr-4 @sm:pr-0">
                 <span className="font-medium">{SHAPE_NAMES[option]}</span>

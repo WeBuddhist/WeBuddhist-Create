@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { cn } from "cn"
@@ -12,7 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
-import { bring, dismiss, type Bringing } from "@/lib/clipper/bring"
+import { arrived, bring, dismiss, type Bringing } from "@/lib/clipper/bring"
 import { DEFAULT_LONGEST, MAX_SOURCE_MS, refusalForSource, SOURCE_MIMES, type Longest } from "@/lib/clipper/rules"
 
 /* Where a video is brought to the Clipper, in two steps. First the file:
@@ -36,9 +36,11 @@ export function BringVideo({ ready }: { ready: boolean }) {
   const [note, setNote] = useState("")
   const [longest, setLongest] = useState<Longest>(DEFAULT_LONGEST)
   const [opening, setOpening] = useState(false)
+  const [, leave] = useTransition()
   const [refusal, setRefusal] = useState<string | null>(null)
   const [over, setOver] = useState(false)
-  const jobs = useBringing()
+  // The ones still on their way, or stopped: a video that has arrived is in the list of videos.
+  const jobs = useBringing().filter((job) => !arrived(job))
   useKeepTabOpen()
 
   function pick(picked: File | undefined) {
@@ -53,8 +55,17 @@ export function BringVideo({ ready }: { ready: boolean }) {
     setRefusal(null)
     setOpening(true)
     const result = await bring(file, { note, longestSeconds: longest })
-    if (result.ok) router.push(`/studio/clipper/${result.sourceId}`)
-    else {
+    if (result.ok) {
+      // This page is kept as it was left, and shown again when the creator comes back to it. The form is emptied in the
+      // same step that shows the video's page, so that it neither empties before their eyes nor offers the video again.
+      leave(() => {
+        router.push(`/studio/clipper/${result.sourceId}`)
+        setFile(null)
+        setNote("")
+        setLongest(DEFAULT_LONGEST)
+        setOpening(false)
+      })
+    } else {
       setRefusal(result.message)
       setOpening(false)
     }

@@ -58,20 +58,54 @@ export async function measure(file: File): Promise<{ width?: number; height?: nu
   }
 }
 
+/** How long an upload may go without a byte moving before it is given up as stalled. */
+const STALL_MS = 60_000
+
 /** One PUT with progress, which `fetch` cannot report for an upload. */
 function put(url: string, body: Blob, type: string | null, onProgress: (sent: number) => void, signal: AbortSignal) {
   return new Promise<string | null>((resolve, reject) => {
+    if (signal.aborted) return reject(new DOMException("Upload cancelled", "AbortError"))
     const request = new XMLHttpRequest()
+    // A line that goes quiet without closing would otherwise leave the upload waiting for ever.
+    let stalled = false
+    let watch: ReturnType<typeof setTimeout> | undefined
+    const moving = () => {
+      clearTimeout(watch)
+      watch = setTimeout(() => {
+        stalled = true
+        request.abort()
+      }, STALL_MS)
+    }
+    const stop = () => request.abort()
+    const over = () => {
+      clearTimeout(watch)
+      signal.removeEventListener("abort", stop)
+    }
     request.open("PUT", url)
     if (type) request.setRequestHeader("Content-Type", type)
-    request.upload.onprogress = (event) => onProgress(event.loaded)
-    request.onload = () =>
-      request.status >= 200 && request.status < 300
-        ? resolve(request.getResponseHeader("ETag"))
-        : reject(new UploadError(`Storage refused the upload (${request.status}).`))
-    request.onerror = () => reject(new UploadError("The connection dropped during the upload."))
-    request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"))
-    signal.addEventListener("abort", () => request.abort(), { once: true })
+    request.upload.onprogress = (event) => {
+      moving()
+      onProgress(event.loaded)
+    }
+    request.onload = () => {
+      over()
+      if (request.status >= 200 && request.status < 300) resolve(request.getResponseHeader("ETag"))
+      else reject(new UploadError(`Storage refused the upload (${request.status}).`))
+    }
+    request.onerror = () => {
+      over()
+      reject(new UploadError("The connection dropped during the upload."))
+    }
+    request.onabort = () => {
+      over()
+      reject(
+        stalled
+          ? new UploadError("The upload stopped moving. Check your connection and try again.")
+          : new DOMException("Upload cancelled", "AbortError"),
+      )
+    }
+    signal.addEventListener("abort", stop, { once: true })
+    moving()
     request.send(body)
   })
 }

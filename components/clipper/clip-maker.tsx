@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 
 import { postClipAction } from "@/app/studio/clipper/actions"
@@ -31,7 +31,6 @@ export function ClipMaker({
   sourceId,
   expected,
   lines,
-  saving,
   onError,
 }: {
   clip: ClipView
@@ -40,8 +39,6 @@ export function ClipMaker({
   expected: { bytes: number; filename: string } | null
   /** The clip's captions as they stand, once what was said has been read; null until then. */
   lines: ShownCue[] | null
-  /** Whether a change to the clip is being kept: it is not made until that is done. */
-  saving: boolean
   onError: (message: string) => void
 }) {
   const router = useRouter()
@@ -49,6 +46,7 @@ export function ClipMaker({
   const file = useLocalFile(sourceId)
   const picker = useRef<HTMLInputElement>(null)
   const [posting, setPosting] = useState(false)
+  const [, leave] = useTransition()
 
   const begin = () => make(clip.id, sourceId, madeOf(clip), clip.captions ? lines : null)
 
@@ -72,7 +70,11 @@ export function ClipMaker({
       setPosting(false)
       return onError(result.message)
     }
-    router.push(`/studio/publish/${result.postId}`)
+    // The button is let go in the same step that shows the post: this page is kept as it was left, for when the creator comes back.
+    leave(() => {
+      router.push(`/studio/publish/${result.postId}`)
+      setPosting(false)
+    })
   }
 
   if (job && !job.error) {
@@ -130,7 +132,7 @@ export function ClipMaker({
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {!clip.file || !clip.file.current ? (
-          <Button size="sm" variant={clip.file ? "outline" : "default"} disabled={saving} onClick={start}>
+          <Button size="sm" variant={clip.file ? "outline" : "default"} onClick={start}>
             <FilmStripIcon data-icon="inline-start" />
             {clip.file ? "Make it again" : job?.error ? "Try again" : "Make the clip"}
           </Button>

@@ -193,14 +193,18 @@ async function sendSound(key: string, sourceId: string, file: File, stop: AbortC
   }
 }
 
-/** A job with nothing left to do is forgotten; the file is kept for the page to play from. */
+/* A job with nothing left to do can no longer be stopped. It is kept all
+   the same, and so is the file: the source's page reads from the job that
+   the video is up and the talk handed over, in the moments before the
+   studio's own answer says so. */
 function settle(key: string) {
   const job = jobs.get(key)
   if (!job || !job.videoDone || !job.handedOver) return
-  jobs.delete(key)
   stops.delete(key)
-  changed()
 }
+
+/** Whether a job has nothing left to do: the video is up and the talk is handed over. */
+export const arrived = (job: Bringing) => !job.error && job.videoDone && job.handedOver
 
 /** Stops what is on its way for a source and forgets it: the creator deleted the video. */
 export function forget(sourceId: string) {
@@ -240,11 +244,13 @@ export async function sendVideoAgain(sourceId: string, file: File): Promise<{ ok
   } catch (error) {
     return { ok: false, message: words(error, "The studio could not take the video. Try again.") }
   }
-  // An earlier try at this source's video is put away first.
-  for (const job of jobs.values()) if (job.sourceId === sourceId) dismiss(job.key)
-  const key = crypto.randomUUID()
+  // An earlier try from this tab keeps its place, since its sound may still be on its way; anything else for the source is put away.
+  const before = [...jobs.values()].find((job) => job.sourceId === sourceId && !job.error)
+  for (const job of [...jobs.values()]) if (job.sourceId === sourceId && job !== before) dismiss(job.key)
+  const key = before?.key ?? crypto.randomUUID()
+  if (!stops.has(key)) stops.set(key, stop)
+  const { signal } = stops.get(key) ?? stop
   hold(sourceId, file)
-  stops.set(key, stop)
   jobs.set(key, {
     key,
     sourceId,
@@ -253,12 +259,12 @@ export async function sendVideoAgain(sourceId: string, file: File): Promise<{ ok
     video: 0,
     videoDone: false,
     videoError: null,
-    sound: 1,
-    handedOver: true,
+    sound: before?.sound ?? 1,
+    handedOver: before?.handedOver ?? true,
     error: null,
   })
   changed()
-  void sendVideo(key, plan, file, stop.signal)
+  void sendVideo(key, plan, file, signal)
   return { ok: true }
 }
 

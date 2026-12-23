@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useMemo, useState, type ReactNode } from "react"
+import { useId, useMemo, useRef, useState, type ReactNode } from "react"
 import { cn } from "cn"
 
 import { moveClipEdgeAction, removeClipAction, renameClipAction, type ClipResult } from "@/app/studio/clipper/actions"
@@ -10,6 +10,7 @@ import { ClipPicture } from "@/components/clipper/clip-picture"
 import { EditableTitle } from "@/components/clipper/editable-title"
 import { useMakingOf } from "@/components/clipper/use-making"
 import type { Player } from "@/components/clipper/use-player"
+import { hope, settle } from "@/components/clipper/use-source"
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -181,8 +182,10 @@ function Standing({ clip, job }: { clip: ClipView; job: Making | null }) {
 }
 
 /* The open clip. Every change (an end moved, another shape, captions) is
-   kept as it is made, one at a time, and nothing can be changed while the
-   clip is being made into a video. */
+   kept as it is made. A change to the picture or the captions shows at
+   once, while the studio keeps it, and the studio's answer takes its
+   place; an end is moved by the studio, which knows where the sentences
+   are. Nothing can be changed while the clip is being made into a video. */
 function Work({
   id,
   clip,
@@ -209,40 +212,57 @@ function Work({
   onFrame: (at: Framing | null) => void
   onError: (message: string) => void
 }) {
-  const [saving, setSaving] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const lines = useMemo(() => (cues ? clipCues(cues, clip, clip.captionEdits) : null), [cues, clip])
-  const held = saving || working
+  // Counts the changes sent, so that only the answer to the last one decides what shows.
+  const turn = useRef(0)
 
-  async function save(change: () => Promise<ClipResult>) {
-    setSaving(true)
-    const result = await change()
-    setSaving(false)
-    if (!result.ok) {
-      onError(result.message)
-      return false
+  /* Keeps a change. `hoped` is what the change makes of the clip, to show
+     while the studio keeps it. Answers with the clip as the studio has
+     it, or null when the change was not kept. */
+  async function keep(change: () => Promise<ClipResult>, hoped?: Partial<ClipView>): Promise<ClipView | null> {
+    const mine = ++turn.current
+    if (hoped) hope({ ...clip, ...hoped })
+    let result: ClipResult
+    try {
+      result = await change()
+    } catch {
+      result = { ok: false, message: "The studio could not be reached. Check your connection and try again." }
     }
-    onChanged(result.clip)
-    return true
+    if (result.ok) onChanged(result.clip)
+    else onError(result.message)
+    // An earlier answer would put back what has been changed since: the clip is shown as hoped until the last one is in.
+    if (mine === turn.current) settle(clip.id)
+    return result.ok ? result.clip : null
   }
 
+  const save = async (change: () => Promise<ClipResult>, hoped?: Partial<ClipView>) => (await keep(change, hoped)) !== null
+
   async function move(edge: Edge, direction: "earlier" | "later") {
-    setSaving(true)
-    const result = await moveClipEdgeAction(clip.id, edge, direction)
-    setSaving(false)
-    if (!result.ok) return onError(result.message)
-    onChanged(result.clip)
+    setMoving(true)
+    const moved = await keep(() => moveClipEdgeAction(clip.id, edge, direction))
+    setMoving(false)
     // Heard at once: the few seconds around the end that moved.
-    if (player.has) {
-      const { startMs, endMs } = result.clip
+    if (moved && player.has) {
+      const { startMs, endMs } = moved
       player.playStretch({ clipId: clip.id, startMs: edge === "start" ? startMs : Math.max(startMs, endMs - 4000), endMs })
     }
   }
 
   async function remove() {
-    setSaving(true)
-    const result = await removeClipAction(clip.id)
-    setSaving(false)
-    if (!result.ok) return onError(result.message)
+    setRemoving(true)
+    let result: Awaited<ReturnType<typeof removeClipAction>>
+    try {
+      result = await removeClipAction(clip.id)
+    } catch {
+      result = { ok: false, message: "The studio could not be reached. Check your connection and try again." }
+    }
+    if (!result.ok) {
+      setRemoving(false)
+      return onError(result.message)
+    }
+    settle(clip.id)
     putAway(clip.id)
     onRemoved(clip.id)
   }
@@ -261,22 +281,28 @@ function Work({
 
       <Part icon={ScissorsIcon} title="Start and end" note="Each press moves an end by one sentence, and plays it.">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-          <End label="Start" name={clip.title} at={clip.startMs} disabled={held} onMove={(direction) => move("start", direction)} />
-          <End label="End" name={clip.title} at={clip.endMs} disabled={held} onMove={(direction) => move("end", direction)} />
+          <End
+            label="Start"
+            name={clip.title}
+            at={clip.startMs}
+            disabled={working || moving}
+            onMove={(direction) => move("start", direction)}
+          />
+          <End label="End" name={clip.title} at={clip.endMs} disabled={working || moving} onMove={(direction) => move("end", direction)} />
         </div>
       </Part>
 
       <Part icon={ImageIcon} title="Picture">
-        <ClipPicture clip={clip} disabled={held} save={save} onFrame={onFrame} />
+        <ClipPicture clip={clip} disabled={working} save={save} onFrame={onFrame} />
       </Part>
 
       <Part icon={SubtitlesIcon} title="Captions">
-        <ClipCaptions clip={clip} lines={lines} disabled={held} save={save} />
+        <ClipCaptions clip={clip} lines={lines} disabled={working} save={save} />
       </Part>
 
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-4 border-t pt-4">
-        <ClipMaker clip={clip} sourceId={sourceId} expected={expected} lines={lines} saving={saving} onError={onError} />
-        <Remove clip={clip} disabled={saving} onRemove={remove} />
+        <ClipMaker clip={clip} sourceId={sourceId} expected={expected} lines={lines} onError={onError} />
+        <Remove clip={clip} removing={removing} onRemove={remove} />
       </div>
     </div>
   )
@@ -343,10 +369,11 @@ function End({
 /* Removes the clip. A clip that is only a passage goes at once: it can be
    marked or proposed again. One with a video made of it asks first,
    because the video goes with it. */
-function Remove({ clip, disabled, onRemove }: { clip: ClipView; disabled: boolean; onRemove: () => void }) {
+function Remove({ clip, removing, onRemove }: { clip: ClipView; removing: boolean; onRemove: () => void }) {
+  const disabled = removing
   const button = (
     <>
-      <TrashIcon data-icon="inline-start" />
+      {removing ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
       Remove
     </>
   )
