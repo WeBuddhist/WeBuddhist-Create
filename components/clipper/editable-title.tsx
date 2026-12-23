@@ -16,6 +16,7 @@ export function EditableTitle({
   what,
   as: Heading = "h3",
   className,
+  disabled,
   onSave,
 }: {
   title: string
@@ -23,6 +24,8 @@ export function EditableTitle({
   what: string
   as?: "h1" | "h3"
   className?: string
+  /** The title cannot be changed yet: the pencil is there and does nothing. */
+  disabled?: boolean
   /** Keeps the new title; answers whether it was kept. */
   onSave: (name: string) => Promise<boolean>
 }) {
@@ -33,7 +36,14 @@ export function EditableTitle({
     return (
       <Heading className={cn("flex items-start gap-1 break-words", className)}>
         <span className="min-w-0">{title}</span>
-        <Button variant="ghost" size="icon-xs" className="mt-0.5 shrink-0" aria-label={`Rename ${title}`} onClick={() => setNaming(title)}>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="mt-0.5 shrink-0"
+          aria-label={`Rename ${title}`}
+          disabled={disabled}
+          onClick={() => setNaming(title)}
+        >
           <PencilSimpleIcon />
         </Button>
       </Heading>

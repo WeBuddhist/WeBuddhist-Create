@@ -12,7 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
-import { arrived, bring, dismiss, type Bringing } from "@/lib/clipper/bring"
+import { arrived, bring, dismiss, goingTo, type Bringing } from "@/lib/clipper/bring"
 import { DEFAULT_LONGEST, MAX_SOURCE_MS, refusalForSource, SOURCE_MIMES, type Longest } from "@/lib/clipper/rules"
 
 /* Where a video is brought to the Clipper, in two steps. First the file:
@@ -22,7 +22,10 @@ import { DEFAULT_LONGEST, MAX_SOURCE_MS, refusalForSource, SOURCE_MIMES, type Lo
    on to the video's own page while it goes up (lib/clipper/bring.ts). A
    file the Clipper cannot take is refused the moment it is picked.
    Videos still on their way from this tab are listed underneath, so one
-   can be found again from here. */
+   can be found again from here. The one being brought just now is not
+   among them until the page has moved on: its own page is about to say
+   all of it, and a line appearing here for a moment would only be in
+   the way. */
 
 const sizeOf = (bytes: number) =>
   bytes >= 1_000_000_000
@@ -39,8 +42,11 @@ export function BringVideo({ ready }: { ready: boolean }) {
   const [, leave] = useTransition()
   const [refusal, setRefusal] = useState<string | null>(null)
   const [over, setOver] = useState(false)
+  // The videos that were on their way when this one was brought: the list is held at those until the page has moved on.
+  const [before, setBefore] = useState<ReadonlySet<string> | null>(null)
   // The ones still on their way, or stopped: a video that has arrived is in the list of videos.
-  const jobs = useBringing().filter((job) => !arrived(job))
+  const underway = useBringing().filter((job) => !arrived(job))
+  const jobs = before ? underway.filter((job) => before.has(job.key)) : underway
   useKeepTabOpen()
 
   function pick(picked: File | undefined) {
@@ -54,8 +60,11 @@ export function BringVideo({ ready }: { ready: boolean }) {
     if (!file || opening || !ready) return
     setRefusal(null)
     setOpening(true)
+    setBefore(new Set(underway.map((job) => job.key)))
     const result = await bring(file, { note, longestSeconds: longest })
     if (result.ok) {
+      // Its page shows where the video stands from the first moment (components/clipper/source-desk.tsx, DeskLoading).
+      goingTo(result.sourceId)
       // This page is kept as it was left, and shown again when the creator comes back to it. The form is emptied in the
       // same step that shows the video's page, so that it neither empties before their eyes nor offers the video again.
       leave(() => {
@@ -64,10 +73,12 @@ export function BringVideo({ ready }: { ready: boolean }) {
         setNote("")
         setLongest(DEFAULT_LONGEST)
         setOpening(false)
+        setBefore(null)
       })
     } else {
       setRefusal(result.message)
       setOpening(false)
+      setBefore(null)
     }
   }
 

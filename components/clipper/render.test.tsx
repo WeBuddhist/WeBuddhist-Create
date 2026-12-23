@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 
 import { BringVideo } from "@/components/clipper/bring-video"
-import { SourceDesk } from "@/components/clipper/source-desk"
+import { DeskLoading, SourceDesk } from "@/components/clipper/source-desk"
 import { SourceList } from "@/components/clipper/source-list"
 import { Transcript } from "@/components/clipper/transcript"
 import { sentences, type ClipView, type SourceView, type Word } from "@/lib/clipper/rules"
@@ -177,12 +177,23 @@ describe("the Clipper's screens render", () => {
     expect(html.match(/Changed by you/g)).toHaveLength(1)
   })
 
-  it("the desk while clips are chosen, and when none stood out", () => {
-    const choosing = render(<SourceDesk initial={source({ status: "choosing" })} />)
-    expect(choosing).toContain("Clips are being chosen.")
-    expect(stood(choosing)[2]).toBe("Clips are proposed (now)")
-    expect(choosing).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Propose clips again/)
+  it("clips being chosen for the first time: the same sheet, a step on, and no desk yet", () => {
+    const html = render(<SourceDesk initial={source({ status: "choosing" })} />)
+    expect(html).toContain("Clips are being chosen")
+    expect(stood(html)).toEqual(["The talk is taken from the video (done)", "It is written down (done)", "Clips are proposed (now)"])
+    // The desk comes once, whole, with the first clips: nothing is put on the page before them.
+    expect(html).not.toContain("What was said")
+    expect(html).not.toContain("Propose clips again")
+  })
 
+  it("a video's page before it is read: the desk's outline, with no words of its own", () => {
+    const html = render(<DeskLoading />)
+    expect(html).toContain('data-fill-screen="wide"')
+    expect(html).not.toContain("Where this video stands")
+    expect(html).not.toContain("What was said")
+  })
+
+  it("the desk when no clip stood out", () => {
     const none = render(<SourceDesk initial={source({ message: "Nothing in this talk stood out as a clip on its own." })} />)
     expect(none).toContain("No clips were proposed")
     expect(none).toContain("Nothing in this talk stood out")

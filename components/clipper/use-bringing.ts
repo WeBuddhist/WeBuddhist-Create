@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react"
 
-import { bringing, busy, localFile, localUrl, subscribe, type Bringing } from "@/lib/clipper/bring"
+import { bringing, busy, goingToJob, localFile, localUrl, subscribe, type Bringing } from "@/lib/clipper/bring"
 
 const none: Bringing[] = []
 
@@ -14,6 +14,11 @@ export function useBringing(): Bringing[] {
 /** What is on its way for one source, if anything. */
 export function useBringingOf(sourceId: string): Bringing | null {
   return useBringing().find((job) => job.sourceId === sourceId) ?? null
+}
+
+/** What is on its way for the source whose page this tab is going to, straight from bringing its video. */
+export function useGoingTo(): Bringing | null {
+  return useSyncExternalStore(subscribe, goingToJob, () => null)
 }
 
 /** The file this tab holds for a source: what its page plays from. */

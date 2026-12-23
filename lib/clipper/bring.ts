@@ -29,6 +29,8 @@ export type Bringing = {
   sourceId: string | null
   title: string
   bytes: number
+  /** How long the video runs, when the browser could tell. */
+  durationMs: number | null
   /** How far the video's upload is, 0 to 1; 1 once it is in. */
   video: number
   videoDone: boolean
@@ -102,6 +104,21 @@ function letGo(sourceId: string) {
   files.delete(sourceId)
 }
 
+/* The source whose page this tab is going to, straight from bringing its
+   video. That page reads it to show where the video stands from the first
+   moment, before the studio has answered (components/clipper/source-desk.tsx,
+   DeskLoading), and takes it back once it is shown. */
+let going: string | null = null
+
+export function goingTo(sourceId: string | null) {
+  if (going === sourceId) return
+  going = sourceId
+  changed()
+}
+
+/** What is on its way for the source this tab is going to, if it is going to one. */
+export const goingToJob = () => (going ? (snapshot.find((job) => job.sourceId === going) ?? null) : null)
+
 /** Whether anything is still on its way: the tab should not be closed. */
 export const busy = () => snapshot.some((job) => !job.error && (!job.videoDone || !job.handedOver) && !(job.videoError && job.handedOver))
 
@@ -142,6 +159,7 @@ export async function bring(file: File, asked: Asked): Promise<{ ok: true; sourc
     sourceId,
     title: titleFromFilename(file.name),
     bytes: file.size,
+    durationMs: measured.durationMs ?? null,
     video: 0,
     videoDone: false,
     videoError: null,
@@ -256,6 +274,7 @@ export async function sendVideoAgain(sourceId: string, file: File): Promise<{ ok
     sourceId,
     title: titleFromFilename(file.name),
     bytes: file.size,
+    durationMs: measured.durationMs ?? null,
     video: 0,
     videoDone: false,
     videoError: null,

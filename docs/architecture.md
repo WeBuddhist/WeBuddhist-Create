@@ -780,9 +780,16 @@ there, and clips can be marked by hand.
 
 **The page** (`components/clipper/source-desk.tsx`) asks after the
 source every three seconds while a step is under way, and until the
-first clips arrive shows the three steps and the one under way
-(`components/clipper/stages.tsx`). Once the talk is written down it
-shows the video, what was said and the clips. The clips are a list of
+first clips arrive shows one sheet in place of the desk
+(`components/clipper/waiting.tsx`): a drawing of the step under way, a
+line saying what is happening, and the three steps. The sheet is the
+page's fallback too when the creator has just brought the video
+(`goingTo` in `lib/clipper/bring.ts`), so nothing changes place between
+pressing the button and the first clips; how far the video itself has
+gone up is a line under the title. The desk (the video, what was said
+and the clips) then comes once, whole. The drawing's parts are drawn by
+`npm run icons` (`scripts/icons/scenes.mjs`) and moved by the
+`waiting-scene` rules in `app/globals.css`. The clips are a list of
 lines, each saying how it stands, and one of them at a time is open to
 be worked on (`components/clipper/clip-card.tsx`); which one is the
 page's to know, because the open clip's crop is the one drawn on the

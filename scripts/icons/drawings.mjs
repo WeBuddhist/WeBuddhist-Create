@@ -9,16 +9,16 @@
    between 2 and 22 so nothing touches the edge, and keep shapes few and
    far apart: most of these are shown 16 pixels wide. */
 
-const line = (d, width) => ({ kind: "line", d, width })
-const fill = (d) => ({ kind: "fill", d })
+export const line = (d, width) => ({ kind: "line", d, width })
+export const fill = (d) => ({ kind: "fill", d })
 const hole = (d) => ({ kind: "hole", d })
 
 const oval = (cx, cy, rx, ry) => `M${cx - rx} ${cy} A${rx} ${ry} 0 1 1 ${cx + rx} ${cy} A${rx} ${ry} 0 1 1 ${cx - rx} ${cy} Z`
-const ring = (cx, cy, r) => oval(cx, cy, r, r)
-const dot = (cx, cy, r) => fill(ring(cx, cy, r))
+export const ring = (cx, cy, r) => oval(cx, cy, r, r)
+export const dot = (cx, cy, r) => fill(ring(cx, cy, r))
 
 /** A box with rounded corners. */
-const box = (x, y, w, h, r = 1.4) =>
+export const box = (x, y, w, h, r = 1.4) =>
   `M${x + r} ${y} L${x + w - r} ${y} Q${x + w} ${y} ${x + w} ${y + r} L${x + w} ${y + h - r} Q${x + w} ${y + h} ${x + w - r} ${y + h} L${x + r} ${y + h} Q${x} ${y + h} ${x} ${y + h - r} L${x} ${y + r} Q${x} ${y} ${x + r} ${y} Z`
 
 const C = 12

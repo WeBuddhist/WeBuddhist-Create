@@ -66,11 +66,30 @@ async function Clipper() {
   )
 }
 
+/* The page for a creator who has brought videos, in outline: where a video is dropped, at its own size, then the videos. */
 function ClipperSkeleton() {
   return (
     <>
-      <Skeleton className="h-56 w-full" />
-      <SourceListSkeleton />
+      <div className="@container rounded-lg border border-dashed border-muted-foreground/40 p-5">
+        <div className="flex flex-col items-start gap-4 @lg:flex-row @lg:items-center">
+          <Skeleton className="size-10 shrink-0 rounded-lg" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-4 w-40" />
+            </div>
+            <div className="flex h-4 items-center">
+              <Skeleton className="h-3 w-64 max-w-full" />
+            </div>
+          </div>
+          <Skeleton className="h-8 w-36" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex h-5 items-center">
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <SourceListSkeleton />
+      </div>
     </>
   )
 }

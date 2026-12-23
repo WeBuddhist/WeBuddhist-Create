@@ -1,20 +1,31 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { Progress as ProgressPrimitive } from "@base-ui/react/progress"
+import { cn } from "cn"
 
 import { addClipAction, deleteSourceAction, renameSourceAction } from "@/app/studio/clipper/actions"
 import { AskedFor } from "@/components/clipper/asked-for"
 import { ClipCard } from "@/components/clipper/clip-card"
 import { EditableTitle } from "@/components/clipper/editable-title"
-import { Stages } from "@/components/clipper/stages"
 import { Transcript, type Marked } from "@/components/clipper/transcript"
-import { useBringingOf, useKeepTabOpen, useLocalUrl } from "@/components/clipper/use-bringing"
+import { useBringingOf, useGoingTo, useKeepTabOpen, useLocalUrl } from "@/components/clipper/use-bringing"
 import { useKeepTabOpenWhileMaking, useMadeClips } from "@/components/clipper/use-making"
 import { usePlayer } from "@/components/clipper/use-player"
 import { useSource, useSourceCache, useWords } from "@/components/clipper/use-source"
-import { ArrowLeftIcon, ArrowsClockwiseIcon, FilmSlateIcon, PlusIcon, ScissorsIcon, TrashIcon, WarningIcon } from "@/components/icons"
+import { Waiting, type Wait } from "@/components/clipper/waiting"
+import {
+  ArrowLeftIcon,
+  ArrowsClockwiseIcon,
+  FilmSlateIcon,
+  PlusIcon,
+  ScissorsIcon,
+  TrashIcon,
+  UploadSimpleIcon,
+  WarningIcon,
+} from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -29,11 +40,11 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
+import { ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
-import { forget, sendVideoAgain } from "@/lib/clipper/bring"
+import { forget, goingTo, sendVideoAgain, type Bringing } from "@/lib/clipper/bring"
 import { clipCues, cueAt, cuesOf, type Cue } from "@/lib/clipper/captions"
 import { putAwayOf } from "@/lib/clipper/making"
 import { creditsChanged } from "@/lib/credits/changed"
@@ -52,9 +63,12 @@ import {
 } from "@/lib/clipper/rules"
 
 /* A video's own page in the Clipper. While the talk is written down and
-   clips are chosen it shows the three steps and the one under way; after
-   that it is a desk with the video and what was said on one side and the
-   clips on the other. The clips are a list to play and scan, and one of
+   its first clips are chosen, one sheet stands where the desk will be and
+   says which of the three steps is under way (components/clipper/
+   waiting.tsx); the desk then takes its place in one step, with the video
+   and what was said on one side and the clips on the other. Nothing else
+   comes and goes on the way, so the page never moves under its reader:
+   how far the video's own upload is, is a line under the title. The clips are a list to play and scan, and one of
    them at a time is open to be worked on: moved by a sentence at either
    end, shaped for the screen it will be watched on, given captions, and
    made into a video, here in the browser, to download or to post. The
@@ -93,6 +107,15 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
   }, [videoUp, handedOver, refresh])
   // Deleted from this page: it is left as it is until the list takes its place.
   const [deleting, setDeleting] = useState(false)
+  // The page that was gone to straight from bringing the video is here.
+  useEffect(() => goingTo(null), [])
+
+  // What the video is waiting for, until its first clips arrive. Once the desk has been shown it stays: clips asked for again are waited for on the desk, beside what is already there.
+  const [settled, setSettled] = useState(false)
+  const wait = settled ? null : waitFor(source, job)
+  if (!wait && source.heard && !settled) setSettled(true)
+  // Whether the desk takes the sheet's place before the creator's eyes, and so comes in gently.
+  const [waited] = useState(wait !== null)
 
   // The clip whose crop is drawn on the video: the last one played or shaped, at the framing being dragged if one is.
   const [framing, setFraming] = useState<{ clipId: string; at: Framing | null } | null>(null)
@@ -128,12 +151,20 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
   return (
     // With its two sides, on a wide screen, the desk is one screen: the heading stays and each side scrolls inside itself.
     <div className="flex flex-col gap-6 fills-screen:min-h-0 fills-screen:flex-1">
-      <Heading source={source} deleting={deleting} onDeleting={setDeleting} onRenamed={cache.rename} />
-      <VideoNote source={source} onSent={cache.refresh} />
+      <Heading source={source} job={job} deleting={deleting} onDeleting={setDeleting} onRenamed={cache.rename} />
+      <VideoTrouble source={source} onSent={cache.refresh} />
       {source.status === "failed" ? <Failed source={source} onBegan={() => cache.began("listening")} /> : null}
-      <Standing source={source} />
-      {source.heard ? (
-        <div data-fill-screen="wide" className="grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+      {source.status === "waiting" && !job ? <Astray /> : null}
+      {wait ? (
+        <Waiting {...wait} />
+      ) : source.heard ? (
+        <div
+          data-fill-screen="wide"
+          className={cn(
+            "grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]",
+            waited && "animate-in duration-500 ease-out-strong fade-in",
+          )}
+        >
           <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:scroll-fade-y lg:overflow-y-auto">
             <Video source={source} attach={player.attach} cropAt={cropAt} captions={captions} onStale={cache.refresh} />
             <Said
@@ -201,13 +232,91 @@ function BackToVideos() {
   )
 }
 
+/* What a video waits for until its first clips arrive: the step under
+   way, in words. Null when it waits for nothing: it has clips, it could
+   not be written down, or it never arrived. */
+function waitFor(source: SourceView, job: Bringing | null): Wait | null {
+  if (source.status === "waiting") {
+    // Handed over from this tab a moment ago: the talk is being written down, before the studio's answer says so.
+    return job ? (job.handedOver ? WRITING : taking(job)) : null
+  }
+  if (source.status === "listening") return WRITING
+  if (source.status === "choosing" && source.clips.length === 0) return CHOOSING
+  return null
+}
+
+const taking = (job: Bringing): Wait => ({
+  at: 0,
+  title: "Getting the talk ready to be written down",
+  note: "Keep this tab open until it is done.",
+  progress: job.sound,
+})
+const WRITING: Wait = {
+  at: 1,
+  title: "The talk is being written down",
+  note: "An hour of talk takes a few minutes. You can use the rest of the studio meanwhile.",
+}
+const CHOOSING: Wait = {
+  at: 2,
+  title: "Clips are being chosen",
+  note: "The talk is written down. Its clips show here as soon as they are ready.",
+}
+
+const TITLE = "font-heading text-2xl font-semibold tracking-tight"
+
+/* The head of a video's page: the way back, the title with how long the
+   video runs under it, and what can be done to the whole of it. */
+function DeskHead({ title, runs, action }: { title: ReactNode; runs: ReactNode; action: ReactNode }) {
+  return (
+    <header className="flex flex-col gap-3">
+      <BackToVideos />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {title}
+          {runs}
+        </div>
+        {action}
+      </div>
+    </header>
+  )
+}
+
+/* Under the title: how long the video runs and, while this tab is sending
+   it, how far it has got. The line is there whether or not it has
+   anything to say, so nothing under it moves when the video is up. */
+function Runs({ durationMs, job }: { durationMs: number | null; job: Bringing | null }) {
+  const going = job !== null && !job.error && !job.videoDone && !job.videoError
+  return (
+    <div className="flex min-h-4 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground tabular-nums">
+      {durationMs ? <span>{clock(durationMs)} long</span> : null}
+      {durationMs && going ? <span aria-hidden>·</span> : null}
+      {going ? (
+        <ProgressPrimitive.Root value={Math.round(job.video * 100)} className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <UploadSimpleIcon aria-hidden className="size-3.5 text-primary" />
+          <ProgressLabel>Going up</ProgressLabel>
+          {/* The line stays one line on a phone: the bar is left out there, and the number says it. */}
+          <ProgressTrack className="hidden w-14 sm:flex">
+            <ProgressIndicator />
+          </ProgressTrack>
+          {/* As wide as "100%", so the words after it stay where they are. */}
+          <ProgressValue className="ml-0 w-[4ch]" />
+          <span>Keep this tab open</span>
+        </ProgressPrimitive.Root>
+      ) : null}
+    </div>
+  )
+}
+
 function Heading({
   source,
+  job,
   deleting,
   onDeleting,
   onRenamed,
 }: {
   source: SourceView
+  /** What this tab is sending for the video, if anything. */
+  job: Bringing | null
   deleting: boolean
   onDeleting: (deleting: boolean) => void
   onRenamed: (title: string) => void
@@ -235,19 +344,10 @@ function Heading({
   }
 
   return (
-    <header className="flex flex-col gap-3">
-      <BackToVideos />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <EditableTitle
-            title={source.title}
-            what="video"
-            as="h1"
-            className="font-heading text-2xl font-semibold tracking-tight"
-            onSave={rename}
-          />
-          {source.durationMs ? <p className="text-xs text-muted-foreground tabular-nums">{clock(source.durationMs)} long</p> : null}
-        </div>
+    <DeskHead
+      title={<EditableTitle title={source.title} what="video" as="h1" className={TITLE} onSave={rename} />}
+      runs={<Runs durationMs={source.durationMs} job={job} />}
+      action={
         <AlertDialog>
           <AlertDialogTrigger render={<Button variant="ghost" disabled={deleting} />}>
             {deleting ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
@@ -268,15 +368,100 @@ function Heading({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
-    </header>
+      }
+    />
   )
 }
 
-/* Where the video itself is, when it is not simply in the studio: going
-   up from this tab, stopped, or never finished. The talk can be written
-   down and its clips chosen without it; it is needed to watch them. */
-function VideoNote({ source, onSent }: { source: SourceView; onSent: () => void }) {
+/* In the desk's place while the studio is asked for the video.
+
+   Gone to straight from bringing the video, the page already knows what
+   it will show: this tab is sending the video, so its title, its length
+   and the step under way are all here. It shows exactly that, on the
+   sheet the desk will show too, and the studio's answer changes nothing
+   the creator can see.
+
+   Opened any other way, it is the desk's own outline: the head, and the
+   two sides at the sizes they will have. */
+export function DeskLoading() {
+  const job = useGoingTo()
+  if (!job || job.error) return <DeskSkeleton />
+  return (
+    <div className="flex flex-col gap-6 fills-screen:min-h-0 fills-screen:flex-1">
+      <DeskHead
+        title={<EditableTitle title={job.title} what="video" as="h1" className={TITLE} disabled onSave={async () => false} />}
+        runs={<Runs durationMs={job.durationMs} job={job} />}
+        action={
+          <Button variant="ghost" disabled>
+            <TrashIcon data-icon="inline-start" />
+            Delete
+          </Button>
+        }
+      />
+      <Waiting {...(job.handedOver ? WRITING : taking(job))} />
+    </div>
+  )
+}
+
+function DeskSkeleton() {
+  return (
+    <div role="status" className="flex flex-col gap-6 fills-screen:min-h-0 fills-screen:flex-1">
+      <span className="sr-only">Loading the video</span>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-4 w-20" />
+        <div className="flex flex-col gap-1">
+          <Skeleton className="h-8 w-64 max-w-full" />
+          <Skeleton className="h-4 w-16" />
+        </div>
+      </div>
+      <div data-fill-screen="wide" className="grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4 lg:min-h-0">
+          {/* The player's frame, for a picture as wide as most are. */}
+          <Skeleton className="mx-auto aspect-video w-[min(100%,calc(45dvh*16/9))] rounded-lg" />
+          <div className="flex flex-col gap-3 lg:min-h-72 lg:flex-1">
+            <div className="flex h-7 items-center justify-between">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-7 w-36" />
+            </div>
+            <Skeleton className="h-4 w-64 max-w-full" />
+            <Skeleton className="h-96 rounded-lg lg:h-auto lg:min-h-0 lg:flex-1" />
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
+          <div className="flex h-7 items-center justify-between">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-7 w-40" />
+          </div>
+          <Skeleton className="h-4 w-80 max-w-full" />
+          <ClipRows />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Clips that are not here yet, as the lines they will be. */
+function ClipRows() {
+  return (
+    <div aria-hidden className="flex flex-col gap-3">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="flex items-start gap-3 rounded-lg border p-4">
+          <Skeleton className="size-8 shrink-0" />
+          <div className="flex flex-1 flex-col gap-2 py-0.5">
+            <Skeleton className="h-4 w-3/5" />
+            <Skeleton className="h-3 w-2/5" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* What is wrong with the video itself, when something is: its upload
+   stopped, or never finished. The talk can be written down and its clips
+   chosen without it; it is needed to watch them. A video that is going up
+   as it should says so under the title (Runs), and nothing here. */
+function VideoTrouble({ source, onSent }: { source: SourceView; onSent: () => void }) {
   const job = useBringingOf(source.id)
   const picker = useRef<HTMLInputElement>(null)
   const [sending, setSending] = useState(false)
@@ -294,19 +479,7 @@ function VideoNote({ source, onSent }: { source: SourceView; onSent: () => void 
     onSent()
   }
 
-  if (job && !job.error && !job.videoDone && !job.videoError) {
-    return (
-      <div className="rounded-lg border p-4">
-        <Progress value={Math.round(job.video * 100)}>
-          <ProgressLabel className="font-medium">The video is going up</ProgressLabel>
-          <ProgressValue>{(_, value) => `${value ?? 0}%`}</ProgressValue>
-        </Progress>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Keep this tab open until it is up. The talk is written down meanwhile, and you can use the rest of the studio.
-        </p>
-      </div>
-    )
-  }
+  if (job && !job.error && !job.videoDone && !job.videoError) return null
 
   const stopped = job?.videoError ?? null
   // Sent whole from this tab a moment ago: the studio's answer saying so is on its way, and there is nothing to warn about.
@@ -347,48 +520,17 @@ function VideoNote({ source, onSent }: { source: SourceView; onSent: () => void 
   )
 }
 
-/* Where a video stands until its first clips arrive: the three steps,
-   and the one under way. Once it has clips, or when it failed, this says
-   nothing: the clips and the failure speak for themselves. */
-function Standing({ source }: { source: SourceView }) {
-  const job = useBringingOf(source.id)
-  // Handed over from this tab a moment ago: the talk is being written down, before the studio's answer says so.
-  const handedOver = job?.handedOver ?? false
-  if (source.status === "waiting" && !job) {
-    return (
-      <Alert variant="warning">
-        <WarningIcon />
-        <AlertTitle>This video has not finished arriving</AlertTitle>
-        <AlertDescription>
-          If it is coming from another tab, keep that tab open. If that tab was closed, delete this video and bring it again.
-        </AlertDescription>
-      </Alert>
-    )
-  }
-  if (source.status === "waiting" && job && !handedOver) {
-    return (
-      <Stages at={0} title="Getting the talk ready to be written down" note="Keep this tab open until it is done." progress={job.sound} />
-    )
-  }
-  if (source.status === "listening" || source.status === "waiting") {
-    return (
-      <Stages
-        at={1}
-        title="The talk is being written down"
-        note="An hour of talk takes a few minutes. Clips are proposed as soon as it is done; this page shows them when they are ready."
-      />
-    )
-  }
-  if (source.status === "choosing" && source.clips.length === 0) {
-    return (
-      <Stages
-        at={2}
-        title="The talk is written down. Clips are being chosen."
-        note="You can already read what was said, and mark a clip of your own."
-      />
-    )
-  }
-  return null
+/* A video that is waiting for its sound, in a tab that is not sending it. */
+function Astray() {
+  return (
+    <Alert variant="warning">
+      <WarningIcon />
+      <AlertTitle>This video has not finished arriving</AlertTitle>
+      <AlertDescription>
+        If it is coming from another tab, keep that tab open. If that tab was closed, delete this video and bring it again.
+      </AlertDescription>
+    </Alert>
+  )
 }
 
 function Failed({ source, onBegan }: { source: SourceView; onBegan: () => void }) {
@@ -657,7 +799,7 @@ function Said({
         </div>
       ) : null}
 
-      {!marking && words ? (
+      {!marking ? (
         <p className="text-xs text-pretty text-muted-foreground">
           Press a sentence to play the video from there.
           {source.clips.length > 0 ? (
@@ -672,11 +814,12 @@ function Said({
       {unread ? (
         <p className="text-xs text-muted-foreground">What was said could not be read just now. Reload the page to try again.</p>
       ) : !words ? (
-        <div role="status" className="flex flex-col gap-2">
+        // The box the words will be in, at its size, so nothing under it moves when they come.
+        <div role="status" className="flex h-96 flex-col gap-3 overflow-hidden rounded-lg border p-4 lg:h-auto lg:min-h-0 lg:flex-1">
           <span className="sr-only">Loading what was said</span>
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-11/12" />
-          <Skeleton className="h-4 w-4/5" />
+          {["w-full", "w-11/12", "w-4/5", "w-full", "w-3/4"].map((width, line) => (
+            <Skeleton key={line} className={cn("h-4", width)} />
+          ))}
         </div>
       ) : (
         <Transcript
@@ -756,19 +899,7 @@ function Clips({
           New clips are being chosen. The ones you changed or marked stay.
         </p>
       ) : null}
-      {choosing && count === 0 ? (
-        <div aria-hidden className="flex flex-col gap-3">
-          {[0, 1, 2].map((row) => (
-            <div key={row} className="flex items-start gap-3 rounded-lg border p-4">
-              <Skeleton className="size-8 shrink-0" />
-              <div className="flex flex-1 flex-col gap-2 py-0.5">
-                <Skeleton className="h-4 w-3/5" />
-                <Skeleton className="h-3 w-2/5" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {choosing && count === 0 ? <ClipRows /> : null}
       {!choosing && source.message ? (
         <Alert variant="warning">
           <WarningIcon />

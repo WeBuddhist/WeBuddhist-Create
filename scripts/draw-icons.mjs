@@ -6,6 +6,9 @@
    (components/icons/drawn/index.ts). Those files are written here and
    nowhere else: change a drawing, not its file.
 
+   The larger drawings that move (scripts/icons/scenes.mjs) are drawn by
+   the same hand, part by part, each to the one file its scene names.
+
    `npm run icons -- --sheet <file.svg>` writes every icon to one picture
    instead, large and at the sizes the studio shows them, to look them over. */
 
@@ -14,7 +17,8 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { drawings } from "./icons/drawings.mjs"
-import { BOX, draw } from "./icons/hand.mjs"
+import { BOX, GRID, draw } from "./icons/hand.mjs"
+import { scenes } from "./icons/scenes.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const out = join(root, "components/icons/drawn")
@@ -69,4 +73,17 @@ for (const name of names) {
 }
 writeFileSync(join(out, "index.ts"), NOTE + names.map((name) => `export { ${name}Icon } from "./${file(name)}"\n`).join(""))
 
-console.log(`${names.length} icons drawn to components/icons/drawn.`)
+/* A scene: the size of its picture, and the outline of each part, by name. */
+for (const [to, scene] of Object.entries(scenes)) {
+  const [width, height] = scene.size.map((side) => (side * BOX) / GRID)
+  const parts = Object.keys(scene.parts)
+  writeFileSync(
+    join(root, to),
+    `/* Drawn by \`npm run icons\` from scripts/icons/scenes.mjs. Change the drawing there, not here. */\n` +
+      `export const size = { width: ${width}, height: ${height} } as const\n\n` +
+      parts.map((name) => `const ${name} =\n  "${draw(`${to}/${name}`, scene.parts[name])}"\n`).join("") +
+      `\nexport const parts = {\n${parts.map((name) => `  ${name},\n`).join("")}}\n`,
+  )
+}
+
+console.log(`${names.length} icons drawn to components/icons/drawn, and ${Object.keys(scenes).length} scene.`)
