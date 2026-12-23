@@ -1,0 +1,832 @@
+{
+  "duration": {
+    "minutes": "{minutes, number} min",
+    "seconds": "{seconds, number} sec",
+    "minutesSeconds": "{minutes, number} min {seconds, number} sec"
+  },
+  "skills": {
+    "story": {
+      "name": "Story",
+      "summary": "A story with a character who changes",
+      "question": "What story would you like to tell?",
+      "placeholder": "A story about patience, for a child whose friend was unkind to them",
+      "another": "Ask for another story",
+      "fields": {
+        "meaning": {
+          "label": "What it means",
+          "hint": "One sentence. Everything in the story serves it."
+        },
+        "character": {
+          "label": "Who it is about",
+          "hint": "The main character, and what they want."
+        },
+        "setting": {
+          "label": "Where it happens"
+        }
+      },
+      "beats": {
+        "hook": {
+          "label": "Hook",
+          "hint": "The first thing seen or heard, which makes the listener stay."
+        },
+        "conflict": {
+          "label": "Conflict",
+          "hint": "What goes wrong for the character, or what they want and cannot have."
+        },
+        "journey": {
+          "label": "Journey",
+          "hint": "What they try, and what it costs them."
+        },
+        "turningPoint": {
+          "label": "Turning point",
+          "hint": "The moment something is seen differently."
+        },
+        "transformation": {
+          "label": "Transformation",
+          "hint": "How the character has changed, shown in what they do."
+        },
+        "lesson": {
+          "label": "Lesson",
+          "hint": "What the listener carries away, said once and lightly."
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "Patience for children",
+          "prompt": "A story about patience, for a child whose friend was unkind to them"
+        },
+        "2": {
+          "label": "What the Buddha said about anger",
+          "prompt": "What the Buddha taught about anger, and one thing to try the next time it rises"
+        },
+        "3": {
+          "label": "Loving-kindness for beginners",
+          "prompt": "An introduction to loving-kindness meditation for someone who has never tried it"
+        },
+        "4": {
+          "label": "Impermanence and the seasons",
+          "prompt": "Impermanence, told as a story through the changing of the seasons"
+        }
+      }
+    },
+    "jataka": {
+      "name": "Jataka tale",
+      "summary": "A past life of the Buddha, told for children",
+      "detail": "Choose a tale, or a quality such as generosity or patience, and get it planned in the six beats of a story, ready to be drawn as a picture book.",
+      "question": "Which jataka would you like to tell?",
+      "placeholder": "The jataka of the hare who offered himself to a hungry traveller",
+      "another": "Ask for another jataka tale",
+      "fields": {
+        "meaning": {
+          "label": "What it means",
+          "hint": "The perfection the tale shows, in one sentence."
+        },
+        "character": {
+          "label": "Who the Bodhisattva is",
+          "hint": "In this life: an animal, a king, a merchant. And what they want."
+        },
+        "setting": {
+          "label": "Where it happens"
+        }
+      },
+      "beats": {
+        "hook": {
+          "label": "Hook",
+          "hint": "Who the Bodhisattva is in this life, shown in one picture."
+        },
+        "conflict": {
+          "label": "Conflict",
+          "hint": "The danger, or the choice, that faces them."
+        },
+        "journey": {
+          "label": "Journey",
+          "hint": "What they do, and what it costs them."
+        },
+        "turningPoint": {
+          "label": "Turning point",
+          "hint": "The act of giving, patience or wisdom the tale is told for."
+        },
+        "transformation": {
+          "label": "Transformation",
+          "hint": "What changes for the others in the tale."
+        },
+        "lesson": {
+          "label": "Lesson",
+          "hint": "The perfection it shows, said once, in a child's words."
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "The monkey king",
+          "prompt": "The jataka of the monkey king who made a bridge of his own body for his troop"
+        },
+        "2": {
+          "label": "The hare in the moon",
+          "prompt": "The jataka of the hare who offered himself to a hungry traveller"
+        },
+        "3": {
+          "label": "A tale of patience",
+          "prompt": "A jataka that shows patience, for children aged six to nine"
+        }
+      }
+    },
+    "verse-explainer": {
+      "name": "Verse explainer",
+      "summary": "One verse, in plain words",
+      "detail": "Bring a verse from the WeBuddhist library, or name a theme and one is found. It is read, said in everyday words, shown in a moment from ordinary life, and read again.",
+      "question": "Which verse, or what theme?",
+      "placeholder": "A verse from the Dhammapada about anger, for people who lose their temper at work",
+      "another": "Ask for another verse explainer",
+      "fields": {
+        "meaning": {
+          "label": "What the verse says",
+          "hint": "In one everyday sentence."
+        },
+        "character": {
+          "label": "Who is on screen",
+          "hint": "The person the pictures follow, and what they are going through."
+        },
+        "setting": {
+          "label": "Where it is seen",
+          "hint": "The place the pictures are in."
+        }
+      },
+      "beats": {
+        "verse": {
+          "label": "Verse",
+          "hint": "The verse, read in full, as the WeBuddhist library has it."
+        },
+        "plainWords": {
+          "label": "Plain words",
+          "hint": "What it says, in one or two everyday sentences."
+        },
+        "example": {
+          "label": "Example",
+          "hint": "One moment from ordinary life where it is true."
+        },
+        "return": {
+          "label": "Return",
+          "hint": "The verse again, or its key line, now heard differently."
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "Anger and the Dhammapada",
+          "prompt": "A verse from the Dhammapada about anger, for people who lose their temper at work"
+        },
+        "2": {
+          "label": "A verse for the morning",
+          "prompt": "A short verse to start the day with, for busy parents"
+        },
+        "3": {
+          "label": "Shantideva on patience",
+          "prompt": "A verse from the Way of the Bodhisattva about patience"
+        }
+      }
+    },
+    "one-word": {
+      "name": "One word explained",
+      "summary": "One Buddhist term, in under a minute",
+      "detail": "Name a word such as dukkha, bodhicitta or tonglen and get what it means, one picture that makes it stay, and where to notice it today. Made to be a series.",
+      "question": "Which word would you like to explain?",
+      "placeholder": "Dukkha, for people who think Buddhism says life is suffering",
+      "another": "Ask for another one word explained",
+      "fields": {
+        "meaning": {
+          "label": "What the word means",
+          "hint": "In one sentence, as the teaching uses it."
+        },
+        "character": {
+          "label": "Who is on screen",
+          "hint": "The person the pictures follow."
+        },
+        "setting": {
+          "label": "Where it is seen",
+          "hint": "The place the pictures are in."
+        }
+      },
+      "beats": {
+        "word": {
+          "label": "The word",
+          "hint": "The word as it is said, and what it is often taken to mean."
+        },
+        "meaning": {
+          "label": "What it means",
+          "hint": "Its meaning in the teaching, in one sentence."
+        },
+        "image": {
+          "label": "An image",
+          "hint": "One picture or comparison that makes it stay."
+        },
+        "tryIt": {
+          "label": "Try it",
+          "hint": "Where to notice it today."
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "Dukkha",
+          "prompt": "Dukkha, for people who think Buddhism says life is suffering"
+        },
+        "2": {
+          "label": "Bodhicitta",
+          "prompt": "Bodhicitta, for someone new to Tibetan Buddhism"
+        },
+        "3": {
+          "label": "Tonglen",
+          "prompt": "Tonglen, and why it is not about taking on other people's pain to suffer it"
+        }
+      }
+    },
+    "everyday-problem": {
+      "name": "Everyday problem",
+      "summary": "A teaching for anger, grief, sleep or worry",
+      "detail": "Name something people struggle with and get the teaching that helps, from the WeBuddhist library, and one thing to try that takes under a minute.",
+      "question": "What are people struggling with?",
+      "placeholder": "Anger at a colleague who takes credit for your work",
+      "another": "Ask for another everyday problem",
+      "fields": {
+        "meaning": {
+          "label": "What helps",
+          "hint": "The one idea that helps, in a sentence."
+        },
+        "character": {
+          "label": "Who is on screen",
+          "hint": "The person with the problem, and the moment they are in."
+        },
+        "setting": {
+          "label": "Where it is seen",
+          "hint": "The place the pictures are in."
+        }
+      },
+      "beats": {
+        "problem": {
+          "label": "The problem",
+          "hint": "The moment the viewer knows, put in their own words."
+        },
+        "underneath": {
+          "label": "Why it hurts",
+          "hint": "What the teaching says is going on underneath."
+        },
+        "teaching": {
+          "label": "The teaching",
+          "hint": "The one idea that helps, with its source."
+        },
+        "practice": {
+          "label": "One thing to try",
+          "hint": "A single practice that takes under a minute."
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "Anger at work",
+          "prompt": "Anger at a colleague who takes credit for your work"
+        },
+        "2": {
+          "label": "Can't sleep",
+          "prompt": "Lying awake at night with a mind that will not stop"
+        },
+        "3": {
+          "label": "Comparing yourself",
+          "prompt": "Comparing yourself to other people on social media"
+        }
+      }
+    },
+    "guided-meditation": {
+      "name": "Guided meditation",
+      "summary": "A paced script, with room to practise",
+      "detail": "Choose a practice, such as the breath, loving-kindness or a body scan, and get a script read slowly, with silences written in and few, slow pictures.",
+      "question": "Which practice would you like to guide?",
+      "placeholder": "Five minutes on the breath, for someone who has never meditated",
+      "another": "Ask for another guided meditation",
+      "fields": {
+        "meaning": {
+          "label": "What the practice is",
+          "hint": "The practice and what it cultivates, in a sentence."
+        },
+        "character": {
+          "label": "Who is on screen",
+          "hint": "The figure or the scene the pictures rest on, if any."
+        },
+        "setting": {
+          "label": "Where it is seen",
+          "hint": "A calm place the pictures stay in."
+        }
+      },
+      "beats": {
+        "settling": {
+          "label": "Settling",
+          "hint": "Posture, and arriving where you are."
+        },
+        "breath": {
+          "label": "Breath",
+          "hint": "Coming to the breath."
+        },
+        "practice": {
+          "label": "The practice",
+          "hint": "The meditation itself, with its silences."
+        },
+        "comingBack": {
+          "label": "Coming back",
+          "hint": "Opening the eyes and returning to the day."
+        },
+        "dedication": {
+          "label": "Dedication",
+          "hint": "Offering the benefit to others, in one line."
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "Breath for beginners",
+          "prompt": "Five minutes on the breath, for someone who has never meditated"
+        },
+        "2": {
+          "label": "Loving-kindness",
+          "prompt": "Loving-kindness, starting with yourself and widening to everyone"
+        },
+        "3": {
+          "label": "Before sleep",
+          "prompt": "A gentle body scan to fall asleep to"
+        }
+      }
+    },
+    "holy-day": {
+      "name": "Holy day",
+      "summary": "Losar, Saga Dawa, Vesak and more",
+      "detail": "Name a holy day and get what it is, what it remembers, how it is kept, and one thing the viewer could do on the day.",
+      "question": "Which holy day?",
+      "placeholder": "Saga Dawa, for people outside the Tibetan tradition",
+      "another": "Ask for another holy day",
+      "fields": {
+        "meaning": {
+          "label": "What the day is",
+          "hint": "In one sentence."
+        },
+        "character": {
+          "label": "Who is on screen",
+          "hint": "Who the pictures follow: a family, a monk, a pilgrim."
+        },
+        "setting": {
+          "label": "Where it is seen",
+          "hint": "A temple, a home, a pilgrimage."
+        }
+      },
+      "beats": {
+        "day": {
+          "label": "The day",
+          "hint": "Its name, and when it falls: the date comes from you, not the AI."
+        },
+        "remembers": {
+          "label": "What it remembers",
+          "hint": "The event in the Buddha's life or the tradition it marks."
+        },
+        "kept": {
+          "label": "How it is kept",
+          "hint": "What people do: offerings, practice, gatherings."
+        },
+        "invitation": {
+          "label": "An invitation",
+          "hint": "One thing the viewer could do that day."
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "Saga Dawa",
+          "prompt": "Saga Dawa, for people outside the Tibetan tradition"
+        },
+        "2": {
+          "label": "Losar",
+          "prompt": "Losar, the Tibetan new year, and how families keep it"
+        },
+        "3": {
+          "label": "Vesak",
+          "prompt": "Vesak, and what it remembers"
+        }
+      }
+    }
+  },
+  "writePage": {
+    "metaTitle": "New script",
+    "loading": "Loading the page"
+  },
+  "myScriptsPage": {
+    "metaTitle": "My scripts",
+    "title": "My scripts",
+    "empty": {
+      "title": "No scripts yet",
+      "body": "Say what a script should be about and how long it should run. Every script you write is kept here.",
+      "write": "Write a script"
+    }
+  },
+  "scriptPage": {
+    "metaTitle": "Script",
+    "loading": "Loading the script"
+  },
+  "scriptNotFound": {
+    "title": "This script is not here",
+    "body": "It may have been deleted, its author may have stopped sharing it, or the link may not be complete.",
+    "back": "Go to my scripts"
+  },
+  "directoryPage": {
+    "metaTitle": "Script directory",
+    "title": "Directory",
+    "intro": "Scripts other creators have shared. Open one to read it with its sources, or use it as a starting point for your own.",
+    "empty": {
+      "title": "Nothing has been shared yet",
+      "body": "When a creator shares a script, it appears here. Yours can be the first: open one of your scripts and choose Share.",
+      "write": "Write a script"
+    },
+    "tags": "Tags",
+    "all": "All",
+    "tagCount": "{count, number}<hidden> {count, plural, one {script} other {scripts}}</hidden>",
+    "noneTagged": {
+      "title": "No shared script is tagged “{tag}”",
+      "body": "It may have been taken out of the directory, or its tags may have changed.",
+      "all": "See every shared script"
+    }
+  },
+  "actions": {
+    "notUnderstood": "That request was not understood. Reload the page and try again."
+  },
+  "promptInput": {
+    "label": "What the story is about",
+    "send": "Write the story",
+    "busy": "A story is being written",
+    "length": "Length",
+    "lengthText": "{duration}, about {words, number} words",
+    "lengthShown": "{duration}<note> · about {words, number} words</note>"
+  },
+  "skillPicker": {
+    "change": "Format: {name}. Change it",
+    "skills": "Skills"
+  },
+  "briefCard": {
+    "plan": "The story's plan",
+    "beats": "The beats",
+    "teaching": "The teaching behind it",
+    "write": "Write the script",
+    "another": "Try another story"
+  },
+  "scriptChat": {
+    "title": "New script",
+    "intro": "Say what it is about, and anything else that matters: who it is for, the tradition, the tone, the characters. The story is written as a script, scene by scene, at the length you choose, and where it draws on a text in the WeBuddhist library the passage is kept beside it.",
+    "noModel": {
+      "title": "Scripts cannot be written here yet",
+      "body": "This deployment has no AI model set up. Nothing is wrong with your account."
+    },
+    "noLibrary": {
+      "title": "The WeBuddhist library is not connected here",
+      "body": "Scripts are written without passages from the texts until it is."
+    },
+    "passageMissing": {
+      "title": "The passage could not be found",
+      "body": "The WeBuddhist library did not give the passage you chose. Write the story without it, or go back and try again."
+    },
+    "helpEmpty": "Enter sends, Shift+Enter starts a new line. Write in the language you want the story in.",
+    "helpThread": "Each message plans a new story. To change a script, revise it with your notes, or open it to edit it yourself.",
+    "ideas": "Stories to start from",
+    "titleAndReference": "{title}, {reference}",
+    "writingFrom": "<muted>Writing from </muted><strong>{name}</strong>",
+    "withoutPassage": "Write without this passage",
+    "askedScript": "Write the script from this plan.",
+    "askedLength": "{duration} · about {words, number} words",
+    "askedLengthSkill": "{skill} · {duration} · about {words, number} words",
+    "away": {
+      "unread": "The connection was lost, and this page cannot reach the script. It is still being written: look for it in My scripts.",
+      "waiting": "The connection was lost, but the script is still being written. It will appear here when it is ready, and it will be in My scripts."
+    },
+    "failed": {
+      "plan": "The story was not planned",
+      "script": "The script was not written"
+    },
+    "again": "Use this request again",
+    "open": "Open the script",
+    "revise": "Revise",
+    "copyText": "Copy text",
+    "run": {
+      "reading": "Reading your request",
+      "read": "Read your request",
+      "planning": "Planning the story",
+      "writing": "Writing the script",
+      "planned": "Planned the story",
+      "searched": "Searched the WeBuddhist library",
+      "passages": "{count, plural, one {# passage} other {# passages}}",
+      "nothing": "nothing to read"
+    },
+    "written": {
+      "citesNone": "Cites no passage from the WeBuddhist library",
+      "cites": "Cites {count, plural, one {# passage} other {# passages}} from the WeBuddhist library",
+      "length": "{words, number} words, about {duration} to say"
+    },
+    "copied": "The script is on your clipboard as plain text, without its source marks.",
+    "copyFailed": {
+      "title": "Could not copy",
+      "body": "The browser did not allow it. Select the text and copy it by hand."
+    }
+  },
+  "useGenerate": {
+    "connection": "The connection was lost before anything was started. Check that you are online and try again.",
+    "notStarted": "The script could not be started ({status})."
+  },
+  "reviseForm": {
+    "label": "What should change?",
+    "placeholder": "Make the ending quieter, and say the lesson only once",
+    "help": "The script is written again from the same plan, with your notes. This one stays in My scripts.",
+    "submit": "Revise the script"
+  },
+  "scriptReader": {
+    "generating": {
+      "planTitle": "Your story is being planned",
+      "scriptTitle": "Your script is being written",
+      "planBody": "This can take a few minutes. The page shows the plan as soon as it is ready, and you do not have to wait here: it will be in My scripts.",
+      "scriptBody": "This can take a few minutes. The page shows the script as soon as it is ready, and you do not have to wait here: it will be in My scripts."
+    },
+    "briefed": {
+      "title": "Your story is planned, and not yet written",
+      "plan": "The plan",
+      "goOn": "Go on with this story"
+    },
+    "failed": {
+      "scriptTitle": "This script was not written",
+      "planTitle": "This story was not planned",
+      "alert": "The run did not finish"
+    },
+    "by": "By {author}",
+    "writtenFor": "Written for {duration}",
+    "length": "{words, number} words, about {duration} to say",
+    "tags": "Tags",
+    "error": "That did not work",
+    "revisions": {
+      "from": "Revised from an earlier script",
+      "into": "Revised into a later script",
+      "numbered": "Revision {number, number}"
+    },
+    "asked": {
+      "title": "What you asked for",
+      "length": "Length: {duration}"
+    },
+    "editor": {
+      "title": "Title",
+      "script": "Script",
+      "help": "A mark such as [[p1]] ties the words before it to a source. Take a mark out and its source is no longer listed. The lines [Visual: ...], [Audio: ...] and [Text: ...] before a paragraph are the notes of that scene: what is on screen, what is heard under the words, and what is written on screen. They are not read aloud.{counted, select, yes {<count> Now {words, number} words, about {spoken} to say; written for {written}.</count>} other {}}"
+    },
+    "startFrom": "Use as a starting point",
+    "delete": {
+      "title": "Delete this script?",
+      "body": "The script and its list of sources are removed for good. If it is shared, it leaves the directory; copies other creators made of it stay theirs. Storybooks you made from it stay too, but lose its voice-over.",
+      "keep": "Keep it"
+    }
+  },
+  "scriptText": {
+    "mark": "<hidden>Source </hidden>{number, number}",
+    "label": "Source {number, number}"
+  },
+  "scriptWithSources": {
+    "title": "Sources"
+  },
+  "sources": {
+    "none": "This script cites no passage from the WeBuddhist library, so anything it says about a text is in its own words. Check those before you publish.",
+    "read": "Read on WeBuddhist",
+    "less": "Show less<hidden> of source {number, number}</hidden>",
+    "more": "Show more<hidden> of source {number, number}</hidden>"
+  },
+  "board": {
+    "label": "The stages of the story",
+    "stages": {
+      "story": "Story",
+      "script": "Script",
+      "characters": "Characters",
+      "storyboard": "Storyboard"
+    },
+    "noPlan": "This script was written from the request alone, without a plan."
+  },
+  "scenes": {
+    "summary": {
+      "untimed": "<figures>{count, plural, one {# scene} other {# scenes}}.</figures> The words cannot be timed until every scene is recorded.",
+      "recorded": "<figures>{count, plural, one {# scene} other {# scenes}}, {duration} as recorded.</figures> Times are where each scene begins and ends in the recorded voice-over.",
+      "read": "<figures>{count, plural, one {# scene} other {# scenes}}, about {duration} to say.</figures> Times are where each scene begins and ends when the script is read at an unhurried pace."
+    },
+    "times": "{start} to {end}",
+    "visual": "Visual direction",
+    "noVisual": "No visual note",
+    "onScreen": "On-screen text",
+    "heard": "Voice-over and audio",
+    "noAudio": "No audio note"
+  },
+  "sceneFrame": {
+    "alt": "Frame of scene {scene, number}",
+    "stale": "Drawn for an earlier visual direction: “{cue}”",
+    "draw": "Draw the frame",
+    "redraw": "Redraw",
+    "drawAgain": "Draw again",
+    "prompt": "The prompt it was drawn from",
+    "earlier": "{count, plural, one {One earlier frame} other {# earlier frames}}",
+    "earlierAlt": "Earlier frame {number, number} of scene {scene, number}",
+    "gone": {
+      "title": "Frames of scenes no longer in the script",
+      "body": "The script has fewer scenes than when these were drawn. They are kept until you remove them.",
+      "alt": "Scene {scene, number}, as it was",
+      "scene": "Scene {scene, number}"
+    },
+    "status": {
+      "drawing": "Being drawn",
+      "drawn": "Drawn",
+      "stale": "Drawn for an earlier direction",
+      "failed": "Not drawn"
+    },
+    "removeLabel": "Remove the frame of scene {scene, number}"
+  },
+  "sceneClip": {
+    "label": "Recording of scene {scene, number}",
+    "stale": "Recorded for earlier words: “{words}”",
+    "record": "Record the scene",
+    "recordNew": "Record the new words",
+    "recordAgain": "Record again",
+    "earlier": "{count, plural, one {One earlier recording} other {# earlier recordings}}",
+    "earlierLabel": "Earlier recording {number, number} of scene {scene, number}",
+    "gone": {
+      "title": "Recordings of scenes no longer in the script",
+      "body": "The script has fewer scenes than when these were recorded. They are kept until you remove them.",
+      "scene": "Scene {scene, number}, as it was",
+      "label": "Recording of scene {scene, number}, as it was"
+    },
+    "readBy": "Read by {voice}",
+    "save": "Save the sound",
+    "status": {
+      "recording": "Being recorded",
+      "recorded": "Recorded",
+      "stale": "Recorded for earlier words",
+      "failed": "Not recorded"
+    },
+    "removeLabel": "Remove the recording of scene {scene, number}"
+  },
+  "storyboardColumn": {
+    "voiceNotSaved": "The voice could not be saved. Try again.",
+    "failed": "That did not work. Try again.",
+    "noPictures": "Pictures cannot be made on this deployment.",
+    "noVoice": "The voice-over cannot be recorded on this deployment.",
+    "noScenes": "This script has no scenes yet.",
+    "approveFirst": "The frames are drawn in the look, with the cast's sheets beside each prompt. Approve the look first.{recordable, select, yes { The voice-over can be recorded without it.} other {}}",
+    "cannotDraw": "Pictures cannot be drawn on this deployment.",
+    "unsheeted": {
+      "title": "The cast will not look the same from scene to scene",
+      "body": "{names} {count, plural, one {has} other {have}} no design sheet yet, so each frame draws them afresh from words alone. Draw the sheets under Characters first, then draw the frames.{drawn, select, yes { A frame already drawn stays as it is: draw it again once the sheets are there.} other {}}"
+    },
+    "drawAll": "Draw all scenes",
+    "drawMissing": "{count, plural, one {Draw the missing scene} other {Draw the # missing scenes}}",
+    "recordAll": "Record all scenes",
+    "recordMissing": "{count, plural, one {Record the missing scene} other {Record the # missing scenes}}",
+    "voice": "Voice: {voice}",
+    "scene": "Scene {scene, number}"
+  },
+  "lookColumn": {
+    "formats": {
+      "wide": "Wide (16:9)",
+      "tall": "Tall (9:16)",
+      "square": "Square (1:1)"
+    },
+    "noPictures": "Pictures cannot be made on this deployment.",
+    "failed": "That did not work. Try again.",
+    "title": "The look",
+    "reopen": "Reopen",
+    "style": "Style",
+    "palette": "Palette",
+    "shape": "Shape",
+    "approved": "Approved. The sheets are drawn in this style{drawn, select, yes {, and it stays now that one has been} other {}}.",
+    "approve": "Approve the look",
+    "proposeAgain": "Propose again",
+    "intro": "How the pictures are to be made, and who is in them. The studio reads the plan and the script and proposes a style, a palette and the cast; you change what you like and approve it before anything is drawn.",
+    "propose": "Propose the look",
+    "proposing": "This takes a minute or so.",
+    "noPlan": "This script has no plan to propose from. Add the cast by hand below.",
+    "cannotDraw": "Pictures cannot be drawn on this deployment. The cast and its words are kept all the same.",
+    "noCast": "No cast yet.",
+    "add": "Add to the cast",
+    "form": {
+      "label": "Edit the look",
+      "styleHelp": "The medium and its texture, the line, the light. Describe the marks rather than naming a genre.",
+      "shape": "Shape of the pictures",
+      "shapeHelp": "The shape of the video. Every picture of the story is drawn to it."
+    }
+  },
+  "characterCard": {
+    "roles": {
+      "character": "Character",
+      "prop": "Prop",
+      "place": "Place"
+    },
+    "sheetAlt": "Design sheet of {name}",
+    "features": "<label>The same in every picture:</label> {features}",
+    "earlier": "{count, plural, one {One earlier sheet} other {# earlier sheets}}",
+    "earlierAlt": "Earlier sheet {number, number} of {name}",
+    "draw": "Draw the sheet",
+    "drawAgain": "Draw again",
+    "removeLabel": "Remove {name}",
+    "status": {
+      "drawing": "Being drawn",
+      "drawn": "Drawn",
+      "failed": "Not drawn"
+    },
+    "form": {
+      "edit": "Edit {name}",
+      "add": "Add to the cast",
+      "name": "Name",
+      "kind": "Kind",
+      "looks": "How it looks",
+      "looksHelp": "Only what is seen: age, build, face, hair, clothes and their colours. Say what is there, not what is not.",
+      "same": "The same in every picture",
+      "sameHelp": "Three to six things, each placed: a mala on the left wrist, a patch on the right knee.",
+      "addButton": "Add"
+    }
+  },
+  "voiceChoice": {
+    "failed": "The sample could not be played. Try again.",
+    "legend": "Voice",
+    "help": "Listen to a voice, then choose one. The story is read in it from now on. Scenes already recorded keep theirs.",
+    "gender": ", {gender, select, female {female voice} other {male voice}},",
+    "notes": {
+      "Kore": "firm and even",
+      "Sulafat": "warm",
+      "Aoede": "breezy",
+      "Leda": "youthful",
+      "Puck": "upbeat",
+      "Charon": "informative",
+      "Orus": "firm and deep",
+      "Enceladus": "breathy"
+    },
+    "listen": "Listen to {voice}",
+    "stop": "Stop {voice}"
+  },
+  "soundPlayer": {
+    "play": "Play",
+    "pause": "Pause",
+    "place": "Place in the sound",
+    "times": "{at} of {total}",
+    "failed": "The sound could not be played. Try again, or reload the page."
+  },
+  "scriptList": {
+    "by": "By {author}",
+    "status": {
+      "generating": "Being written",
+      "briefed": "Planned, not written",
+      "failed": "Not written",
+      "shared": "Shared",
+      "private": "Private"
+    },
+    "loading": "Loading the scripts"
+  },
+  "shareDialog": {
+    "share": "Share",
+    "shared": "Shared",
+    "toast": {
+      "tagsSaved": "Tags saved",
+      "shared": {
+        "title": "Shared",
+        "body": "The script is in the directory for other creators."
+      },
+      "unshared": {
+        "title": "No longer shared",
+        "body": "The script is out of the directory. Copies already made stay."
+      }
+    },
+    "noTags": "Add at least one tag, so the script can be found.",
+    "title": {
+      "share": "Share this script",
+      "shared": "This script is shared"
+    },
+    "body": "Every signed-in creator can read it in the directory, with its sources and your name, {author}, and can copy it as a starting point. What you asked for stays private.",
+    "tags": "Tags",
+    "chosen": "Chosen tags",
+    "removeTag": "Remove {tag}",
+    "placeholder": "patience",
+    "add": "Add",
+    "full": "That is the most a script can carry ({max, number}). Remove one to add another.",
+    "help": "What a creator would look for: the topic, the text, the format. Up to {max, number}.",
+    "stop": "Stop sharing",
+    "saveTags": "Save tags"
+  },
+  "copyMenu": {
+    "failedTitle": "Could not copy",
+    "text": {
+      "name": "Text",
+      "what": "The title and the words, as plain text",
+      "copied": "The script is on your clipboard as plain text, without its source marks.",
+      "refused": "The browser did not allow it. Select the text and copy it by hand."
+    },
+    "scenes": {
+      "name": "Scenes",
+      "what": "A table with a line for each scene",
+      "copied": "The scenes are on your clipboard as a table: scene, start, end, visual, audio, text, words. Paste it into a spreadsheet or a video tool.",
+      "refused": "The browser did not allow it. Open the storyboard and copy them by hand."
+    },
+    "storyboard": {
+      "name": "Storyboard",
+      "what": "The scenes table, with links to the pictures and recordings",
+      "notReady": "Ready once a scene is drawn or recorded",
+      "copiedBoth": "The storyboard is on your clipboard as a table: scene, start, end, visual, audio, text, words, a link to each picture and to each recording. The links work for an hour; save what you want to keep.",
+      "copiedSounds": "The storyboard is on your clipboard as a table: scene, start, end, visual, audio, text, words, and a link to each recording. The links work for an hour; save the sounds you want to keep.",
+      "copiedPictures": "The storyboard is on your clipboard as a table: scene, start, end, visual, audio, text, words, and a link to each picture. The links work for an hour; save the pictures you want to keep.",
+      "refused": "The browser did not allow it. Save the pictures and the sounds by hand."
+    }
+  }
+}

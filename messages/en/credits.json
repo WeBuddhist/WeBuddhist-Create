@@ -1,0 +1,126 @@
+{
+  "noLimit": {
+    "name": "Immeasurable",
+    "means": "No limit: nothing you make is counted against a balance."
+  },
+  "made": {
+    "search": "Library search",
+    "plan": "Story planned",
+    "script": "Script written",
+    "revise": "Script revised",
+    "look": "Look proposed",
+    "sheet": "Character sheet",
+    "frame": "Storyboard frame",
+    "cover": "Cover picture",
+    "recording": "Voice recording",
+    "transcript": "Video written down",
+    "clips": "Clips proposed"
+  },
+  "page": {
+    "metaTitle": "Credits",
+    "title": "Credits",
+    "intro": "The studio is free. What it writes, draws, reads aloud or clips for you takes a few credits each time, and everyone starts with {credits, number}. When yours run low, tell the team what you are making and they can add more.",
+    "loading": "Loading your credits",
+    "balance": {
+      "yours": "Your credits",
+      "left": "Credits left",
+      "named": "Named for the four immeasurables: kindness, compassion, joy and equanimity, wished for all beings without measure.",
+      "none": "Everything you have made is still yours to edit, download and publish.",
+      "worth": "A short illustrated story with its voice-over takes about 70."
+    },
+    "more": {
+      "title": "More credits",
+      "waiting": "Your request is with the team",
+      "asked": "Asked <time></time>. The answer will show here.",
+      "notYet": "You can ask the team for more once you have fewer than {credits, number} left."
+    },
+    "answered": {
+      "title": "What the team answered",
+      "approved": "Approved",
+      "declined": "Not this time",
+      "lifted": "Your limit was lifted: {name}",
+      "added": "{count, plural, one {# credit} other {# credits}} added",
+      "youAsked": "You asked: {reason}"
+    },
+    "recent": {
+      "title": "Recently",
+      "takenBack": "Taken back by the team",
+      "added": "Added by the team",
+      "givenBack": "Given back",
+      "refunded": {
+        "search": "Given back: library search that failed",
+        "plan": "Given back: story planned that failed",
+        "script": "Given back: script written that failed",
+        "revise": "Given back: script revised that failed",
+        "look": "Given back: look proposed that failed",
+        "sheet": "Given back: character sheet that failed",
+        "frame": "Given back: storyboard frame that failed",
+        "cover": "Given back: cover picture that failed",
+        "recording": "Given back: voice recording that failed",
+        "transcript": "Given back: video written down that failed",
+        "clips": "Given back: clips proposed that failed"
+      },
+      "made": "Made",
+      "times": "{label} × {count, number}",
+      "notCounted": "not counted"
+    }
+  },
+  "requests": {
+    "metaTitle": "Credit requests",
+    "title": "Credit requests",
+    "intro": "Creators who are running low ask here for more. Check that they are one of our partners, then add credits, lift their limit, or decline. They read your answer on their Credits page.",
+    "loading": "Loading the requests",
+    "waiting": "Waiting",
+    "nobody": "Nobody is waiting for an answer.",
+    "creators": "Creators",
+    "creatorsHelp": "Add credits to anyone, or type a number below zero to take some back. Someone with no limit, shown as {name}, is never stopped; what they make is still counted here."
+  },
+  "askForMore": {
+    "label": "What are you making, and who for?",
+    "placeholder": "I teach at … and I am making a series of short stories for …",
+    "help": "The team reads every request and answers here. Say who you are, the monastery, centre or organisation you work with, and what you want to make next.",
+    "submit": "Ask for more credits",
+    "length": "{used, number} / {most, number}",
+    "failed": "The request could not be sent. Try again."
+  },
+  "requestCard": {
+    "standing": "{balance}. Joined <joined></joined>.",
+    "credits": "Credits to add",
+    "note": "A note for them",
+    "noteHelp": "Optional. They read it on their Credits page beside the answer.",
+    "add": "Add {count, number} credits",
+    "addNone": "Add credits",
+    "lift": "Lift their limit",
+    "decline": "Decline",
+    "notSaved": "The answer could not be saved. Try again."
+  },
+  "creatorsList": {
+    "find": "Find by name or address",
+    "findLabel": "Find a creator by name or address",
+    "nobody": "Nobody by that name or address.",
+    "admin": "Admin",
+    "underneath": "{count, plural, one {# credit} other {# credits}} underneath",
+    "amountLabel": "Credits to add for {who}; below zero takes some back",
+    "add": "Add",
+    "takeBack": "Take back",
+    "lift": "Lift the limit",
+    "putBack": "Put the limit back",
+    "notSaved": "That could not be saved. Try again.",
+    "notChanged": "Not changed",
+    "added": "{count, plural, one {# credit} other {# credits}} added for {who}",
+    "takenBack": "{count, plural, one {# credit} other {# credits}} taken back from {who}",
+    "limitBack": "{who} has a limit again",
+    "limitLifted": "{who} has no limit now: {name}"
+  },
+  "used": {
+    "nothing": "Nothing made yet",
+    "item": "{label} × {count, number}",
+    "separator": ", ",
+    "summary": "{list}<total> ({count, plural, one {# credit} other {# credits}} in all)</total>",
+    "unlimited": "{name} (no limit)",
+    "left": "{count, plural, one {# credit} other {# credits}} left"
+  },
+  "actions": {
+    "notUnderstood": "That request was not understood. Reload the page and try again."
+  }
+}

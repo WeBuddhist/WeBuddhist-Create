@@ -1,0 +1,293 @@
+{
+  "page": {
+    "metaTitle": "Clipper",
+    "title": "Clipper",
+    "description": "Bring a long talk. It is written down, and the moments that stand on their own are proposed as clips for you to check and adjust.",
+    "howItWorks": {
+      "heading": "From one long video to clips you can post",
+      "bring": {
+        "title": "Bring a long talk",
+        "line": "A teaching, a talk or an interview you recorded."
+      },
+      "read": {
+        "title": "Read what was said",
+        "line": "It is written down for you, and clips are proposed from it."
+      },
+      "make": {
+        "title": "Make the clips you keep",
+        "line": "Shape each one for a phone, add captions, then download or post it."
+      }
+    },
+    "yourVideos": "Your videos"
+  },
+  "sourcePage": {
+    "metaTitle": "Clipper"
+  },
+  "actions": {
+    "notUnderstood": "That request was not understood. Reload the page and try again."
+  },
+  "askedFor": {
+    "about": "What should the clips be about? (optional)",
+    "aboutPlaceholder": "The story about the two monks, or anything on patience",
+    "howLong": "How long may a clip be?",
+    "lengths": {
+      "seconds90": "Up to 90 seconds",
+      "seconds180": "Up to 3 minutes"
+    }
+  },
+  "bringVideo": {
+    "notReady": {
+      "title": "Videos cannot be taken here yet",
+      "body": "The Clipper is not set up on this deployment."
+    },
+    "chooseAnother": "Choose another",
+    "bring": "Bring this video",
+    "notNow": "Not now",
+    "drop": "Drop a long video here",
+    "limits": "MP4 or MOV, up to {minutes, number} minutes and 4 GB.",
+    "choose": "Choose a video",
+    "notTaken": "That video was not taken",
+    "onItsWay": {
+      "notTaken": "{title} was not taken",
+      "dismiss": "Dismiss",
+      "stopped": "Stopped",
+      "goingUp": "Going up, {percent, number}%",
+      "keepOpen": "Keep this tab open until it is up. You can open the video while you wait."
+    }
+  },
+  "sourceList": {
+    "standing": {
+      "waiting": "On its way",
+      "listening": "Being written down",
+      "choosing": "Clips being chosen",
+      "failed": "Not written down",
+      "ready": "{count, plural, =0 {No clips yet} one {# clip} other {# clips}}"
+    },
+    "loading": "Loading your videos"
+  },
+  "sourceDesk": {
+    "problems": {
+      "refused": "The studio could not do that. Try again.",
+      "unreachable": "The studio could not be reached. Check your connection and try again."
+    },
+    "notHere": {
+      "notTaken": "{title} was not taken",
+      "gone": "This video is no longer in the studio",
+      "deleted": "It was deleted, perhaps in another tab.",
+      "bringAgain": "Bring it again",
+      "bring": "Bring a video"
+    },
+    "allVideos": "All videos",
+    "waits": {
+      "taking": {
+        "title": "Getting the talk ready to be written down",
+        "note": "Keep this tab open until it is done."
+      },
+      "writing": {
+        "title": "The talk is being written down",
+        "note": "An hour of talk takes a few minutes. You can use the rest of the studio meanwhile."
+      },
+      "choosing": {
+        "title": "Clips are being chosen",
+        "note": "The talk is written down. Its clips show here as soon as they are ready."
+      }
+    },
+    "runs": {
+      "long": "{length} long",
+      "goingUp": "Going up",
+      "keepOpen": "Keep this tab open"
+    },
+    "delete": {
+      "title": "Delete this video?",
+      "body": "The video, what was written down from it and its clips are removed from the studio. The file on your own device stays.",
+      "keep": "Keep it"
+    },
+    "loading": "Loading the video",
+    "videoTrouble": {
+      "differentFile": "That is a different file. Choose {filename}.",
+      "stopped": "The video stopped going up",
+      "unfinished": "The video is not up yet",
+      "missing": "The video is not in the studio",
+      "unfinishedBody": "If it is no longer going up from another tab, choose the file again to send it.",
+      "missingBody": "It never finished going up. Choose the file again to watch your clips here.",
+      "choose": "Choose the video file"
+    },
+    "astray": {
+      "title": "This video has not finished arriving",
+      "body": "If it is coming from another tab, keep that tab open. If that tab was closed, delete this video and bring it again."
+    },
+    "failed": {
+      "title": "This video could not be written down",
+      "unknown": "Something went wrong while listening to it.",
+      "bringAgain": "Delete it and bring the video again."
+    },
+    "video": {
+      "notYet": "The video can be watched here once it is in the studio."
+    },
+    "said": {
+      "title": "What was said",
+      "stopMarking": "Stop marking",
+      "markOwn": "Mark your own clip",
+      "pressFirst": "Press the first sentence of your clip.",
+      "pressLast": "Now press its last sentence. Starts at {start}.",
+      "marked": "{start} to {end} · {length}",
+      "add": "Add this clip",
+      "press": "Press a sentence to play the video from there.",
+      "pressTinted": "Press a sentence to play the video from there. <tint>Tinted sentences</tint> are in a clip.",
+      "unread": "What was said could not be read just now. Reload the page to try again.",
+      "loading": "Loading what was said"
+    },
+    "clips": {
+      "title": "Clips",
+      "proposeAgain": "Propose clips again",
+      "choosing": "New clips are being chosen. The ones you changed or marked stay.",
+      "noNew": "No new clips were proposed",
+      "none": "No clips were proposed",
+      "emptyTitle": "No clips yet",
+      "emptyBody": "Mark one yourself in what was said, or have clips proposed again.",
+      "hint": "Play each one. Open the ones you want to keep, to shape and make them."
+    },
+    "proposeAgain": {
+      "kept": "Clips you changed or marked yourself are kept. The other proposals are replaced.",
+      "submit": "Propose clips",
+      "notNow": "Not now"
+    }
+  },
+  "clipCard": {
+    "play": "Play {title}",
+    "stop": "Stop {title}",
+    "range": "{start} to {end}",
+    "open": "Open",
+    "close": "Close",
+    "openLabel": "Open {title}",
+    "closeLabel": "Close {title}",
+    "standing": {
+      "yours": "Yours",
+      "changedByYou": "Changed by you",
+      "waiting": "Waiting its turn",
+      "making": "Making, {percent, number}%",
+      "sending": "Sending",
+      "notMade": "Not made",
+      "made": "Made",
+      "changedSinceMade": "Changed since made"
+    },
+    "unreachable": "The studio could not be reached. Check your connection and try again.",
+    "whyProposed": "Why it was proposed:",
+    "startEnd": {
+      "title": "Start and end",
+      "note": "Each press moves an end by one sentence, and plays it.",
+      "start": "Start",
+      "end": "End",
+      "startEarlier": "Start of {title}: one sentence earlier",
+      "startLater": "Start of {title}: one sentence later",
+      "endEarlier": "End of {title}: one sentence earlier",
+      "endLater": "End of {title}: one sentence later",
+      "earlier": "One sentence earlier",
+      "later": "One sentence later"
+    },
+    "picture": "Picture",
+    "captions": "Captions",
+    "remove": {
+      "label": "Remove {title}",
+      "title": "Remove this clip?",
+      "body": "“{title}” and the video made of it are removed from the studio. A post that already carries the video keeps it.",
+      "keep": "Keep it",
+      "confirm": "Remove clip"
+    }
+  },
+  "clipCaptions": {
+    "write": "Write the words on the picture",
+    "hide": "Hide the words",
+    "check": "Check the words",
+    "checkChanged": "Check the words ({count, number} changed)",
+    "hint": "Play the clip to see them. Read them before you make it: a name or a term may have been heard wrongly.",
+    "nothing": "Nothing is shown here",
+    "lineLabel": "The words shown at {time}"
+  },
+  "clipPicture": {
+    "legend": "The picture of {title}",
+    "shapes": {
+      "upright-crop": {
+        "name": "Upright, cropped",
+        "hint": "Fills a phone screen"
+      },
+      "upright-blur": {
+        "name": "Upright, whole picture",
+        "hint": "Nothing is cut off"
+      },
+      "wide": {
+        "name": "As filmed",
+        "hint": "Stays as it is"
+      }
+    },
+    "left": "Left",
+    "right": "Right",
+    "focusLabel": "Which part of the picture {title} shows",
+    "closer": "Closer",
+    "wider": "Wider",
+    "spreadLabel": "How much of the picture {title} shows",
+    "widened": "A wider picture does not fill an upright clip: it sits on a blurred copy of itself, above and below.",
+    "frame": "The frame on the video shows what the clip keeps. If what matters does not fit, make it wider."
+  },
+  "clipMaker": {
+    "stillReading": "What was said is still being read. Try again in a moment.",
+    "differentFile": "That is a different file. Choose {filename}.",
+    "phases": {
+      "waiting": "Waiting for the clip before it",
+      "making": "Making the clip",
+      "sending": "Sending it to the studio"
+    },
+    "stop": "Stop making {title}",
+    "made": "Made, {size}",
+    "stale": "The video was made before you changed this clip.",
+    "fromFileNamed": "Clips are made on this computer, from the video file. You will be asked for {filename}.",
+    "fromFile": "Clips are made on this computer, from the video file. You will be asked for it.",
+    "makeAgain": "Make it again",
+    "make": "Make the clip",
+    "post": "Post this clip"
+  },
+  "editableTitle": {
+    "rename": "Rename {title}",
+    "titleOf": {
+      "video": "The video's title",
+      "clip": "The clip's title"
+    },
+    "keep": "Keep this title",
+    "leave": "Leave the title as it was"
+  },
+  "measures": {
+    "length": {
+      "minutesSeconds": "{minutes, number} min {seconds, number} sec",
+      "minutes": "{minutes, number} min",
+      "seconds": "{seconds, number} sec"
+    },
+    "size": {
+      "gb": "{value, number} GB",
+      "mb": "{value, number} MB",
+      "kb": "{value, number} KB"
+    }
+  },
+  "waiting": {
+    "label": "Where this video stands",
+    "steps": {
+      "taken": "The talk is taken from the video",
+      "written": "It is written down",
+      "proposed": "Clips are proposed"
+    },
+    "done": "(done)",
+    "now": "(now)",
+    "toCome": "(still to come)"
+  },
+  "refusals": {
+    "source": {
+      "type": "The Clipper takes MP4 and MOV video.",
+      "empty": "That file is empty.",
+      "tooLarge": "A video can be up to {limit}; this one is {size}.",
+      "tooLong": "A video can be up to {limit, number} minutes long; this one runs {minutes, number}."
+    },
+    "clip": {
+      "tooShort": "A clip is at least {seconds, number} seconds long.",
+      "tooLong": "A clip is at most {minutes, number} minutes long."
+    }
+  }
+}

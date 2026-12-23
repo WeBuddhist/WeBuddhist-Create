@@ -1,0 +1,62 @@
+{
+  "skipToContent": "Skip to content",
+  "site": {
+    "tagline": "From source text to every screen",
+    "description": "A creator studio for Buddhist teachings. Search the WeBuddhist library, write Buddhist stories grounded in it and publish them everywhere, on one canvas.",
+    "home": "{site} home"
+  },
+  "language": {
+    "label": "Language",
+    "choose": "Choose a language"
+  },
+  "appearance": {
+    "label": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "nav": {
+    "home": "Home",
+    "docs": "Docs",
+    "openStudio": "Open the studio",
+    "legal": "Legal"
+  },
+  "legal": {
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "dataDeletion": "Data deletion"
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "done": "Done",
+    "back": "Back",
+    "continue": "Continue",
+    "tryAgain": "Try again",
+    "copy": "Copy",
+    "copied": "Copied",
+    "remove": "Remove",
+    "download": "Download"
+  },
+  "error": {
+    "title": "This page did not load",
+    "body": "Something went wrong while getting it ready. Trying again is often enough; if it keeps happening, tell the team what you were doing.",
+    "reference": "Reference for the team: <code>{digest}</code>",
+    "goHome": "Go to the home page",
+    "studioHome": "Studio home"
+  },
+  "notFound": {
+    "metaTitle": "Page not found",
+    "title": "This page does not exist",
+    "body": "The address may be mistyped, or the page may have moved. Both of these still work.",
+    "goHome": "Go to the home page",
+    "openStudio": "Open the studio"
+  },
+  "status": {
+    "loading": "Loading",
+    "closeNotice": "Close this notice"
+  }
+}

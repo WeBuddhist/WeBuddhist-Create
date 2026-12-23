@@ -1,0 +1,96 @@
+{
+  "page": {
+    "metaTitle": "Library",
+    "loading": "Loading the page"
+  },
+  "search": {
+    "title": "What are you looking for?",
+    "intro": "Ask in your own words: a teaching, a theme, a saying you half remember. You get passages from the WeBuddhist library, each with its source, ready to quote or to build a story on.",
+    "noModel": {
+      "title": "The WeBuddhist library cannot be searched here yet",
+      "body": "This deployment has no AI model set up. Nothing is wrong with your account."
+    },
+    "noLibrary": {
+      "title": "The WeBuddhist library is not connected here",
+      "body": "Passages can be found once it is. Nothing is wrong with your account."
+    },
+    "label": "What you are looking for",
+    "send": "Search the WeBuddhist library",
+    "busy": "Searching the WeBuddhist library",
+    "placeholder": "What did the Buddha say about anger?",
+    "help": "Enter searches, Shift+Enter starts a new line. Passages are in English; ask in any language.",
+    "suggestionsLabel": "Things to look for",
+    "suggestions": {
+      "anger": {
+        "label": "What the Buddha said about anger",
+        "question": "What did the Buddha say about anger?"
+      },
+      "impermanence": {
+        "label": "Verses on impermanence",
+        "question": "Short verses on impermanence I could read at the end of a video"
+      },
+      "kindness": {
+        "label": "Loving-kindness",
+        "question": "Teachings on loving-kindness toward people who have hurt us"
+      },
+      "patience": {
+        "label": "Patience",
+        "question": "Passages on patience, for a talk to children"
+      }
+    },
+    "results": "Passages found",
+    "failed": "The search did not finish",
+    "nothing": "Nothing in the WeBuddhist library speaks to that. Try other words.",
+    "connectionLost": "The connection was lost before the search finished. Check that you are online and try again.",
+    "notStarted": "The search could not be started ({status}).",
+    "steps": {
+      "readQuestion": "Read your question",
+      "choosingSearch": "Choosing what to search for",
+      "choosingPassages": "Choosing the passages that answer",
+      "searched": "Searched the WeBuddhist library",
+      "passages": "{count, plural, one {# passage} other {# passages}}"
+    }
+  },
+  "passage": {
+    "read": "Read on WeBuddhist",
+    "showMore": "Show more<hidden> of passage {number}</hidden>",
+    "showLess": "Show less<hidden> of passage {number}</hidden>",
+    "copy": "Copy citation",
+    "write": "Write a story from this",
+    "copied": {
+      "title": "Copied",
+      "body": "The passage is on your clipboard, with its source and a link to read it."
+    },
+    "copyFailed": {
+      "title": "Could not copy",
+      "body": "The browser did not allow it. Select the passage and copy it by hand."
+    }
+  },
+  "trace": {
+    "noAnswer": "The WeBuddhist library did not answer",
+    "searched": "Searched the WeBuddhist library",
+    "searching": "Searching the WeBuddhist library",
+    "unreachable": "Could not reach the WeBuddhist library",
+    "stoppedSearching": "Stopped searching the WeBuddhist library",
+    "phrases": "{count, plural, one {# phrase} other {# phrases}}",
+    "phraseUnanswered": "<phrase>{query}</phrase>: the library did not answer",
+    "phraseNothing": "<phrase>{query}</phrase>: no text has these words",
+    "phraseList": "Phrases: {phrases}",
+    "separator": ", ",
+    "notKept": "The words searched for were not kept.",
+    "chose": "Chose {passages, plural, one {# passage} other {# passages}} from {texts, plural, one {# text} other {# texts}}",
+    "foundNone": "Found no passage to read",
+    "choosing": "Choosing passages",
+    "stoppedChoosing": "Stopped choosing passages",
+    "chosePlain": "Chose passages",
+    "noMatch": "no phrase matched",
+    "read": "Read {count, plural, one {# passage} other {# passages}}",
+    "reading": "Reading {count, plural, one {# passage} other {# passages}}",
+    "stoppedReading": "Stopped reading the passages",
+    "nothingNew": "nothing new",
+    "new": "{count, number} new",
+    "foundBy": "<text>{source}</text>, found by “{query}”",
+    "foundByEarlier": "<text>{source}</text>, found by “{query}”, seen in an earlier search",
+    "requests": "{count, plural, one {# request} other {# requests}} · {seconds, number, ::.0} s"
+  }
+}
