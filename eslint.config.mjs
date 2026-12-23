@@ -141,7 +141,7 @@ const eslintConfig = defineConfig([
             onlyIn: [
               "^lib/publish/worker\\.ts$",
               "^lib/social-accounts\\.ts$",
-              "^app/studio/publish/accounts/actions\\.ts$",
+              "^app/\\[locale\\]/studio/publish/accounts/actions\\.ts$",
               "^app/api/connect/",
               ...TEST_FILES,
             ],

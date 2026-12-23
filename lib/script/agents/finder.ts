@@ -7,7 +7,7 @@ import { MAX_SEARCHES, MAX_STEPS, RUN_LIMIT_MS, RunError, SEARCH_LIMIT_MS, type 
 import { scriptModel, type ScriptModel } from "@/lib/script/model"
 import type { ScriptSource } from "@/lib/script/rules"
 
-/* The Library tool's agent (app/studio/library), kept beside the story
+/* The Library tool's agent (app/[locale]/studio/library), kept beside the story
    agents because only the files here know the AI SDK. A creator asks in
    their own words ("what did the Buddha say about anger?") and is
    answered with passages of the WeBuddhist library to quote, each with a

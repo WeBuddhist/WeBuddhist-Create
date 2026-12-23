@@ -3,6 +3,8 @@
    this, so nothing here may touch the server. Who is signed in is
    lib/session.ts and lib/auth.ts. */
 
+import { splitLocale } from "@/i18n/locales"
+
 /** Our sign-in page. */
 export const LOGIN_PATH = "/login"
 
@@ -24,7 +26,8 @@ export function safeReturnTo(value: string | string[] | null | undefined): strin
   if (!path || !path.startsWith("/") || path.startsWith("//") || /[\\\r\n]/.test(path)) {
     return DEFAULT_RETURN_TO
   }
-  if (path === LOGIN_PATH || path.startsWith(`${LOGIN_PATH}?`)) return DEFAULT_RETURN_TO
+  // In any language: "/hi/login" is the sign-in page too.
+  if (splitLocale(path.split(/[?#]/)[0]).pathname === LOGIN_PATH) return DEFAULT_RETURN_TO
   return path
 }
 

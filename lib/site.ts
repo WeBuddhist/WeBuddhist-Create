@@ -25,13 +25,16 @@ export const legal = {
   /** Where privacy questions and deletion requests go. Someone must read it. */
   email: "contact@dharmaduta.in",
   /** Shown on each page. Change it when the page's meaning changes. */
-  updated: "16 December 2026",
+  updated: "23 December 2026",
   /** How many calendar days a deletion request may take. YouTube's rules
       allow seven (Developer Policies III.E.4.g). */
   deletionDays: 7,
+  /** `id` is the page's name in the messages (common.legal), which is what
+      a page shows; `label` is its English name, for anything that is not a
+      page in a language. */
   pages: [
-    { href: "/privacy", label: "Privacy Policy" },
-    { href: "/terms", label: "Terms of Service" },
-    { href: "/data-deletion", label: "Data deletion" },
+    { id: "privacy", href: "/privacy", label: "Privacy Policy" },
+    { id: "terms", href: "/terms", label: "Terms of Service" },
+    { id: "dataDeletion", href: "/data-deletion", label: "Data deletion" },
   ],
 } as const

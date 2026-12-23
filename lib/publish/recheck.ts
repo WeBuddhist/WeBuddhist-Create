@@ -28,7 +28,7 @@ import { accountsToRecheck, askNetworkAgain, saveAccountCheck, type AccountToRec
    rule for a YouTube channel the studio may no longer hold.
 
    The privacy policy promises all of this in these words
-   (app/(legal)/privacy/page.tsx); change them together. */
+   (app/[locale]/(legal)/privacy/page.tsx); change them together. */
 
 const DAY_MS = 24 * 60 * 60_000
 /** How long a check is good for. */
