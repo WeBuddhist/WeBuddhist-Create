@@ -1,9 +1,10 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 
-import { grantCreditsAction, setUnlimitedAction } from "@/app/studio/credits/actions"
-import { balanceInWords, Used } from "@/components/credits/used"
+import { grantCreditsAction, setUnlimitedAction } from "@/app/[locale]/studio/credits/actions"
+import { useBalanceInWords } from "@/components/credits/used"
 import { MagnifyingGlassIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -12,12 +13,13 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import type { CreatorView } from "@/lib/credits"
 import { creditsChanged } from "@/lib/credits/changed"
-import { creditsInWords, MAX_GRANT, NO_LIMIT_NAME } from "@/lib/credits/rules"
+import { MAX_GRANT } from "@/lib/credits/rules"
 
 /* Everyone who has signed in, for an admin to add credits to, take some
    back from, or lift the limit for, without waiting to be asked. The box
    above narrows the list by name or address. */
 export function CreatorsList({ creators }: { creators: CreatorView[] }) {
+  const t = useTranslations("credits.creatorsList")
   const [looking, setLooking] = useState("")
   const wanted = looking.trim().toLowerCase()
   const shown = wanted
@@ -35,13 +37,13 @@ export function CreatorsList({ creators }: { creators: CreatorView[] }) {
           type="search"
           value={looking}
           onChange={(event) => setLooking(event.target.value)}
-          placeholder="Find by name or address"
-          aria-label="Find a creator by name or address"
+          placeholder={t("find")}
+          aria-label={t("findLabel")}
           className="ps-8"
         />
       </div>
       {shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nobody by that name or address.</p>
+        <p className="text-sm text-muted-foreground">{t("nobody")}</p>
       ) : (
         <ul className="divide-y rounded-lg border">
           {shown.map((creator) => (
@@ -54,6 +56,9 @@ export function CreatorsList({ creators }: { creators: CreatorView[] }) {
 }
 
 function Creator({ creator }: { creator: CreatorView }) {
+  const t = useTranslations("credits.creatorsList")
+  const noLimit = useTranslations("credits.noLimit")("name")
+  const balanceInWords = useBalanceInWords()
   const [credits, setCredits] = useState("")
   const [doing, setDoing] = useState<"credits" | "limit" | null>(null)
   const amount = Number(credits)
@@ -62,9 +67,9 @@ function Creator({ creator }: { creator: CreatorView }) {
 
   async function run(what: "credits" | "limit", work: () => Promise<{ ok: true } | { ok: false; message: string }>, done: string) {
     setDoing(what)
-    const result = await work().catch(() => ({ ok: false as const, message: "That could not be saved. Try again." }))
+    const result = await work().catch(() => ({ ok: false as const, message: t("notSaved") }))
     setDoing(null)
-    if (!result.ok) return toast.add({ type: "error", title: "Not changed", description: result.message })
+    if (!result.ok) return toast.add({ type: "error", title: t("notChanged"), description: result.message })
     toast.add({ type: "success", title: done })
     if (what === "credits") setCredits("")
     // The admin's own row in the sidebar may be the one that changed.
@@ -78,18 +83,15 @@ function Creator({ creator }: { creator: CreatorView }) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="truncate text-sm font-medium">{who}</span>
           {creator.admin ? (
-            <Badge variant="secondary">Admin</Badge>
+            <Badge variant="secondary">{t("admin")}</Badge>
           ) : creator.lifted ? (
-            <Badge variant="secondary">{NO_LIMIT_NAME}</Badge>
+            <Badge variant="secondary">{noLimit}</Badge>
           ) : null}
           <span className="text-xs text-muted-foreground tabular-nums">
-            {creator.admin || creator.lifted ? `${creditsInWords(creator.credits)} underneath` : balanceInWords(creator)}
+            {creator.admin || creator.lifted ? t("underneath", { count: creator.credits }) : balanceInWords(creator)}
           </span>
         </div>
         {creator.name ? <span className="truncate text-xs text-muted-foreground">{creator.email}</span> : null}
-        <span className="text-xs text-muted-foreground">
-          <Used creator={creator} />
-        </span>
       </div>
 
       <form
@@ -100,7 +102,7 @@ function Creator({ creator }: { creator: CreatorView }) {
           void run(
             "credits",
             () => grantCreditsAction(creator.id, amount),
-            amount > 0 ? `${creditsInWords(amount)} added for ${who}` : `${creditsInWords(-amount)} taken back from ${who}`,
+            amount > 0 ? t("added", { count: amount, who }) : t("takenBack", { count: -amount, who }),
           )
         }}
       >
@@ -113,13 +115,13 @@ function Creator({ creator }: { creator: CreatorView }) {
           value={credits}
           onChange={(event) => setCredits(event.target.value)}
           placeholder="100"
-          aria-label={`Credits to add for ${who}; below zero takes some back`}
+          aria-label={t("amountLabel", { who })}
           className="w-20"
           disabled={busy}
         />
         <Button type="submit" variant="outline" disabled={busy || !amountFits}>
           {doing === "credits" ? <Spinner data-icon="inline-start" /> : null}
-          {amountFits && amount < 0 ? "Take back" : "Add"}
+          {amountFits && amount < 0 ? t("takeBack") : t("add")}
         </Button>
         {creator.admin ? null : (
           <Button
@@ -130,12 +132,12 @@ function Creator({ creator }: { creator: CreatorView }) {
               void run(
                 "limit",
                 () => setUnlimitedAction(creator.id, !creator.lifted),
-                creator.lifted ? `${who} has a limit again` : `${who} has no limit now: ${NO_LIMIT_NAME}`,
+                creator.lifted ? t("limitBack", { who }) : t("limitLifted", { who, name: noLimit }),
               )
             }
           >
             {doing === "limit" ? <Spinner data-icon="inline-start" /> : null}
-            {creator.lifted ? "Put the limit back" : "Lift the limit"}
+            {creator.lifted ? t("putBack") : t("lift")}
           </Button>
         )}
       </form>

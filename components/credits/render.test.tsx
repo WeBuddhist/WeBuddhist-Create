@@ -14,7 +14,7 @@ import type { CreditsSummary } from "@/lib/credits/rules"
    without throwing, and say what they should. It does not click
    anything. The actions are server code, so they are stood in for. */
 
-vi.mock("@/app/studio/credits/actions", () => ({
+vi.mock("@/app/[locale]/studio/credits/actions", () => ({
   askForMoreAction: vi.fn(),
   decideRequestAction: vi.fn(),
   grantCreditsAction: vi.fn(),
@@ -125,7 +125,9 @@ describe("the credits' screens", () => {
         ]}
       />,
     ).replace(/<!-- -->/g, "")
-    expect(html).toContain("Nothing made yet")
+    // What each creator has made is for the requests above, not for this list.
+    expect(html).not.toContain("Nothing made yet")
+    expect(html).not.toContain("credits in all")
     expect(html.match(/Lift the limit/g)).toHaveLength(1)
     expect(html.match(/Put the limit back/g)).toHaveLength(1)
     expect(html.match(/>Add</g)).toHaveLength(3)

@@ -1,9 +1,10 @@
 "use client"
 
 import { useId, useState } from "react"
+import { useTranslations } from "next-intl"
 
-import { decideRequestAction } from "@/app/studio/credits/actions"
-import { balanceInWords, Used } from "@/components/credits/used"
+import { decideRequestAction } from "@/app/[locale]/studio/credits/actions"
+import { useBalanceInWords, Used } from "@/components/credits/used"
 import { LocalTime } from "@/components/local-time"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -20,6 +21,8 @@ type Answer = "credits" | "unlimited" | "decline"
    made, their reason, and the three answers, each with a note the creator
    reads. Once it is answered the page is rendered again without it. */
 export function RequestCard({ request }: { request: WaitingRequest }) {
+  const t = useTranslations("credits.requestCard")
+  const balanceInWords = useBalanceInWords()
   const id = useId()
   const { creator } = request
   const [credits, setCredits] = useState(String(DEFAULT_GRANT))
@@ -40,7 +43,7 @@ export function RequestCard({ request }: { request: WaitingRequest }) {
         : how === "unlimited"
           ? { approve: true, unlimited: true, reply: note }
           : { approve: false, reply: note },
-    ).catch(() => ({ ok: false as const, message: "The answer could not be saved. Try again." }))
+    ).catch(() => ({ ok: false as const, message: t("notSaved") }))
     setAnswering(null)
     if (!result.ok) return setRefusal(result.message)
     // One fewer is waiting: the sidebar's count follows.
@@ -57,7 +60,7 @@ export function RequestCard({ request }: { request: WaitingRequest }) {
           <LocalTime iso={request.askedAt} className="ms-auto text-xs text-muted-foreground" />
         </div>
         <p className="text-xs text-muted-foreground">
-          {balanceInWords(creator)}. Joined <LocalTime iso={creator.joinedAt} />.
+          {t.rich("standing", { balance: balanceInWords(creator), joined: () => <LocalTime iso={creator.joinedAt} /> })}
         </p>
         <p className="text-xs text-muted-foreground">
           <Used creator={creator} />
@@ -68,7 +71,7 @@ export function RequestCard({ request }: { request: WaitingRequest }) {
 
       <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
         <Field>
-          <FieldLabel htmlFor={`${id}-credits`}>Credits to add</FieldLabel>
+          <FieldLabel htmlFor={`${id}-credits`}>{t("credits")}</FieldLabel>
           <Input
             id={`${id}-credits`}
             type="number"
@@ -82,7 +85,7 @@ export function RequestCard({ request }: { request: WaitingRequest }) {
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-reply`}>A note for them</FieldLabel>
+          <FieldLabel htmlFor={`${id}-reply`}>{t("note")}</FieldLabel>
           <Textarea
             id={`${id}-reply`}
             value={reply}
@@ -92,7 +95,7 @@ export function RequestCard({ request }: { request: WaitingRequest }) {
             disabled={busy}
             aria-describedby={`${id}-reply-about`}
           />
-          <FieldDescription id={`${id}-reply-about`}>Optional. They read it on their Credits page beside the answer.</FieldDescription>
+          <FieldDescription id={`${id}-reply-about`}>{t("noteHelp")}</FieldDescription>
         </Field>
       </div>
 
@@ -101,15 +104,15 @@ export function RequestCard({ request }: { request: WaitingRequest }) {
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" disabled={busy || !amountFits} onClick={() => void answer("credits")}>
           {answering === "credits" ? <Spinner data-icon="inline-start" /> : null}
-          Add {amountFits ? amount.toLocaleString("en") : ""} credits
+          {amountFits ? t("add", { count: amount }) : t("addNone")}
         </Button>
         <Button type="button" variant="outline" disabled={busy} onClick={() => void answer("unlimited")}>
           {answering === "unlimited" ? <Spinner data-icon="inline-start" /> : null}
-          Lift their limit
+          {t("lift")}
         </Button>
         <Button type="button" variant="ghost" className="ms-auto" disabled={busy} onClick={() => void answer("decline")}>
           {answering === "decline" ? <Spinner data-icon="inline-start" /> : null}
-          Decline
+          {t("decline")}
         </Button>
       </div>
     </li>
