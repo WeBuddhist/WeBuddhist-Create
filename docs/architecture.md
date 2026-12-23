@@ -840,6 +840,56 @@ browser. The ticker runs `runDueSources` on every pass and
 `cleanUpSources` hourly: a source still `waiting` after a day is deleted,
 and a deleted one is removed a day later.
 
+## Credits
+
+The studio is free, so what the AI makes for a creator is rationed.
+`users.credits` is what a creator has left, and `lib/credits.ts` is the
+only reader and writer of it, of `credit_events` and of
+`credit_requests`. What each thing takes is in `lib/credits/rules.ts`,
+which is safe to import in the browser.
+
+**Taken at the start, returned on failure.** Whatever asks something of
+the AI calls `charge` in the transaction that opens its row
+(`startScript`, `startFrames`, `startClips`, `startSheet`, `startCover`,
+`startListening`, `proposeAgain`), or just before the call when there is
+no row (the look, a library search). The user's row is locked while the
+balance is checked, so two requests at once cannot both slip under it,
+and work for several things at once (every scene of a storyboard) is
+admitted whole or not at all. A creator who cannot pay gets
+`OutOfCredits`, which `withUser` answers as `402` with a message. When a
+failure is recorded (`failScript`, `failFrame` and the rest, `giveUp` in
+the Clipper), `refund` returns the credits of that row's last spend. A
+refund names the spend it returns, and the index on `refund_of` allows
+one refund a spend, so a failure recorded twice returns once.
+
+Charging at the end would be simpler, but a creator can start many
+things before the first one finishes, and all of them would have been
+admitted against the same balance.
+
+**What is not returned** is work that never recorded its failure: the
+service restarted under it and it reads as failed only by its age. An
+admin adds those back by hand.
+
+**No limit.** `ADMIN_EMAILS` names the admins. An admin, and anyone an
+admin has lifted the limit for (`users.credits_unlimited`), is never
+refused and never charged; their spends are still written, with `counted`
+false. The day's limits in each tool's rules apply to them as to everyone.
+
+**Asking for more.** `askForMore` opens a `credit_requests` row with the
+creator's reason; a partial unique index allows one that is waiting. An
+admin's `decide` closes it with credits, with the limit lifted, or with a
+no, and a reply. `grant` and `setUnlimited` are the same without a
+request. Every one of them checks `isAdmin` itself, whatever page or
+action called it.
+
+**The pages.** `/studio/credits` is the creator's: the balance, the
+request, the answers, the prices. `/studio/credits/requests` is the
+admins', and `notFound()` for anyone else. The sidebar's rows
+(`components/studio/credits-rows.tsx`) read `/api/credits` and read it
+again when `creditsChanged()` is said in the tab (`lib/credits/changed.ts`):
+after any mutation settles, after a streamed run or search ends, and
+after a video is handed over.
+
 ## Under Next.js 16 with Cache Components
 
 - Anything that reads the session, the database, `params` or `searchParams` sits inside `<Suspense>`. The studio's frame and each page's heading are static; the rest streams in.

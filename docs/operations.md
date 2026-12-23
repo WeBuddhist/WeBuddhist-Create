@@ -166,6 +166,29 @@ as failed on its page, with a reason. `clipper: the transcriber answered
 <a> to <b> could not be read` means one section of a long talk was
 skipped and the proposals come from the others.
 
+## Credits
+
+The studio charges nobody, so what a creator can have the AI make is
+rationed in credits, about a cent of the studio's cost each. Everyone
+starts with 100 (`STARTING_CREDITS` in `lib/credits/rules.ts`, which also
+holds what each thing takes). A creator with fewer than 30 left can ask
+for more with a reason, and an admin answers by hand, after checking that
+they are one of the organisation's partners.
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `ADMIN_EMAILS` | The sign-in addresses of the people who answer requests, separated by commas | Nobody can answer a request, and nobody is without a limit |
+
+- **Admins.** An address in `ADMIN_EMAILS` has no limit of its own, sees **Credit requests** in the studio's menu with the number waiting, and can open `/studio/credits/requests`. For anyone else that page does not exist. The setting is read on every request, but Render restarts the service when it changes.
+- **Answering a request.** On that page: add credits (100 is offered), lift the creator's limit, or decline, each with a note the creator reads on their Credits page. Nothing tells an admin that a request has arrived except the number in the menu, so look there.
+- **Without being asked.** The same page lists everyone who has signed in. Add credits to anyone, type a number below zero to take some back, or lift a limit and put it back. This is how a head of a partner organisation is given no limit before they ever run out.
+- **"Immeasurable"** is what the studio calls having no limit, wherever it shows it as a name: the menu, the Credits page, the badge in the admins' list. The word and its one line of explanation are `NO_LIMIT_NAME` and `NO_LIMIT_MEANS` in `lib/credits/rules.ts`.
+- **No limit is not no record.** What an admin or a creator without a limit makes is still written to `credit_events`, with `counted` false, so the page shows what each person's use came to.
+- **The day's limits still apply** to everyone, whatever their credits: runs, pictures, recordings, videos and proposals in 24 hours, as before. They are the guard against a runaway bill; credits are the ration.
+- **Refunds.** Work that fails gives its credits back when the failure is recorded. Work cut off by a restart, which reads as failed only because it is old, does not: if a creator says credits went missing after a deploy, add them back on the admins' page.
+- **Migration.** The two tables and the two columns on `users` arrive with `drizzle/0017_credits.sql`. Every creator already there gets 100 credits and a limit. It only adds, so the version already running is not disturbed by it; the version with credits cannot run without it, because every signed-in page reads the new columns with the creator's row.
+- **Changing a price or the starting amount** is a change to `lib/credits/rules.ts` and a deploy. A new starting amount also needs a migration, because it is the column's default; it does not change what anyone already has. The creators' guide (`content/docs/credits.mdx`) repeats the numbers and is changed by hand.
+
 ## Before a network's review passes
 
 Instagram, Facebook, Threads and YouTube each need the platform's review
