@@ -1,15 +1,17 @@
 "use client"
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { Link } from "@/i18n/navigation"
+import { usePathname } from "@/i18n/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
+import { useTranslations } from "next-intl"
 
 import type { CreditsResponse } from "@/app/api/credits/route"
 import { CreditsMark } from "@/components/credits/credits-mark"
 import { UsersThreeIcon } from "@/components/icons"
+import { hidden } from "@/components/studio/hidden"
 import { onCreditsChanged } from "@/lib/credits/changed"
-import { CREDITS_ADMIN_HREF, CREDITS_HREF, NO_LIMIT_NAME } from "@/lib/credits/rules"
+import { CREDITS_ADMIN_HREF, CREDITS_HREF } from "@/lib/credits/rules"
 import { cn } from "@/lib/utils"
 
 /* The creator's credits, at the foot of the studio's sidebar: what is
@@ -58,6 +60,7 @@ export function CurrentCreditsRows(props: Omit<Props, "pathname">) {
 
 export function CreditsRows({ row, pathname, onNavigate }: Props) {
   const { data } = useCredits()
+  const t = useTranslations("studio.credits")
   const onAdmin = Boolean(pathname?.startsWith(CREDITS_ADMIN_HREF))
   const onCredits = pathname === CREDITS_HREF
 
@@ -67,19 +70,17 @@ export function CreditsRows({ row, pathname, onNavigate }: Props) {
       {data?.admin ? (
         <Link href={CREDITS_ADMIN_HREF} onClick={onNavigate} aria-current={onAdmin ? "page" : undefined} className={row}>
           <UsersThreeIcon aria-hidden className={cn("size-4 shrink-0", onAdmin ? "text-primary" : "text-muted-foreground")} />
-          Credit requests
+          {t("requests")}
           {data.waiting > 0 ? (
             <span className="ms-auto bg-primary/10 px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-primary tabular-nums">
-              <span className="sr-only">, </span>
-              {data.waiting}
-              <span className="sr-only"> waiting</span>
+              {t.rich("waiting", { count: data.waiting, hidden })}
             </span>
           ) : null}
         </Link>
       ) : null}
       <Link href={CREDITS_HREF} onClick={onNavigate} aria-current={onCredits ? "page" : undefined} className={row}>
         <CreditsMark aria-hidden className="size-4 shrink-0" />
-        Credits
+        {t("label")}
         {data ? (
           <span
             className={cn(
@@ -87,15 +88,8 @@ export function CreditsRows({ row, pathname, onNavigate }: Props) {
               !data.unlimited && data.credits === 0 ? "font-medium text-destructive" : "text-muted-foreground",
             )}
           >
-            <span className="sr-only">: </span>
-            {data.unlimited ? (
-              <>
-                {NO_LIMIT_NAME}
-                <span className="sr-only"> (no limit)</span>
-              </>
-            ) : (
-              `${data.credits.toLocaleString("en")} left`
-            )}
+            {/* The name for no limit is each language's own here (lib/credits/rules.ts has the English, NO_LIMIT_NAME), with what it means for anyone who cannot see how it is set. */}
+            {data.unlimited ? t.rich("unlimited", { hidden }) : t.rich("left", { count: data.credits, hidden })}
           </span>
         ) : null}
       </Link>

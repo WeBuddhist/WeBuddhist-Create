@@ -1,15 +1,18 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { ArrowRightIcon, BookOpenIcon, TextAlignLeftIcon, type Icon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LocalTime } from "@/components/local-time"
+import { useDurationText } from "@/components/script/duration"
 import { bookFonts } from "@/components/storybook/fonts"
+import { hidden } from "@/components/studio/hidden"
+import type { StudioBadge } from "@/components/studio/tools"
 import { CoverView } from "@/components/storybook/opening"
 import type { ScriptCard } from "@/lib/scripts"
-import { durationLabel } from "@/lib/script/rules"
 import type { StorybookCard } from "@/lib/storybooks"
 import { cn } from "@/lib/utils"
 
@@ -33,20 +36,21 @@ type Props = {
 }
 
 export function StoryDesk({ scripts, storybooks, directory }: Props) {
+  const t = useTranslations("studio.storyDesk")
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] gap-4">
       <Panel
         id="desk-scripts"
-        title="My scripts"
-        more={{ href: "/studio/script/scripts", label: "All scripts" }}
+        title={t("scripts.title")}
+        more={{ href: "/studio/script/scripts", label: t("scripts.more") }}
         empty={
           scripts.length === 0
             ? {
                 icon: TextAlignLeftIcon,
-                title: "No scripts yet",
-                text: "Every story you write is kept here.",
+                title: t("scripts.emptyTitle"),
+                text: t("scripts.emptyText"),
                 href: "/studio/script",
-                label: "Write a story",
+                label: t("scripts.emptyAction"),
               }
             : null
         }
@@ -60,17 +64,17 @@ export function StoryDesk({ scripts, storybooks, directory }: Props) {
 
       <Panel
         id="desk-storybooks"
-        title="Storybooks"
-        badge="New"
-        more={{ href: "/studio/script/storybooks", label: "All storybooks" }}
+        title={t("storybooks.title")}
+        badge="new"
+        more={{ href: "/studio/script/storybooks", label: t("storybooks.more") }}
         empty={
           storybooks.length === 0
             ? {
                 icon: BookOpenIcon,
-                title: "No storybooks yet",
-                text: "Turn a story into a picture book once every scene on its storyboard has its picture.",
+                title: t("storybooks.emptyTitle"),
+                text: t("storybooks.emptyText"),
                 href: "/studio/script/scripts",
-                label: "Choose a story",
+                label: t("storybooks.emptyAction"),
               }
             : null
         }
@@ -93,10 +97,14 @@ export function StoryDesk({ scripts, storybooks, directory }: Props) {
       </Panel>
 
       {directory.length > 0 ? (
-        <Panel id="desk-directory" title="From the directory" more={{ href: "/studio/script/directory", label: "Open the directory" }}>
+        <Panel id="desk-directory" title={t("directory.title")} more={{ href: "/studio/script/directory", label: t("directory.more") }}>
           <ul className="flex flex-1 flex-col divide-y">
             {directory.map((script) => (
-              <ScriptRow key={script.id} script={script} meta={<span className="min-w-0 truncate">By {script.authorName}</span>} />
+              <ScriptRow
+                key={script.id}
+                script={script}
+                meta={<span className="min-w-0 truncate">{t("directory.by", { name: script.authorName })}</span>}
+              />
             ))}
           </ul>
         </Panel>
@@ -109,7 +117,7 @@ type PanelProps = {
   id: string
   title: string
   /** A word beside the title, as the sidebar marks the same place. */
-  badge?: string
+  badge?: StudioBadge
   more: { href: string; label: string }
   /** What to say, and what to do, when there is none; null when there are some. */
   empty?: { icon: Icon; title: string; text: string; href: string; label: string } | null
@@ -117,6 +125,7 @@ type PanelProps = {
 }
 
 function Panel({ id, title, badge, more, empty, children }: PanelProps) {
+  const t = useTranslations("studio.badges")
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col overflow-hidden rounded-lg border">
       <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-4 py-2.5">
@@ -124,8 +133,7 @@ function Panel({ id, title, badge, more, empty, children }: PanelProps) {
           {title}
           {badge ? (
             <span className="bg-primary/10 px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-primary">
-              <span className="sr-only">, </span>
-              {badge}
+              {t.rich(badge, { hidden })}
             </span>
           ) : null}
         </h3>
@@ -166,6 +174,7 @@ function Panel({ id, title, badge, more, empty, children }: PanelProps) {
 /* One script: its title on a line, and under it where it stands or who
    wrote it, how long it runs and when. The whole row opens the script. */
 function ScriptRow({ script, meta }: { script: ScriptCard; meta: ReactNode }) {
+  const length = useDurationText()
   return (
     <li className="flex min-w-0">
       <Link
@@ -176,7 +185,7 @@ function ScriptRow({ script, meta }: { script: ScriptCard; meta: ReactNode }) {
         <p className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
           {meta}
           <span className="flex items-center gap-1.5">
-            {durationLabel(script.durationSeconds)}
+            {length(script.durationSeconds)}
             <span aria-hidden>·</span>
             <LocalTime iso={script.at} />
           </span>
@@ -188,18 +197,20 @@ function ScriptRow({ script, meta }: { script: ScriptCard; meta: ReactNode }) {
 
 /* Where one of the creator's own scripts stands, in the words My scripts uses. */
 function Standing({ script }: { script: ScriptCard }) {
-  if (script.status === "generating") return <Badge variant="outline">Being written</Badge>
-  if (script.status === "briefed") return <Badge variant="outline">Planned, not written</Badge>
-  if (script.status === "failed") return <Badge variant="destructive">Not written</Badge>
-  if (script.shared) return <Badge>Shared</Badge>
+  const t = useTranslations("studio.storyDesk.standing")
+  if (script.status === "generating") return <Badge variant="outline">{t("generating")}</Badge>
+  if (script.status === "briefed") return <Badge variant="outline">{t("briefed")}</Badge>
+  if (script.status === "failed") return <Badge variant="destructive">{t("failed")}</Badge>
+  if (script.shared) return <Badge>{t("shared")}</Badge>
   return null
 }
 
 /** The story desk in outline: two panels, a heading and a few rows each. */
 export function StoryDeskSkeleton() {
+  const t = useTranslations("studio.storyDesk")
   return (
     <div role="status" className="grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] gap-4">
-      <span className="sr-only">Loading your stories</span>
+      <span className="sr-only">{t("loading")}</span>
       {[0, 1].map((panel) => (
         <div key={panel} className="flex flex-col overflow-hidden rounded-lg border">
           <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">

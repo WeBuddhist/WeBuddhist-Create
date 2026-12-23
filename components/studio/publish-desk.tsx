@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { ArrowRightIcon, CalendarBlankIcon, ImagesIcon, PencilSimpleIcon, type Icon } from "@/components/icons"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -7,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { LocalTime } from "@/components/local-time"
 import { MediaThumb } from "@/components/publish/media-thumb"
 import { NetworkMark } from "@/components/publish/network-mark"
+import { hidden } from "@/components/studio/hidden"
 import type { PostView } from "@/lib/posts"
 import { networkName } from "@/lib/publish/registry"
 import { cn } from "@/lib/utils"
@@ -31,45 +33,38 @@ type Props = {
 }
 
 export function PublishDesk({ scheduled, drafts }: Props) {
+  const t = useTranslations("studio.publishDesk")
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] gap-4">
       <Panel
         id="desk-scheduled"
-        title="Up next"
+        title={t("scheduled.title")}
         count={scheduled.length}
-        more={{ href: `${GALLERY}/calendar`, label: "Open the calendar" }}
+        more={{ href: `${GALLERY}/calendar`, label: t("scheduled.more") }}
         empty={{
           icon: CalendarBlankIcon,
-          title: "No scheduled posts",
-          text: "Nothing is on the schedule.",
+          title: t("scheduled.emptyTitle"),
+          text: t("scheduled.emptyText"),
           href: "/studio/publish",
-          label: "Schedule a post",
+          label: t("scheduled.emptyAction"),
         }}
         posts={scheduled}
-        when={(post) => (
-          <>
-            Goes out <LocalTime iso={post.scheduledAt ?? post.updatedAt} />
-          </>
-        )}
+        when={(post) => t.rich("scheduled.when", { time: () => <LocalTime iso={post.scheduledAt ?? post.updatedAt} /> })}
       />
       <Panel
         id="desk-drafts"
-        title="Drafts"
+        title={t("drafts.title")}
         count={drafts.length}
-        more={{ href: `${GALLERY}?show=drafts`, label: "All drafts" }}
+        more={{ href: `${GALLERY}?show=drafts`, label: t("drafts.more") }}
         empty={{
           icon: PencilSimpleIcon,
-          title: "No drafts",
-          text: "Nothing is waiting to be finished.",
+          title: t("drafts.emptyTitle"),
+          text: t("drafts.emptyText"),
           href: "/studio/publish",
-          label: "Write a post",
+          label: t("drafts.emptyAction"),
         }}
         posts={drafts}
-        when={(post) => (
-          <>
-            Edited <LocalTime iso={post.updatedAt} />
-          </>
-        )}
+        when={(post) => t.rich("drafts.when", { time: () => <LocalTime iso={post.updatedAt} /> })}
       />
     </div>
   )
@@ -90,16 +85,14 @@ type PanelProps = {
 }
 
 function Panel({ id, title, count, more, empty, posts, when }: PanelProps) {
+  const t = useTranslations("studio.publishDesk")
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col overflow-hidden rounded-lg border">
       <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-4 py-2.5">
         <h2 id={id} className="flex items-baseline gap-1.5 text-sm font-medium">
           {title}
           {count > 0 ? (
-            <span className="text-xs font-normal text-muted-foreground tabular-nums">
-              {count}
-              <span className="sr-only"> shown</span>
-            </span>
+            <span className="text-xs font-normal text-muted-foreground tabular-nums">{t.rich("shown", { count, hidden })}</span>
           ) : null}
         </h2>
         <Link
@@ -144,6 +137,7 @@ function Panel({ id, title, count, more, empty, posts, when }: PanelProps) {
    and the time; its first file as a small picture at the end. The whole
    row opens the post. */
 function Row({ post, when }: { post: PostView; when: ReactNode }) {
+  const t = useTranslations("studio.publishDesk")
   const title = post.targets.map((target) => (typeof target.options.title === "string" ? target.options.title.trim() : "")).find(Boolean)
   const text = title || post.body.trim() || post.targets.find((target) => target.bodyOverride?.trim())?.bodyOverride?.trim() || ""
   // One mark per network, not per account: a post to two Facebook pages is still one Facebook post.
@@ -156,7 +150,7 @@ function Row({ post, when }: { post: PostView; when: ReactNode }) {
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className={cn("truncate text-sm", !text && "text-muted-foreground")}>
-            {text || (post.media.length > 0 ? "No text" : "Empty draft")}
+            {text || (post.media.length > 0 ? t("noText") : t("emptyDraft"))}
           </p>
           <p className="flex min-h-4 items-center gap-2 text-xs text-muted-foreground tabular-nums">
             {networks.length > 0 ? (
@@ -172,8 +166,7 @@ function Row({ post, when }: { post: PostView; when: ReactNode }) {
             {post.media.length > 1 ? (
               <span className="flex items-center gap-1">
                 <ImagesIcon aria-hidden className="size-3.5" />
-                {post.media.length}
-                <span className="sr-only">files</span>
+                {t.rich("files", { count: post.media.length, hidden })}
               </span>
             ) : null}
             <span>{when}</span>
@@ -187,9 +180,10 @@ function Row({ post, when }: { post: PostView; when: ReactNode }) {
 
 /** The desk in outline: two panels, a heading and a few rows each. */
 export function PublishDeskSkeleton() {
+  const t = useTranslations("studio.publishDesk")
   return (
     <div role="status" className="grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] gap-4">
-      <span className="sr-only">Loading your posts</span>
+      <span className="sr-only">{t("loading")}</span>
       {[0, 1].map((panel) => (
         <div key={panel} className="flex flex-col overflow-hidden rounded-lg border">
           <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">

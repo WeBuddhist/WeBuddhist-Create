@@ -1,6 +1,7 @@
 "use client"
 
-import Link from "next/link"
+import { useFormatter, useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { ArrowRightIcon, CaretDownIcon, WarningCircleIcon } from "@/components/icons"
 import {
@@ -15,7 +16,7 @@ import {
 import { LocalTime } from "@/components/local-time"
 import { MediaThumb } from "@/components/publish/media-thumb"
 import { NetworkMark } from "@/components/publish/network-mark"
-import { postStatusLabel } from "@/components/publish/status-labels"
+import { useStatusLabels } from "@/components/publish/status-labels"
 import type { PostView } from "@/lib/posts"
 import { networkName } from "@/lib/publish/registry"
 import { cn } from "@/lib/utils"
@@ -35,33 +36,33 @@ type Props = {
 }
 
 export function AttentionMenu({ posts, total }: Props) {
+  const t = useTranslations("studio.attention")
+  const format = useFormatter()
   if (posts.length === 0) return null
   const more = total - posts.length
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={total === 1 ? "1 post needs attention" : `${total} posts need attention`}
+        aria-label={t("label", { count: total })}
         className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 pr-2 pl-2.5 text-xs font-medium text-destructive outline-offset-2 outline-primary transition-colors duration-150 hover:bg-destructive/20 focus-visible:outline-2 data-popup-open:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30"
       >
         <WarningCircleIcon aria-hidden className="size-4" />
-        Needs attention
+        {t("button")}
         <span aria-hidden className="tabular-nums">
-          {total}
+          {format.number(total)}
         </span>
         <CaretDownIcon aria-hidden className="size-3.5 opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-96 max-w-[calc(100vw-2.5rem)]">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-3 py-2.5 text-destructive">
-            {total === 1 ? "1 post did not reach every account" : `${total} posts did not reach every account`}
-          </DropdownMenuLabel>
+          <DropdownMenuLabel className="px-3 py-2.5 text-destructive">{t("heading", { count: total })}</DropdownMenuLabel>
           <DropdownMenuSeparator className="mx-0" />
           {posts.map((post) => (
             <Row key={post.id} post={post} />
           ))}
           <DropdownMenuSeparator className="mx-0" />
           <DropdownMenuLinkItem render={<Link href={ALL} />} className="justify-between px-3 py-2.5 text-muted-foreground">
-            {more > 0 ? (more === 1 ? "See all, and 1 more" : `See all, and ${more} more`) : "See all"}
+            {t("seeAll", { more: Math.max(more, 0) })}
             <ArrowRightIcon aria-hidden className="size-3.5" />
           </DropdownMenuLinkItem>
         </DropdownMenuGroup>
@@ -74,6 +75,8 @@ export function AttentionMenu({ posts, total }: Props) {
    when; its first file as a small picture at the end. The same row as the
    desk's (publish-desk.tsx), as a menu item. */
 function Row({ post }: { post: PostView }) {
+  const t = useTranslations("studio.attention")
+  const labels = useStatusLabels()
   const title = post.targets.map((target) => (typeof target.options.title === "string" ? target.options.title.trim() : "")).find(Boolean)
   const text = title || post.body.trim() || post.targets.find((target) => target.bodyOverride?.trim())?.bodyOverride?.trim() || ""
   // One mark per network, not per account: a post to two Facebook pages is still one Facebook post.
@@ -82,7 +85,7 @@ function Row({ post }: { post: PostView }) {
     <DropdownMenuLinkItem render={<Link href={`/studio/publish/${post.id}`} />} className="items-center gap-3 px-3 py-2.5">
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={cn("truncate text-sm", !text && "text-muted-foreground")}>
-          {text || (post.media.length > 0 ? "No text" : "Empty draft")}
+          {text || (post.media.length > 0 ? t("noText") : t("emptyDraft"))}
         </span>
         <span className="flex min-h-4 items-center gap-2 text-xs text-muted-foreground tabular-nums">
           {networks.length > 0 ? (
@@ -96,7 +99,7 @@ function Row({ post }: { post: PostView }) {
             </span>
           ) : null}
           <span>
-            {postStatusLabel(post.status)} · <LocalTime iso={post.updatedAt} />
+            {labels.post(post.status)} · <LocalTime iso={post.updatedAt} />
           </span>
         </span>
       </span>

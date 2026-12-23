@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
+import { useLocale, useTranslations } from "next-intl"
 
+import { getPathname } from "@/i18n/navigation"
 import { StudioDrawer } from "@/components/studio/studio-drawer"
 import { StudioSidebar } from "@/components/studio/studio-sidebar"
 import { legal, site } from "@/lib/site"
@@ -13,7 +15,7 @@ import { legal, site } from "@/lib/site"
    page scrolls. Below that it is a drawer, opened from a slim bar along the
    top (components/studio/studio-drawer.tsx).
 
-   A page marked `data-fill-screen` (app/studio/script/page.tsx) is one
+   A page marked `data-fill-screen` (app/[locale]/studio/script/page.tsx) is one
    screen with the bar and the footer: the column is then exactly the
    screen's height and the page takes what the bar and the footer leave, so
    nothing scrolls but what the page scrolls inside itself. On a screen too
@@ -30,6 +32,8 @@ type Props = {
 }
 
 export function StudioShell({ account, children }: Props) {
+  const t = useTranslations("common")
+  const locale = useLocale()
   return (
     <div className="flex min-h-svh flex-1 bg-background">
       <aside className="sticky top-0 hidden h-svh w-64 shrink-0 border-e border-sidebar-border bg-sidebar lg:block">
@@ -49,15 +53,16 @@ export function StudioShell({ account, children }: Props) {
         <footer className="mx-auto w-full max-w-6xl shrink-0 px-5 sm:px-8">
           <div className="flex flex-col gap-3 border-t py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <p>© 2026 {site.name}</p>
-            <nav aria-label="Legal">
+            <nav aria-label={t("nav.legal")}>
               <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
                 {legal.pages.map((page) => (
                   <li key={page.href}>
+                    {/* A plain link, so the address names the language itself: the policy opens in the one the studio is being read in. */}
                     <a
-                      href={page.href}
+                      href={getPathname({ href: page.href, locale })}
                       className="outline-offset-4 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2"
                     >
-                      {page.label}
+                      {t(`legal.${page.id}`)}
                     </a>
                   </li>
                 ))}

@@ -1,4 +1,5 @@
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { PlugsIcon, WarningCircleIcon } from "@/components/icons"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -7,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { LocalTime } from "@/components/local-time"
 import { NetworkMark } from "@/components/publish/network-mark"
 import { NewPostButton } from "@/components/publish/new-post-button"
+import { hidden } from "@/components/studio/hidden"
 import type { ScheduleSummary } from "@/lib/posts"
 import { networkName } from "@/lib/publish/registry"
 import type { AccountView } from "@/lib/social-accounts"
@@ -23,10 +25,11 @@ const banner = "flex flex-col gap-5 rounded-lg border p-5 sm:flex-row sm:items-c
 
 /** Nothing is connected yet. `networks` are the ones this person can connect, so the marks are a promise the accounts page keeps. */
 export function ConnectBanner({ networks }: { networks: string[] }) {
+  const t = useTranslations("studio.publishStatus.connect")
   return (
     <section aria-labelledby="connect-title" className={banner}>
       <div className="flex flex-col gap-1">
-        <ul aria-label="Networks you can connect" className="mb-2 flex items-center gap-2.5">
+        <ul aria-label={t("networks")} className="mb-2 flex items-center gap-2.5">
           {networks.map((network) => (
             <li key={network} className="flex">
               <NetworkMark network={network} className="size-5" />
@@ -35,15 +38,13 @@ export function ConnectBanner({ networks }: { networks: string[] }) {
           ))}
         </ul>
         <h2 id="connect-title" className="text-sm font-medium">
-          Connect a social account
+          {t("title")}
         </h2>
-        <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
-          The studio publishes to your own accounts. Connect one, and Publish is ready for your first post.
-        </p>
+        <p className="text-sm leading-relaxed text-pretty text-muted-foreground">{t("body")}</p>
       </div>
       <Button render={<Link href={ACCOUNTS} />} nativeButton={false} className="shrink-0 self-start sm:self-auto">
         <PlugsIcon data-icon="inline-start" />
-        Connect an account
+        {t("action")}
       </Button>
     </section>
   )
@@ -56,11 +57,12 @@ export function PublishingBanner({ accounts, schedule }: { accounts: AccountView
   const broken = accounts.filter((account) => account.status === "needs_reauth")
   const faces = accounts.slice(0, FACES)
   const rest = accounts.length - faces.length
+  const t = useTranslations("studio.publishStatus")
 
   return (
     <section aria-labelledby="publishing-title" className={banner}>
       <div className="flex items-center gap-4">
-        <ul aria-label="Connected accounts" className="flex shrink-0 -space-x-2">
+        <ul aria-label={t("accounts")} className="flex shrink-0 -space-x-2">
           {faces.map((account) => (
             <li key={account.id} className="relative">
               <Avatar className="size-9 ring-2 ring-background">
@@ -74,19 +76,18 @@ export function PublishingBanner({ accounts, schedule }: { accounts: AccountView
               >
                 <NetworkMark network={account.network} className="size-3" />
               </span>
-              <span className="sr-only">{`${account.displayName} on ${networkName(account.network)}`}</span>
+              <span className="sr-only">{t("accountOn", { name: account.displayName, network: networkName(account.network) })}</span>
             </li>
           ))}
           {rest > 0 ? (
             <li className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-medium ring-2 ring-background tabular-nums">
-              +{rest}
-              <span className="sr-only"> more</span>
+              {t.rich("more", { count: rest, hidden })}
             </li>
           ) : null}
         </ul>
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 id="publishing-title" className="text-sm font-medium">
-            {accounts.length === 1 ? "Publishing to 1 account" : `Publishing to ${accounts.length} accounts`}
+            {t("title", { count: accounts.length })}
           </h2>
           <p className="text-sm text-pretty text-muted-foreground">
             <Schedule schedule={schedule} />
@@ -95,8 +96,8 @@ export function PublishingBanner({ accounts, schedule }: { accounts: AccountView
             <p className="flex items-start gap-1.5 text-sm text-pretty text-destructive">
               <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
               {broken.length === 1
-                ? `${broken[0].displayName} on ${networkName(broken[0].network)} needs reconnecting.`
-                : `${broken.length} accounts need reconnecting.`}
+                ? t("needsReconnecting", { name: broken[0].displayName, network: networkName(broken[0].network) })
+                : t("needReconnecting", { count: broken.length })}
             </p>
           ) : null}
         </div>
@@ -104,7 +105,7 @@ export function PublishingBanner({ accounts, schedule }: { accounts: AccountView
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <NewPostButton />
         <Button variant="outline" render={<Link href={ACCOUNTS} />} nativeButton={false}>
-          Manage accounts
+          {t("manage")}
         </Button>
       </div>
     </section>
@@ -113,27 +114,28 @@ export function PublishingBanner({ accounts, schedule }: { accounts: AccountView
 
 /** One line on the schedule. The time is written in the reader's own zone by the browser. */
 function Schedule({ schedule: { count, next } }: { schedule: ScheduleSummary }) {
-  if (!next) return "Nothing is on the schedule."
-  const more = count - 1
-  return (
-    <>
+  const t = useTranslations("studio.publishStatus")
+  if (!next) return t("nothingScheduled")
+  return t.rich("next", {
+    more: Math.max(count - 1, 0),
+    link: (chunks) => (
       <Link
         href={`/studio/publish/${next.id}`}
         className="font-medium text-foreground underline-offset-4 outline-offset-4 outline-primary hover:underline focus-visible:outline-2"
       >
-        Next post
-      </Link>{" "}
-      goes out <LocalTime iso={next.scheduledAt} />
-      {more === 0 ? "." : more === 1 ? ", and 1 more is scheduled." : `, and ${more} more are scheduled.`}
-    </>
-  )
+        {chunks}
+      </Link>
+    ),
+    time: () => <LocalTime iso={next.scheduledAt} />,
+  })
 }
 
 /** The banner in outline: a face, two lines, a button. */
 export function PublishStatusSkeleton() {
+  const t = useTranslations("studio.publishStatus")
   return (
     <div role="status" className={banner}>
-      <span className="sr-only">Loading your accounts</span>
+      <span className="sr-only">{t("loading")}</span>
       <div className="flex items-center gap-4">
         <Skeleton className="size-9 shrink-0 rounded-full" />
         {/* Each bar in a box of its line's full height, as the heading and the line under it have, so the banner is as tall as it will be. */}

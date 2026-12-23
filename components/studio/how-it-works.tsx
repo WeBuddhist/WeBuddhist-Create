@@ -1,7 +1,9 @@
 import Image from "next/image"
+import { useTranslations } from "next-intl"
 import type { CSSProperties, ReactNode } from "react"
 
 import type { Icon } from "@/components/icons"
+import { hidden } from "@/components/studio/hidden"
 import { papers } from "@/components/studio/tool-cards"
 
 /* What a tool does, for a creator who has not used it yet: three steps on
@@ -29,6 +31,7 @@ export function HowItWorks({
   /** The way to begin, under the steps. */
   children?: ReactNode
 }) {
+  const t = useTranslations("studio.howItWorks")
   const paper = papers[tool]
   return (
     <section
@@ -50,10 +53,7 @@ export function HowItWorks({
               <li key={step.title} className="flex gap-3 @xl:flex-col @xl:gap-2">
                 <step.icon aria-hidden className="mt-0.5 size-5 shrink-0" />
                 <div className="flex min-w-0 flex-col gap-1">
-                  <p className="text-sm font-medium">
-                    <span className="sr-only">Step </span>
-                    {index + 1}. {step.title}
-                  </p>
+                  <p className="text-sm font-medium">{t.rich("step", { number: index + 1, title: step.title, hidden })}</p>
                   <p className="text-xs/relaxed text-pretty text-muted-foreground">{step.line}</p>
                 </div>
               </li>

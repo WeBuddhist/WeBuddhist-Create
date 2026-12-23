@@ -1,14 +1,17 @@
 "use client"
 
 import { Suspense, type ReactNode } from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
+import { usePathname } from "@/i18n/navigation"
 
 import { LogoMark } from "@/components/home/logo"
 import { ArrowUpRightIcon, FileTextIcon, HouseIcon, type Icon } from "@/components/icons"
+import { LanguageMenu } from "@/components/language-menu"
 import { Appearance } from "@/components/studio/appearance"
 import { CreditsRows, CurrentCreditsRows } from "@/components/studio/credits-rows"
-import { studioTools, type StudioPlace } from "@/components/studio/tools"
+import { hidden } from "@/components/studio/hidden"
+import { placeWords, studioTools, toolWords, type StudioBadge, type StudioPlace } from "@/components/studio/tools"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
@@ -37,6 +40,7 @@ type Props = {
 }
 
 export function StudioSidebar({ account, onNavigate }: Props) {
+  const t = useTranslations("common")
   return (
     <div className="flex h-full min-h-0 flex-col text-sidebar-foreground">
       <div className="flex h-14 shrink-0 items-center px-5 lg:h-16">
@@ -64,7 +68,7 @@ export function StudioSidebar({ account, onNavigate }: Props) {
         </Suspense>
         <Link href={site.docsHref} onClick={onNavigate} className={row}>
           <FileTextIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          Docs
+          {t("nav.docs")}
           {/* The docs have their own layout, away from the studio's: the arrow says the link leaves this frame. */}
           <ArrowUpRightIcon
             aria-hidden
@@ -72,8 +76,13 @@ export function StudioSidebar({ account, onNavigate }: Props) {
           />
         </Link>
         <div className="flex h-9 items-center justify-between gap-3 ps-2.5 text-sm text-sidebar-foreground/80">
-          <span aria-hidden>Appearance</span>
+          <span aria-hidden>{t("appearance.label")}</span>
           <Appearance />
+        </div>
+        {/* The row's own word names it, so the menu's button shows only the language. */}
+        <div className="flex h-9 items-center justify-between gap-3 ps-2.5 text-sm text-sidebar-foreground/80">
+          <span aria-hidden>{t("language.label")}</span>
+          <LanguageMenu side="top" className="-me-1" />
         </div>
         <div className="pt-2">{account}</div>
       </div>
@@ -105,9 +114,10 @@ function SidebarLink({
   icon: Icon
   current: boolean
   onNavigate?: () => void
-  badge?: string
+  badge?: StudioBadge
   children: ReactNode
 }) {
+  const t = useTranslations("studio.badges")
   return (
     <Link href={href} onClick={onNavigate} aria-current={current ? "page" : undefined} className={row}>
       <Glyph
@@ -117,8 +127,7 @@ function SidebarLink({
       <span className="truncate">{children}</span>
       {badge ? (
         <span className="ms-auto bg-primary/10 px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-primary">
-          <span className="sr-only">, </span>
-          {badge}
+          {t.rich(badge, { hidden })}
         </span>
       ) : null}
     </Link>
@@ -135,26 +144,29 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function StudioSidebarLinks({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
+  const t = useTranslations("studio.sidebar")
+  const tCommon = useTranslations("common.nav")
+  const tTools = useTranslations("studio.tools")
   const built = studioTools.filter((tool) => tool.href)
   const coming = studioTools.filter((tool) => !tool.href)
 
   return (
-    <nav aria-label="Studio">
+    <nav aria-label={t("label")}>
       <ul className="flex flex-col gap-6">
         <li>
           <SidebarLink href={site.studioHref} icon={HouseIcon} current={pathname === site.studioHref} onNavigate={onNavigate}>
-            Home
+            {tCommon("home")}
           </SidebarLink>
         </li>
 
         {built.map((tool) => {
           const here = currentPlace(tool.places ?? [], pathname)
           return (
-            <Group key={tool.id} label={tool.name}>
+            <Group key={tool.id} label={toolWords(tTools, tool).name}>
               {(tool.places ?? []).map((place) => (
                 <li key={place.href}>
                   <SidebarLink href={place.href} icon={place.icon} current={place === here} onNavigate={onNavigate} badge={place.badge}>
-                    {place.name}
+                    {placeWords(tTools, tool, place).name}
                   </SidebarLink>
                 </li>
               ))}
@@ -163,16 +175,20 @@ export function StudioSidebarLinks({ pathname, onNavigate }: { pathname: string 
         })}
 
         {coming.length ? (
-          <Group label="Coming soon">
+          <Group label={t("comingSoon")}>
             {coming.map((tool) => (
               <li key={tool.id}>
                 <span aria-disabled="true" className="flex h-9 cursor-default items-center gap-2.5 px-2.5 text-sm text-muted-foreground">
                   <tool.icon aria-hidden className="size-4 shrink-0 opacity-60" />
-                  <span className="truncate opacity-70">{tool.name}</span>
-                  <span className="sr-only">, coming soon</span>
-                  <span aria-hidden className="ms-auto rounded-sm border border-sidebar-border px-1.5 py-px text-[0.6875rem] leading-4">
-                    Soon
-                  </span>
+                  <span className="truncate opacity-70">{toolWords(tTools, tool).name}</span>
+                  {t.rich("coming", {
+                    hidden,
+                    badge: (chunks) => (
+                      <span aria-hidden className="ms-auto rounded-sm border border-sidebar-border px-1.5 py-px text-[0.6875rem] leading-4">
+                        {chunks}
+                      </span>
+                    ),
+                  })}
                 </span>
               </li>
             ))}
