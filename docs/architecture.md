@@ -3,7 +3,8 @@
 How the studio's tools work. Most of this page is the Publish tool: read
 it before changing anything under `lib/publish/`, `lib/posts.ts` or
 `lib/media.ts`. The Script tool has [its own section](#the-script-tool),
-and so has [the Clipper](#the-clipper).
+and so has [the Clipper](#the-clipper). How the interface is offered in
+several languages is under [Languages](#languages).
 
 ## The pieces
 
@@ -368,7 +369,7 @@ because picture models read English best. `POST /api/scripts/[id]/cast`
 runs it and replaces what the look held (`proposeCast` in `lib/cast.ts`).
 
 The creator edits the look and every member (server actions in
-`app/studio/script/actions.ts`), adds and removes members (twelve at
+`app/[locale]/studio/script/actions.ts`), adds and removes members (twelve at
 most), then **approves the look**: `approveLook` in `lib/scripts.ts`
 stamps `look_approved_at`, which fixes the style and is what lets sheets
 be drawn, because a face fixed in words costs a sentence and the same
@@ -894,6 +895,32 @@ admins', and `notFound()` for anyone else. The sidebar's rows
 again when `creditsChanged()` is said in the tab (`lib/credits/changed.ts`):
 after any mutation settles, after a streamed run or search ends, and
 after a video is handed over.
+
+## Languages
+
+The interface is in English, Simplified Chinese (`zh-Hans`), Traditional Chinese (`zh-Hant`) and Hindi (`hi`), with [next-intl](https://next-intl.dev). `i18n/locales.ts` is the list; everything else reads it.
+
+**Addresses.** Every page is under `app/[locale]/`, with the root layout there, so the language is part of the address and a page stays static in each language. English has no prefix (`/studio/publish`, as before); the others have one (`/hi/studio/publish`). `/api`, the icons, `robots.ts` and `sitemap.ts` are outside `[locale]` and have one address each.
+
+**Which language a visitor gets** is decided in `proxy.ts`, in this order: the prefix in the address; the `NEXT_LOCALE` cookie, which is set when someone picks a language that is not their browser's (it lasts a year); the browser's `Accept-Language`; English. The browser's languages are read by `localeFromAcceptLanguage` in `i18n/locales.ts`, which matches only languages the studio has. next-intl's own matcher takes the nearest one instead, and the nearest language to Tibetan (`bo`) is Chinese, which is the wrong guess for the people who use this studio; so the proxy hands next-intl a request whose `Accept-Language` is already the answer. The proxy also keeps the sign-in gate, in every language: a signed-out visit to `/hi/studio/...` goes to `/hi/login`.
+
+**Words** are in `messages/<locale>/<part>.json`, one part per area (`common`, `home`, `login`, `legal`, `docs`, `studio`, `library`, `script`, `storybook`, `publish`, `clipper`, `credits`). `messages/index.ts` loads them and lays English under every other language, so a missing translation shows the English words, not a key. Keys are checked against the English files by TypeScript (`global.d.ts`): a key that is not in `messages/en/` does not compile.
+
+- A Server Component, `generateMetadata` or a Server Action reads them with `getTranslations` from `next-intl/server`; a Client Component with `useTranslations`. Server code can read every part. Client Components get only what their layout hands down, so a page does not carry words it never shows: the root layout hands down the public parts and `app/[locale]/studio/layout.tsx` the studio's.
+- `Link`, `useRouter`, `usePathname` and `redirect` come from `i18n/navigation.ts`, never from `next/link` or `next/navigation`: they add the language's prefix. A Server Action redirects with `redirectTo` (`i18n/server.ts`).
+- A Server Action and a Route Handler have no `[locale]` in their address. `i18n/request.ts` finds their language from the header the proxy sets, then the cookie, then the browser's languages.
+- Numbers, dates and lists are written with `useFormatter`/`getFormatter` or `Intl` given the page's language, never a fixed `"en"`. `components/local-time.tsx` writes a moment in the page's language and the reader's own time zone.
+- Tests render in English: `tests/setup.ts` stands in for next-intl with the real English files (`tests/messages.ts`), and a missing key fails the test.
+
+**What is not translated.** What a creator or the AI wrote; the names of products and networks; the wording sent to a model (`lib/script/`, `lib/storybook/`), which is why a format's or a style's shown name is looked up by its id and the constant in `lib/` is left alone; most refusals thrown in `lib/` and messages from `/api`, which are still English (where a page can ask first, `lib/` gives the reason as data and the page writes it: `whyNotSource` in `lib/clipper/rules.ts` and `components/clipper/refusals.ts` are the pattern); and the three policies, whose English text is the one that applies.
+
+**The guides** under `content/docs` are translated file by file: `facebook.mdx` is the English page and `facebook.hi.mdx` its Hindi, and a folder's `meta.json` has a `meta.hi.json` with its title (`lib/docs.ts`). A page with no translation is shown in English and says so. A translated heading keeps the English id (`## ... [#connect-it]`) so links to it hold, and a guide names the studio's buttons as that language's messages do. `lib/docs.test.ts` holds each translation to its English page (headings, links, the messages it draws); nothing can tell that a translation has fallen behind the English text, so a change to a guide is a change to four files.
+
+**Keeping the languages together.** `lib/messages.test.ts` fails when a language lacks a line English has, has one English lacks, or asks for different arguments or tags.
+
+**Fonts.** Inter has no Chinese or Devanagari, so `app/globals.css` puts a face for each after it, chosen by the page's `lang`: Noto Sans SC, Noto Sans TC and Noto Sans Devanagari, all through `next/font` and served from the studio itself (Google's font servers are not reliably reachable from mainland China). Devanagari is small and is declared in the root layout. Each Chinese face is about a hundred thousand bytes of `@font-face` rules, so it is its own Client Component (`components/fonts/`) loaded with `ssr: false`: only a page in that language fetches the rules, and the browser then fetches only the slices of the font whose characters are on the page.
+
+**Adding a language:** add it to `i18n/locales.ts` (the list, its own name, and how a browser's language maps to it); copy `messages/en/` to a folder with its code and translate the files; if its script needs a face, add one to the root layout or `components/fonts/` and to `--font-scripts` in `app/globals.css`; add its Open Graph locale in `app/[locale]/layout.tsx`. The proxy, the sitemap, `robots.ts` and the language menu follow the list.
 
 ## Under Next.js 16 with Cache Components
 
