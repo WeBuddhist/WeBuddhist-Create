@@ -20,6 +20,7 @@ import { PassageCard } from "@/components/library/passage-card"
 import { PromptInput } from "@/components/script/prompt-input"
 import { isOver, readLines, takeSearch, type Search } from "@/components/script/use-generate"
 import type { FindLine } from "@/app/api/library/find/route"
+import { creditsChanged } from "@/lib/credits/changed"
 import type { FoundPassage } from "@/lib/script/agents/finder"
 import { MAX_PROMPT_LENGTH } from "@/lib/script/rules"
 
@@ -103,6 +104,9 @@ export function LibrarySearch({ modelReady, libraryReady }: Props) {
       if (!ended) show({ ...now, phase: "failed", message: CONNECTION })
     } catch {
       if (!abort.signal.aborted) show({ ...now, phase: "failed", message: CONNECTION })
+    } finally {
+      // A search takes a credit as it starts, and gives it back if it fails.
+      creditsChanged()
     }
   }
 

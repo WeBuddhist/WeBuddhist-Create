@@ -136,6 +136,16 @@ body {
   /* Saffron: what the red of a slider's fill warms into at its top stop
      (components/ui/step-slider.tsx), and nothing else. Inside sRGB. */
   --peak: oklch(0.78 0.16 70);
+  /* The spectrum: the rainbow the credits mark is filled with
+     (components/credits/credits-mark.tsx), and nothing else. Saffron,
+     leaf, water, violet, lotus pink: no red, which is the studio's own
+     colour and means something else. Each is 3:1 or more on the page and
+     on the sidebar as a shape; none is for text. Inside sRGB. */
+  --spectrum-1: oklch(0.68 0.15 58);
+  --spectrum-2: oklch(0.64 0.16 150);
+  --spectrum-3: oklch(0.62 0.14 240);
+  --spectrum-4: oklch(0.58 0.2 295);
+  --spectrum-5: oklch(0.63 0.2 350);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
@@ -187,6 +197,12 @@ body {
   --primary: #e94043;
   --primary-foreground: oklch(1 0 0);
   --peak: oklch(0.78 0.16 70);
+  /* The spectrum, lifted to read in the dark: 7.5:1 or more on the sidebar. */
+  --spectrum-1: oklch(0.82 0.14 70);
+  --spectrum-2: oklch(0.8 0.16 150);
+  --spectrum-3: oklch(0.78 0.12 235);
+  --spectrum-4: oklch(0.76 0.13 295);
+  --spectrum-5: oklch(0.78 0.14 350);
   --secondary: oklch(0.29 0.0026 67.7);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.29 0.0026 67.7);

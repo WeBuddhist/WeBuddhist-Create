@@ -36,6 +36,7 @@ import { toast } from "@/components/ui/toast"
 import { forget, sendVideoAgain } from "@/lib/clipper/bring"
 import { clipCues, cueAt, cuesOf, type Cue } from "@/lib/clipper/captions"
 import { putAwayOf } from "@/lib/clipper/making"
+import { creditsChanged } from "@/lib/credits/changed"
 import {
   clock,
   cropWindow,
@@ -770,6 +771,7 @@ function ProposeAgain({ source, onClose, onBegan }: { source: SourceView; onClos
     setAsking(true)
     const refusal = await ask(`/api/clipper/sources/${source.id}/propose`, { note, longestSeconds: longest })
     setAsking(false)
+    creditsChanged()
     if (refusal) return failed(refusal)
     onBegan()
   }

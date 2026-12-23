@@ -2,6 +2,7 @@ import { deleteSourceAction } from "@/app/studio/clipper/actions"
 import type { OpenSourceResponse } from "@/app/api/clipper/sources/route"
 import { refusalForSource, titleFromFilename, type Longest } from "@/lib/clipper/rules"
 import { SoundError, takeSound } from "@/lib/clipper/sound"
+import { creditsChanged } from "@/lib/credits/changed"
 import { api, measure, sendToPlan, UploadError, type Plan } from "@/lib/upload-client"
 
 /* The browser's side of bringing a video to the Clipper, from the file
@@ -178,6 +179,8 @@ async function sendSound(key: string, sourceId: string, file: File, stop: AbortC
     })
     await sendToPlan(plan, sound.blob, sound.mime, (fraction) => set(key, { sound: 0.9 + fraction * 0.1 }), signal)
     await api(`/api/clipper/sources/${sourceId}/listen`, { method: "POST", signal })
+    // Writing the talk down has been paid for.
+    creditsChanged()
     set(key, { sound: 1, handedOver: true })
     settle(key)
   } catch (error) {

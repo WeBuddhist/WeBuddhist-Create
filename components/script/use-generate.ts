@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
+import { creditsChanged } from "@/lib/credits/changed"
 import type { RunEvent } from "@/lib/script/agents/run"
 import type { Brief, GenerateInput, Stage } from "@/lib/script/rules"
 
@@ -188,6 +189,9 @@ export function useGenerate(initial: Turn[] = []) {
       if (!ended) cut()
     } catch {
       if (!abort.signal.aborted) cut()
+    } finally {
+      // A stage takes credits as it starts, and gives them back if it fails.
+      creditsChanged()
     }
   }, [])
 
