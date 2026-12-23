@@ -1,11 +1,14 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
+import { useRouter } from "@/i18n/navigation"
 import { cn } from "cn"
 
 import { AskedFor } from "@/components/clipper/asked-for"
+import { useVideoSize } from "@/components/clipper/measures"
+import { useSourceRefusal } from "@/components/clipper/refusals"
 import { useBringing, useKeepTabOpen } from "@/components/clipper/use-bringing"
 import { FilmSlateIcon, FilmStripIcon, ScissorsIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -13,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { arrived, bring, dismiss, goingTo, type Bringing } from "@/lib/clipper/bring"
-import { DEFAULT_LONGEST, MAX_SOURCE_MS, refusalForSource, SOURCE_MIMES, type Longest } from "@/lib/clipper/rules"
+import { DEFAULT_LONGEST, MAX_SOURCE_MS, SOURCE_MIMES, type Longest } from "@/lib/clipper/rules"
 
 /* Where a video is brought to the Clipper, in two steps. First the file:
    a place to drop it, or a button to choose it. Then, with the file in
@@ -27,13 +30,10 @@ import { DEFAULT_LONGEST, MAX_SOURCE_MS, refusalForSource, SOURCE_MIMES, type Lo
    all of it, and a line appearing here for a moment would only be in
    the way. */
 
-const sizeOf = (bytes: number) =>
-  bytes >= 1_000_000_000
-    ? `${(bytes / 1_000_000_000).toLocaleString("en", { maximumFractionDigits: 1 })} GB`
-    : `${Math.max(1, Math.round(bytes / 1_000_000)).toLocaleString("en")} MB`
-
 export function BringVideo({ ready }: { ready: boolean }) {
   const router = useRouter()
+  const t = useTranslations("clipper.bringVideo")
+  const sizeOf = useVideoSize()
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [note, setNote] = useState("")
@@ -48,10 +48,11 @@ export function BringVideo({ ready }: { ready: boolean }) {
   const underway = useBringing().filter((job) => !arrived(job))
   const jobs = before ? underway.filter((job) => before.has(job.key)) : underway
   useKeepTabOpen()
+  const refusalFor = useSourceRefusal()
 
   function pick(picked: File | undefined) {
     if (!picked || opening || !ready) return
-    const refused = refusalForSource(picked)
+    const refused = refusalFor(picked)
     setRefusal(refused)
     if (!refused) setFile(picked)
   }
@@ -87,8 +88,8 @@ export function BringVideo({ ready }: { ready: boolean }) {
       {!ready ? (
         <Alert variant="warning">
           <WarningIcon />
-          <AlertTitle>Videos cannot be taken here yet</AlertTitle>
-          <AlertDescription>The Clipper is not set up on this deployment.</AlertDescription>
+          <AlertTitle>{t("notReady.title")}</AlertTitle>
+          <AlertDescription>{t("notReady.body")}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -137,17 +138,17 @@ export function BringVideo({ ready }: { ready: boolean }) {
                 <p className="text-xs text-muted-foreground tabular-nums">{sizeOf(file.size)}</p>
               </div>
               <Button type="button" variant="ghost" size="sm" disabled={opening} onClick={() => picker.current?.click()}>
-                Choose another
+                {t("chooseAnother")}
               </Button>
             </div>
             <AskedFor note={note} longest={longest} onNote={setNote} onLongest={setLongest} disabled={opening} />
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Button type="submit" disabled={opening}>
                 {opening ? <Spinner data-icon="inline-start" /> : <ScissorsIcon data-icon="inline-start" />}
-                Bring this video
+                {t("bring")}
               </Button>
               <Button type="button" variant="ghost" disabled={opening} onClick={() => setFile(null)}>
-                Not now
+                {t("notNow")}
               </Button>
             </div>
           </form>
@@ -157,19 +158,19 @@ export function BringVideo({ ready }: { ready: boolean }) {
               <UploadSimpleIcon aria-hidden className="size-5" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="text-sm font-medium">Drop a long video here</p>
-              <p className="text-xs text-muted-foreground">MP4 or MOV, up to {MAX_SOURCE_MS / 60_000} minutes and 4 GB.</p>
+              <p className="text-sm font-medium">{t("drop")}</p>
+              <p className="text-xs text-muted-foreground">{t("limits", { minutes: MAX_SOURCE_MS / 60_000 })}</p>
             </div>
             <Button type="button" disabled={!ready} onClick={() => picker.current?.click()}>
               <FilmSlateIcon data-icon="inline-start" />
-              Choose a video
+              {t("choose")}
             </Button>
           </div>
         )}
         {refusal ? (
           <Alert variant="destructive" className="mt-4">
             <WarningIcon />
-            <AlertTitle>That video was not taken</AlertTitle>
+            <AlertTitle>{t("notTaken")}</AlertTitle>
             <AlertDescription>{refusal}</AlertDescription>
           </Alert>
         ) : null}
@@ -189,13 +190,20 @@ export function BringVideo({ ready }: { ready: boolean }) {
 }
 
 function OnItsWay({ job }: { job: Bringing }) {
+  const t = useTranslations("clipper.bringVideo.onItsWay")
   if (job.error) {
     return (
       <Alert variant="destructive">
         <WarningIcon />
-        <AlertTitle>{job.title} was not taken</AlertTitle>
+        <AlertTitle>{t("notTaken", { title: job.title })}</AlertTitle>
         <AlertDescription>{job.error}</AlertDescription>
-        <Button variant="ghost" size="icon-sm" className="absolute top-1 right-1" aria-label="Dismiss" onClick={() => dismiss(job.key)}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="absolute top-1 right-1"
+          aria-label={t("dismiss")}
+          onClick={() => dismiss(job.key)}
+        >
           <XIcon />
         </Button>
       </Alert>
@@ -208,11 +216,9 @@ function OnItsWay({ job }: { job: Bringing }) {
     >
       <Progress value={Math.round(job.video * 100)}>
         <ProgressLabel className="min-w-0 truncate font-medium">{job.title}</ProgressLabel>
-        <ProgressValue>{(_, value) => (job.videoError ? "Stopped" : `Going up, ${value ?? 0}%`)}</ProgressValue>
+        <ProgressValue>{(_, value) => (job.videoError ? t("stopped") : t("goingUp", { percent: value ?? 0 }))}</ProgressValue>
       </Progress>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {job.videoError ?? "Keep this tab open until it is up. You can open the video while you wait."}
-      </p>
+      <p className="mt-2 text-xs text-muted-foreground">{job.videoError ?? t("keepOpen")}</p>
     </Link>
   )
 }

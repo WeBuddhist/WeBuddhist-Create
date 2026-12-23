@@ -1,12 +1,13 @@
 "use client"
 
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { ImagesIcon } from "@/components/icons"
 import { LocalTime } from "@/components/local-time"
 import { MediaThumb } from "@/components/publish/media-thumb"
 import { NetworkIcon } from "@/components/publish/network-icon"
-import { PostStatusBadge, targetStatusLabel } from "@/components/publish/status"
+import { PostStatusBadge, useStatusLabels } from "@/components/publish/status"
 import { usePostStatus } from "@/components/publish/use-post-status"
 import type { PostView, TargetView } from "@/lib/posts"
 import { getRules, networkName } from "@/lib/publish/registry"
@@ -40,6 +41,7 @@ export function PostGrid({ posts, workerOn }: { posts: PostView[]; workerOn: boo
    drawn in full ink; the foot is muted, and only a post that needs
    attention is coloured. */
 function PostCard({ post: initial, workerOn }: { post: PostView; workerOn: boolean }) {
+  const t = useTranslations("publish.postGrid")
   const { post } = usePostStatus(initial, workerOn)
   // A post with a title (a YouTube video) is known by it; its text is the description under it.
   const titled = post.targets.find((target) => titleOf(target) !== "")
@@ -58,7 +60,7 @@ function PostCard({ post: initial, workerOn }: { post: PostView; workerOn: boole
             {text ? (
               <p className={cn(title ? "line-clamp-1 text-muted-foreground" : "line-clamp-3")}>{text}</p>
             ) : title ? null : (
-              <p className="text-muted-foreground">{post.media.length > 0 ? "No text" : "Empty draft"}</p>
+              <p className="text-muted-foreground">{post.media.length > 0 ? t("noText") : t("emptyDraft")}</p>
             )}
           </div>
           {post.media[0] ? <MediaThumb media={post.media[0]} className="size-15 shrink-0" /> : null}
@@ -78,14 +80,11 @@ function PostCard({ post: initial, workerOn }: { post: PostView; workerOn: boole
               {post.media.length > 1 ? (
                 <span className="flex items-center gap-1">
                   <ImagesIcon aria-hidden className="size-3.5" />
-                  {post.media.length}
-                  <span className="sr-only">files</span>
+                  {t.rich("files", { count: post.media.length, hidden: (chunks) => <span className="sr-only">{chunks}</span> })}
                 </span>
               ) : null}
               {post.status === "scheduled" && post.scheduledAt ? (
-                <span>
-                  Goes out <LocalTime iso={post.scheduledAt} />
-                </span>
+                <span>{t.rich("goesOut", { time: () => <LocalTime iso={post.scheduledAt!} /> })}</span>
               ) : (
                 <LocalTime iso={post.updatedAt} />
               )}
@@ -111,20 +110,23 @@ function titleOf(target: TargetView) {
    disconnected account is only signed out, and signing in again finds the
    post still linked, so the cell keeps its colour. How the post went
    there, once it has been sent, is said to a screen reader and the
-   pointer; the post's own page shows it. */
+   pointer; the post's own page shows it. Each way of saying it is one
+   message, the name first and the rest for the screen reader alone. */
 function TargetCell({ target, settled }: { target: TargetView; settled: boolean }) {
+  const t = useTranslations("publish.postGrid.target")
+  const labels = useStatusLabels()
   const name = networkName(target.network)
   const gone = !target.accountConnected
   const unlinked = gone && getRules(target.network)?.forgetsOnDisconnect === true
-  const more = (gone ? " (disconnected)" : "") + (settled ? `: ${targetStatusLabel(target.status)}` : "")
+  const more = gone ? (settled ? "goneSettled" : "gone") : settled ? "settled" : null
+  const status = labels.target(target.status)
   return (
     <span
-      title={name + more}
+      title={more ? t.markup(more, { name, status, hidden: (chunks) => chunks }) : name}
       className={cn("flex items-center gap-1.5 whitespace-nowrap", unlinked && "underline decoration-dashed underline-offset-2")}
     >
       <NetworkIcon network={target.network} muted={unlinked} className="size-3.5" />
-      {name}
-      {more ? <span className="sr-only">{more}</span> : null}
+      {more ? t.rich(more, { name, status, hidden: (chunks) => <span className="sr-only">{chunks}</span> }) : name}
     </span>
   )
 }

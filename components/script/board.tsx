@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BriefSummary } from "@/components/script/brief-card"
@@ -35,39 +36,30 @@ type Props = {
 }
 
 export function Board({ script, drawing, speaking, storybooks, onError }: Props) {
+  const t = useTranslations("script.board")
   const [stage, setStage] = useState<Stage>("script")
   const durations = measuredDurations(script.audio, scenesOf(script.body).length)
-  const stages: { value: Stage; title: string }[] = [
-    { value: "story", title: "Story" },
-    { value: "script", title: "Script" },
-    { value: "characters", title: "Characters" },
-    { value: "storyboard", title: "Storyboard" },
-  ]
 
   return (
     <Tabs value={stage} onValueChange={(value) => setStage(isStage(value) ? value : "script")} className="gap-6">
       {/* The stage shown has the red line under it. */}
       <TabsList
-        aria-label="The stages of the story"
+        aria-label={t("label")}
         className="w-full flex-wrap justify-start gap-1 rounded-none border-b bg-transparent p-0 group-data-horizontal/tabs:h-auto"
       >
-        {stages.map(({ value, title }) => (
+        {STAGES.map((value) => (
           <TabsTrigger
             key={value}
             value={value}
             className="-mb-px h-auto flex-none gap-2 rounded-none border-0 border-b-2 px-3 py-2 font-heading text-sm font-medium tracking-wider uppercase data-active:border-primary data-active:bg-transparent dark:data-active:border-primary dark:data-active:bg-transparent"
           >
-            {title}
+            {t(`stages.${value}`)}
           </TabsTrigger>
         ))}
       </TabsList>
 
       <Panel value="story">
-        {script.brief ? (
-          <BriefSummary brief={script.brief} />
-        ) : (
-          <p className="text-sm text-muted-foreground">This script was written from the request alone, without a plan.</p>
-        )}
+        {script.brief ? <BriefSummary brief={script.brief} /> : <p className="text-sm text-muted-foreground">{t("noPlan")}</p>}
       </Panel>
 
       <Panel value="script">

@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { LogoMark } from "@/components/home/logo"
 import { ListIcon } from "@/components/icons"
@@ -17,15 +18,16 @@ import { site } from "@/lib/site"
 export function StudioDrawer({ account }: { account: ReactNode }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  const t = useTranslations("studio.drawer")
 
   return (
     <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/90 px-3 backdrop-blur-sm sm:px-5 lg:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Open the menu" />}>
+        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label={t("open")} />}>
           <ListIcon className="size-5" />
         </SheetTrigger>
         <SheetContent side="left" className="w-72 max-w-[85vw] bg-sidebar text-sm data-[side=left]:sm:max-w-72">
-          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <SheetTitle className="sr-only">{t("title")}</SheetTitle>
           <StudioSidebar account={account} onNavigate={close} />
         </SheetContent>
       </Sheet>

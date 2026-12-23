@@ -9,7 +9,7 @@ import type { Made } from "@/lib/clipper/rules"
 type Held = { done: (clip: Blob) => void; fail: (error: unknown) => void; progress: (fraction: number) => void; signal: AbortSignal }
 const held = vi.hoisted(() => ({ makes: [] as Held[] }))
 
-vi.mock("@/app/studio/clipper/actions", () => ({
+vi.mock("@/app/[locale]/studio/clipper/actions", () => ({
   keepClipFileAction: vi.fn(async (clipId: string) => ({ ok: true, clip: { id: clipId } })),
 }))
 vi.mock("@/lib/clipper/bring", () => ({ localFile: () => new Blob(["the video"]) }))

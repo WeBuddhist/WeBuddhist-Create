@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import { useMutation } from "@tanstack/react-query"
 
 import { CalendarBlankIcon, CheckIcon, PaperPlaneTiltIcon, WarningCircleIcon } from "@/components/icons"
@@ -25,7 +26,7 @@ import {
   startDraftAction,
   type DraftPayload,
   type WhenPayload,
-} from "@/app/studio/publish/actions"
+} from "@/app/[locale]/studio/publish/actions"
 import { postable } from "@/lib/media-rules"
 import type { PostView } from "@/lib/posts"
 import { getRules } from "@/lib/publish/registry"
@@ -96,6 +97,7 @@ function ComposerForm({
   storageReady,
   onPostLeft,
 }: Props & { /** The post was sent or deleted. */ onPostLeft: () => void }) {
+  const t = useTranslations("publish.composer")
   const [body, setBody] = useState(post?.body ?? "")
   const [selected, setSelected] = useState(() => new Set(post?.targets.map((target) => target.accountId)))
   // Both keyed by network; seeded from what the draft's targets were saved with.
@@ -224,15 +226,15 @@ function ComposerForm({
   const whyNot = sending
     ? null
     : uploading
-      ? "Waiting for the uploads to finish."
+      ? t("uploading")
       : accounts.length === 0
-        ? "Connect an account to publish this."
+        ? t("connectFirst")
         : chosen.length === 0
-          ? "Choose at least one account."
+          ? t("chooseAccount")
           : !something
-            ? "Write something or add a file."
+            ? t("writeSomething")
             : blocked
-              ? "Fix what is marked for each network first."
+              ? t("fixFirst")
               : null
 
   return (
@@ -247,12 +249,12 @@ function ComposerForm({
       <div className="flex min-w-0 flex-col gap-6">
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="post-body">Post</FieldLabel>
+            <FieldLabel htmlFor="post-body">{t("label")}</FieldLabel>
             <Textarea
               id="post-body"
               value={body}
               onChange={(event) => setBody(event.target.value)}
-              placeholder="What do you want to share?"
+              placeholder={t("placeholder")}
               rows={8}
               aria-describedby="post-body-count"
               className="min-h-40"
@@ -270,7 +272,7 @@ function ComposerForm({
         {error ? (
           <Alert variant="destructive" role="alert">
             <WarningCircleIcon />
-            <AlertTitle>That did not work</AlertTitle>
+            <AlertTitle>{t("failed")}</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
@@ -279,24 +281,24 @@ function ComposerForm({
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={!canSend} aria-describedby={whyNot ? STATUS_ID : undefined}>
               {publishing ? <Spinner data-icon="inline-start" /> : <PaperPlaneTiltIcon data-icon="inline-start" />}
-              Publish now
+              {t("publishNow")}
             </Button>
             <ScheduleDialog
               trigger={
                 <Button type="button" variant="outline" disabled={!canSend} aria-describedby={whyNot ? STATUS_ID : undefined}>
                   <CalendarBlankIcon data-icon="inline-start" />
-                  Schedule
+                  {t("schedule")}
                 </Button>
               }
-              title="Schedule this post"
-              confirmLabel="Schedule"
+              title={t("scheduleTitle")}
+              confirmLabel={t("schedule")}
               pending={scheduling}
               onConfirm={(when) => schedule.mutate(when)}
             />
             {/* A draft was opened from the gallery, so it offers the way back; the blank composer is the front page. */}
             {post ? (
               <Button variant="ghost" render={<Link href="/studio/publish/gallery" />} nativeButton={false}>
-                Back to gallery
+                {t("back")}
               </Button>
             ) : null}
             {/* Nothing to delete until the draft exists. It sits alone on the trailing edge, so nothing moves when it appears. */}
@@ -304,7 +306,7 @@ function ComposerForm({
               <div className="ms-auto">
                 <DeletePostButton
                   postId={draftId}
-                  description="The draft and what you have written in it will be gone."
+                  description={t("deleteDraft")}
                   disabled={sending}
                   onDeleted={onPostLeft}
                   onError={setError}
@@ -315,13 +317,13 @@ function ComposerForm({
           <p id={STATUS_ID} className="flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
             {whyNot ??
               (save.isPending ? (
-                "Saving the draft…"
+                t("saving")
               ) : save.isError ? (
-                <span className="text-destructive">The draft could not be saved: {save.error.message}</span>
+                <span className="text-destructive">{t("notSaved", { reason: save.error.message })}</span>
               ) : save.isSuccess && snapshot === saved ? (
                 <>
                   {/* In the blank composer, say where it went: it is not on this page's address. */}
-                  <CheckIcon aria-hidden className="size-3.5" /> {post ? "Draft saved" : "Saved as a draft in your gallery"}
+                  <CheckIcon aria-hidden className="size-3.5" /> {post ? t("saved") : t("savedToGallery")}
                 </>
               ) : null)}
           </p>
@@ -345,12 +347,9 @@ function ComposerForm({
    against that network's limit. Past the limit it says by how much, so the
    colour is not the only sign. */
 function BodyCounts({ body, networks, hasAccounts }: { body: string; networks: NetworkDraft[]; hasAccounts: boolean }) {
+  const t = useTranslations("publish.composer")
   if (networks.length === 0) {
-    return (
-      <span>
-        {body.length.toLocaleString("en")} characters.{hasAccounts ? " Choose an account to see its limit." : ""}
-      </span>
-    )
+    return <span>{hasAccounts ? t("charactersChoose", { count: body.length }) : t("characters", { count: body.length })}</span>
   }
   return networks.map(({ id, rules, own }) => {
     const count = rules.countText(body)
@@ -360,14 +359,9 @@ function BodyCounts({ body, networks, hasAccounts }: { body: string; networks: N
     return (
       <span key={id} className={cn("inline-flex items-center gap-1", !ownText && over > 0 && "font-medium text-destructive")}>
         <NetworkIcon network={id} className="size-3.5" />
-        {ownText ? (
-          `${rules.name}: own text`
-        ) : (
-          <>
-            {rules.name} {count.toLocaleString("en")} / {rules.maxChars.toLocaleString("en")}
-            {over > 0 ? ` (${over.toLocaleString("en")} over)` : ""}
-          </>
-        )}
+        {ownText
+          ? t("ownText", { name: rules.name })
+          : t("count", { name: rules.name, count, max: rules.maxChars, over: Math.max(0, over) })}
       </span>
     )
   })

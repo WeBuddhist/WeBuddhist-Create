@@ -1,0 +1,192 @@
+{
+  "metaTitle": "Studio",
+  "home": {
+    "welcome": "Welcome",
+    "welcomeName": "Welcome, {name}",
+    "intro": "Find a passage in the WeBuddhist library, write a story from it, and publish it to every network.",
+    "tools": "Tools",
+    "stories": "Stories",
+    "suggest": {
+      "subject": "{site}: a feature I would like",
+      "body": "The tool I keep wishing for:\n\nWhat it would save me:\n\n"
+    }
+  },
+  "tools": {
+    "library": {
+      "name": "Library",
+      "title": "Citation suggestions",
+      "description": "Ask in plain language, and get passages from the WeBuddhist library with their sources.",
+      "places": {
+        "find": {
+          "name": "Find passages",
+          "description": "Ask, and get passages to quote"
+        }
+      }
+    },
+    "script": {
+      "name": "Script",
+      "title": "Write a Buddhist story",
+      "description": "Say what it is about, and it is written scene by scene with its WeBuddhist library passages beside it.",
+      "places": {
+        "write": {
+          "name": "Write",
+          "description": "Plan a story and have it written"
+        },
+        "scripts": {
+          "name": "My scripts",
+          "description": "Every story you have started"
+        },
+        "storybooks": {
+          "name": "Storybooks",
+          "description": "Picture books made from your stories"
+        },
+        "directory": {
+          "name": "Directory",
+          "description": "Scripts other creators have shared"
+        }
+      }
+    },
+    "publish": {
+      "name": "Publish",
+      "title": "Publish everywhere",
+      "description": "One post, tailored for each network, sent now or on a schedule.",
+      "places": {
+        "post": {
+          "name": "Post",
+          "description": "Write a post and send it"
+        },
+        "gallery": {
+          "name": "Gallery",
+          "description": "Everything you have written, as a list or a calendar"
+        },
+        "accounts": {
+          "name": "Accounts",
+          "description": "The networks a post can go to"
+        }
+      }
+    },
+    "clipper": {
+      "name": "Clipper",
+      "title": "Clip a long video",
+      "description": "Bring a long talk, and the moments that stand on their own are proposed as clips.",
+      "places": {
+        "clip": {
+          "name": "Clip a video",
+          "description": "Bring a talk and choose its clips"
+        }
+      }
+    }
+  },
+  "badges": {
+    "new": "<hidden>, </hidden>New"
+  },
+  "sidebar": {
+    "label": "Studio",
+    "comingSoon": "Coming soon",
+    "coming": "<hidden>, coming soon</hidden><badge>Soon</badge>"
+  },
+  "drawer": {
+    "open": "Open the menu",
+    "title": "Menu"
+  },
+  "account": {
+    "label": "Account: {name}",
+    "signOut": "Sign out"
+  },
+  "credits": {
+    "requests": "Credit requests",
+    "waiting": "<hidden>, </hidden>{count, number}<hidden> waiting</hidden>",
+    "label": "Credits",
+    "left": "<hidden>: </hidden>{count, number} left",
+    "unlimited": "<hidden>: </hidden>Immeasurable<hidden> (no limit)</hidden>"
+  },
+  "attention": {
+    "label": "{count, plural, one {# post needs attention} other {# posts need attention}}",
+    "button": "Needs attention",
+    "heading": "{count, plural, one {# post did not reach every account} other {# posts did not reach every account}}",
+    "seeAll": "{more, plural, =0 {See all} other {See all, and # more}}",
+    "noText": "No text",
+    "emptyDraft": "Empty draft"
+  },
+  "publishStatus": {
+    "connect": {
+      "networks": "Networks you can connect",
+      "title": "Connect a social account",
+      "body": "The studio publishes to your own accounts. Connect one, and Publish is ready for your first post.",
+      "action": "Connect an account"
+    },
+    "accounts": "Connected accounts",
+    "accountOn": "{name} on {network}",
+    "more": "+{count, number}<hidden> more</hidden>",
+    "title": "{count, plural, one {Publishing to # account} other {Publishing to # accounts}}",
+    "nothingScheduled": "Nothing is on the schedule.",
+    "next": "<link>Next post</link> goes out <time></time>{more, plural, =0 {.} one {, and # more is scheduled.} other {, and # more are scheduled.}}",
+    "needsReconnecting": "{name} on {network} needs reconnecting.",
+    "needReconnecting": "{count, number} accounts need reconnecting.",
+    "manage": "Manage accounts",
+    "loading": "Loading your accounts"
+  },
+  "toolCards": {
+    "comingSoon": "Coming soon",
+    "open": "Open",
+    "suggest": {
+      "title": "What should the fifth tool be?",
+      "body": "A step that still takes too long, a network we are missing: tell us.",
+      "action": "Suggest a feature"
+    }
+  },
+  "howItWorks": {
+    "step": "<hidden>Step </hidden>{number, number}. {title}"
+  },
+  "publishDesk": {
+    "shown": "{count, number}<hidden> shown</hidden>",
+    "scheduled": {
+      "title": "Up next",
+      "more": "Open the calendar",
+      "emptyTitle": "No scheduled posts",
+      "emptyText": "Nothing is on the schedule.",
+      "emptyAction": "Schedule a post",
+      "when": "Goes out <time></time>"
+    },
+    "drafts": {
+      "title": "Drafts",
+      "more": "All drafts",
+      "emptyTitle": "No drafts",
+      "emptyText": "Nothing is waiting to be finished.",
+      "emptyAction": "Write a post",
+      "when": "Edited <time></time>"
+    },
+    "noText": "No text",
+    "emptyDraft": "Empty draft",
+    "files": "{count, number}<hidden>files</hidden>",
+    "loading": "Loading your posts"
+  },
+  "storyDesk": {
+    "scripts": {
+      "title": "My scripts",
+      "more": "All scripts",
+      "emptyTitle": "No scripts yet",
+      "emptyText": "Every story you write is kept here.",
+      "emptyAction": "Write a story"
+    },
+    "storybooks": {
+      "title": "Storybooks",
+      "more": "All storybooks",
+      "emptyTitle": "No storybooks yet",
+      "emptyText": "Turn a story into a picture book once every scene on its storyboard has its picture.",
+      "emptyAction": "Choose a story"
+    },
+    "directory": {
+      "title": "From the directory",
+      "more": "Open the directory",
+      "by": "By {name}"
+    },
+    "standing": {
+      "generating": "Being written",
+      "briefed": "Planned, not written",
+      "failed": "Not written",
+      "shared": "Shared"
+    },
+    "loading": "Loading your stories"
+  }
+}

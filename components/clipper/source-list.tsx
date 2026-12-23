@@ -1,4 +1,5 @@
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import { cn } from "cn"
 
 import { NotePencilIcon, ScissorsIcon, UploadSimpleIcon, WarningIcon } from "@/components/icons"
@@ -41,16 +42,15 @@ export function SourceList({ sources }: { sources: SourceSummary[] }) {
 
 /** Where a video stands, as a small drawing and a few words: never by colour alone. */
 function Standing({ source }: { source: SourceSummary }) {
-  const [StandingIcon, words] =
+  const t = useTranslations("clipper.sourceList")
+  const StandingIcon =
     source.status === "waiting"
-      ? [UploadSimpleIcon, "On its way"]
+      ? UploadSimpleIcon
       : source.status === "listening"
-        ? [NotePencilIcon, "Being written down"]
-        : source.status === "choosing"
-          ? [ScissorsIcon, "Clips being chosen"]
-          : source.status === "failed"
-            ? [WarningIcon, "Not written down"]
-            : [ScissorsIcon, source.clipCount === 0 ? "No clips yet" : source.clipCount === 1 ? "1 clip" : `${source.clipCount} clips`]
+        ? NotePencilIcon
+        : source.status === "failed"
+          ? WarningIcon
+          : ScissorsIcon
   return (
     <span
       className={cn(
@@ -61,16 +61,18 @@ function Standing({ source }: { source: SourceSummary }) {
       )}
     >
       <StandingIcon aria-hidden className="size-3.5 shrink-0" />
-      {words}
+      {/* A video that is ready says how many clips it has. */}
+      {t(`standing.${source.status}`, { count: source.clipCount })}
     </span>
   )
 }
 
 /** The list's own grid, so the page keeps its shape when the videos arrive. */
 export function SourceListSkeleton() {
+  const t = useTranslations("clipper.sourceList")
   return (
     <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3">
-      <span className="sr-only">Loading your videos</span>
+      <span className="sr-only">{t("loading")}</span>
       {Array.from({ length: 3 }, (_, index) => (
         <Skeleton key={index} className="h-29" />
       ))}

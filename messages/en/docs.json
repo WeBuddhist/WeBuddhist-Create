@@ -1,0 +1,55 @@
+{
+  "englishOnly": "The guides are in English for now.",
+  "menu": {
+    "open": "Open the docs menu"
+  },
+  "toc": {
+    "title": "On this page"
+  },
+  "page": {
+    "metaTitle": "Docs · {site}",
+    "metaTitlePage": "{title} · {site} Docs",
+    "breadcrumb": "Breadcrumb",
+    "morePages": "More pages",
+    "previous": "Previous",
+    "next": "Next",
+    "loading": "Loading the page"
+  },
+  "mdx": {
+    "newTab": "(opens in a new tab)",
+    "table": "Table",
+    "then": "then",
+    "studioSays": "The studio says:",
+    "notConnected": "Not connected"
+  },
+  "diagrams": {
+    "inStudio": "In the studio",
+    "onNetwork": "On {name}",
+    "canConnect": "Can be connected",
+    "cannotConnect": "Cannot be connected",
+    "onePost": "One post",
+    "writtenInStudio": "written in the studio"
+  },
+  "networks": {
+    "instagram": "A professional account (Creator or Business)",
+    "facebook": "A Page you manage",
+    "threads": "Your Threads profile",
+    "youtube": "A channel you own",
+    "linkedin": "Your own profile",
+    "bluesky": "Your account, through an app password"
+  },
+  "limits": {
+    "text": "Text",
+    "textValue": "Up to {count, number} characters. {needs, select, textOnly {A post can be text alone.} imageOrVideo {A post needs an image or a video.} other {A post needs a video.}}",
+    "images": "Images",
+    "imagesValue": "{count, plural, =1 {One} other {Up to #}} in a post. {formats}, up to {size} each.",
+    "video": "Video",
+    "videoValue": "One in a post. {formats}, up to {size}.",
+    "videoValueTimed": "One in a post. {formats}, up to {size}, up to {minutes, number} minutes long.",
+    "notAccepted": "Not accepted.",
+    "together": "Together",
+    "togetherValue": "Images and a video cannot go in the same post.",
+    "gigabytes": "{value, number} GB",
+    "megabytes": "{value, number} MB"
+  }
+}

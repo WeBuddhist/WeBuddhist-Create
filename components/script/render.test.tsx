@@ -23,7 +23,7 @@ import { durationLabel, scenes as scenesOf, VOICES, type Brief, type ScriptSourc
    click anything. The actions are server code, and the router belongs to
    a running app, so both are stood in for. */
 
-vi.mock("@/app/studio/script/actions", () => ({
+vi.mock("@/app/[locale]/studio/script/actions", () => ({
   saveScriptAction: vi.fn(),
   deleteScriptAction: vi.fn(),
   shareScriptAction: vi.fn(),

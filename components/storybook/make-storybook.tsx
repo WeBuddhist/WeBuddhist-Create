@@ -1,20 +1,23 @@
 "use client"
 
-import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import { useMutation } from "@tanstack/react-query"
 
 import { ArrowRightIcon, BookOpenIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { unwrap } from "@/components/publish/unwrap"
-import { createStorybookAction } from "@/app/studio/script/storybooks/actions"
+import { createStorybookAction } from "@/app/[locale]/studio/script/storybooks/actions"
 import type { ScriptView } from "@/lib/scripts"
 import { scenes } from "@/lib/script/rules"
 import { unpicturedScenes } from "@/lib/storybook/rules"
 
-/** "scene 3", "scenes 2, 3 and 5". */
-const naming = (list: number[]) =>
-  list.length === 1 ? `scene ${list[0]}` : `scenes ${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`
+/* The scenes' numbers as a list in the page's language: "3", "2, 3 and 5".
+   The studio's English is written the British way, without a comma before
+   the "and", which plain "en" would add. */
+const numbered = (list: number[], locale: string) =>
+  new Intl.ListFormat(locale === "en" ? "en-GB" : locale, { type: "conjunction" }).format(list.map(String))
 
 /* The way from a finished storyboard to its storybook. It can be taken once
    every scene has its picture, and says which do not until then. A story
@@ -29,6 +32,8 @@ export function MakeStorybook({
   storybooks: { id: string; title: string }[]
   onError: (message: string | null) => void
 }) {
+  const t = useTranslations("storybook.maker")
+  const locale = useLocale()
   const make = useMutation({
     mutationFn: () => unwrap(createStorybookAction(script.id)),
     onMutate: () => onError(null),
@@ -49,23 +54,22 @@ export function MakeStorybook({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h3 id="storybook-heading" className="font-heading font-medium">
-            Storybook
+            {t("title")}
           </h3>
           <p id="storybook-help" className="text-pretty text-muted-foreground">
             {made
-              ? "A picture book of this story: the words on one side, the picture on the other."
+              ? t("ready")
               : missing.length > 0
-                ? `A picture book of this story can be made once every scene has its picture. Still to draw: ${naming(missing)}.`
-                : "A picture book of this story: the words on one side, the picture on the other."}
-            {!made && missing.length === 0 && outdated.length > 0
-              ? ` The ${outdated.length === 1 ? "picture" : "pictures"} of ${naming(outdated)} ${outdated.length === 1 ? "was" : "were"} drawn for an earlier direction, and would go in as ${outdated.length === 1 ? "it is" : "they are"}.`
-              : ""}
+                ? t("missing", { count: missing.length, scenes: numbered(missing, locale) })
+                : outdated.length > 0
+                  ? t("readyOutdated", { count: outdated.length, scenes: numbered(outdated, locale) })
+                  : t("ready")}
           </p>
         </div>
         {made ? (
           <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/studio/script/storybooks/${made.id}`} />}>
             <BookOpenIcon data-icon="inline-start" />
-            Open storybook
+            {t("open")}
           </Button>
         ) : (
           <Button
@@ -76,12 +80,12 @@ export function MakeStorybook({
             onClick={() => make.mutate()}
           >
             {making ? <Spinner data-icon="inline-start" /> : <BookOpenIcon data-icon="inline-start" />}
-            Turn into a storybook
+            {t("make")}
           </Button>
         )}
       </div>
       {storybooks.length > 1 ? (
-        <ul aria-label="Storybooks made from this story" className="flex flex-wrap gap-x-4 gap-y-1">
+        <ul aria-label={t("made")} className="flex flex-wrap gap-x-4 gap-y-1">
           {storybooks.map((storybook) => (
             <li key={storybook.id}>
               <Link

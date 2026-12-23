@@ -1,10 +1,11 @@
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LocalTime } from "@/components/local-time"
+import { useDurationText } from "@/components/script/duration"
 import type { ScriptCard } from "@/lib/scripts"
-import { durationLabel } from "@/lib/script/rules"
 
 /* Scripts as cards, as many across as fit, in the manner of the
    publisher's gallery (components/publish/post-grid.tsx). A card is a
@@ -16,6 +17,8 @@ import { durationLabel } from "@/lib/script/rules"
    or is shared; in the directory every script is finished and shared, so
    the card names its author instead. */
 export function ScriptList({ scripts, directory = false }: { scripts: ScriptCard[]; directory?: boolean }) {
+  const t = useTranslations("script.scriptList")
+  const durationText = useDurationText()
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3">
       {scripts.map((script) => (
@@ -39,9 +42,13 @@ export function ScriptList({ scripts, directory = false }: { scripts: ScriptCard
             ) : null}
             {/* As tall as a badge even before the browser has written the time, so the card does not jump. */}
             <div className="mt-auto flex min-h-5 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-              {directory ? <span className="min-w-0 truncate">By {script.authorName}</span> : <Standing script={script} />}
+              {directory ? (
+                <span className="min-w-0 truncate">{t("by", { author: script.authorName })}</span>
+              ) : (
+                <Standing script={script} />
+              )}
               <span className="flex items-center gap-1.5 tabular-nums">
-                {durationLabel(script.durationSeconds)}
+                {durationText(script.durationSeconds)}
                 <span aria-hidden>·</span>
                 <LocalTime iso={script.at} />
               </span>
@@ -54,18 +61,20 @@ export function ScriptList({ scripts, directory = false }: { scripts: ScriptCard
 }
 
 function Standing({ script }: { script: ScriptCard }) {
-  if (script.status === "generating") return <Badge variant="outline">Being written</Badge>
-  if (script.status === "briefed") return <Badge variant="outline">Planned, not written</Badge>
-  if (script.status === "failed") return <Badge variant="destructive">Not written</Badge>
-  if (script.shared) return <Badge>Shared</Badge>
-  return <span>Private</span>
+  const t = useTranslations("script.scriptList")
+  if (script.status === "generating") return <Badge variant="outline">{t("status.generating")}</Badge>
+  if (script.status === "briefed") return <Badge variant="outline">{t("status.briefed")}</Badge>
+  if (script.status === "failed") return <Badge variant="destructive">{t("status.failed")}</Badge>
+  if (script.shared) return <Badge>{t("status.shared")}</Badge>
+  return <span>{t("status.private")}</span>
 }
 
 /** The list's own grid, so the page keeps its shape when the scripts arrive. */
 export function ListSkeleton() {
+  const t = useTranslations("script.scriptList")
   return (
     <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3">
-      <span className="sr-only">Loading the scripts</span>
+      <span className="sr-only">{t("loading")}</span>
       {Array.from({ length: 6 }, (_, index) => (
         <Skeleton key={index} className="h-40" />
       ))}

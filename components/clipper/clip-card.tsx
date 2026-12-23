@@ -1,13 +1,15 @@
 "use client"
 
 import { useId, useMemo, useRef, useState, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
-import { moveClipEdgeAction, removeClipAction, renameClipAction, type ClipResult } from "@/app/studio/clipper/actions"
+import { moveClipEdgeAction, removeClipAction, renameClipAction, type ClipResult } from "@/app/[locale]/studio/clipper/actions"
 import { ClipCaptions } from "@/components/clipper/clip-captions"
 import { ClipMaker } from "@/components/clipper/clip-maker"
 import { ClipPicture } from "@/components/clipper/clip-picture"
 import { EditableTitle } from "@/components/clipper/editable-title"
+import { useLengthLabel } from "@/components/clipper/measures"
 import { useMakingOf } from "@/components/clipper/use-making"
 import type { Player } from "@/components/clipper/use-player"
 import { hope, settle } from "@/components/clipper/use-source"
@@ -42,7 +44,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { clipCues, type Cue } from "@/lib/clipper/captions"
 import { putAway, type Making } from "@/lib/clipper/making"
-import { clock, lengthLabel, type ClipView, type Edge, type Framing } from "@/lib/clipper/rules"
+import { clock, type ClipView, type Edge, type Framing } from "@/lib/clipper/rules"
 
 /* One clip. Closed, it is a line to scan: play it, read its title, where
    it runs and how it stands. Open, it is worked on from top to bottom:
@@ -79,6 +81,8 @@ export function ClipCard({
   onError: (message: string) => void
 }) {
   const body = useId()
+  const t = useTranslations("clipper.clipCard")
+  const lengthLabel = useLengthLabel()
   const job = useMakingOf(clip.id)
   const isPlaying = player.stretch?.clipId === clip.id
 
@@ -101,7 +105,7 @@ export function ClipCard({
           size="icon"
           variant={isPlaying ? "secondary" : "outline"}
           disabled={!player.has}
-          aria-label={isPlaying ? `Stop ${clip.title}` : `Play ${clip.title}`}
+          aria-label={isPlaying ? t("stop", { title: clip.title }) : t("play", { title: clip.title })}
           onClick={() => (isPlaying ? player.stop() : play())}
         >
           {isPlaying ? <StopIcon /> : <PlayIcon />}
@@ -109,9 +113,7 @@ export function ClipCard({
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <EditableTitle title={clip.title} what="clip" className="text-sm font-medium" onSave={rename} />
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
-            <span>
-              {clock(clip.startMs)} to {clock(clip.endMs)}
-            </span>
+            <span>{t("range", { start: clock(clip.startMs), end: clock(clip.endMs) })}</span>
             <span aria-hidden>·</span>
             <span>{lengthLabel(clip.endMs - clip.startMs)}</span>
             <Standing clip={clip} job={job} />
@@ -123,10 +125,10 @@ export function ClipCard({
           className="shrink-0"
           aria-expanded={open}
           aria-controls={open ? body : undefined}
-          aria-label={open ? `Close ${clip.title}` : `Open ${clip.title}`}
+          aria-label={open ? t("closeLabel", { title: clip.title }) : t("openLabel", { title: clip.title })}
           onClick={() => onOpen(!open)}
         >
-          {open ? "Close" : "Open"}
+          {open ? t("close") : t("open")}
           <CaretDownIcon data-icon="inline-end" className={open ? "rotate-180" : undefined} />
         </Button>
       </div>
@@ -151,31 +153,32 @@ export function ClipCard({
 
 /** How a clip stands, in a word or two beside its times: whose it is, and whether a video has been made of it. */
 function Standing({ clip, job }: { clip: ClipView; job: Making | null }) {
+  const t = useTranslations("clipper.clipCard.standing")
   return (
     <>
       {clip.origin === "own" ? (
-        <Badge variant="secondary">Yours</Badge>
+        <Badge variant="secondary">{t("yours")}</Badge>
       ) : clip.edited && (!clip.file || clip.file.current) ? (
         // A clip changed since its video was made says that instead, below.
-        <Badge variant="outline">Changed by you</Badge>
+        <Badge variant="outline">{t("changedByYou")}</Badge>
       ) : null}
       {job && !job.error ? (
         <Badge variant="outline">
           <Spinner aria-hidden role={undefined} aria-label={undefined} className="size-3" />
-          {job.phase === "waiting" ? "Waiting its turn" : job.phase === "making" ? `Making, ${Math.round(job.progress * 100)}%` : "Sending"}
+          {job.phase === "making" ? t("making", { percent: Math.round(job.progress * 100) }) : t(job.phase)}
         </Badge>
       ) : job?.error ? (
         <Badge variant="destructive">
           <WarningIcon aria-hidden />
-          Not made
+          {t("notMade")}
         </Badge>
       ) : clip.file?.current ? (
         <Badge variant="outline" className="border-primary/30 text-foreground">
           <CheckCircleIcon aria-hidden className="text-primary" />
-          Made
+          {t("made")}
         </Badge>
       ) : clip.file ? (
-        <Badge variant="outline">Changed since made</Badge>
+        <Badge variant="outline">{t("changedSinceMade")}</Badge>
       ) : null}
     </>
   )
@@ -212,6 +215,7 @@ function Work({
   onFrame: (at: Framing | null) => void
   onError: (message: string) => void
 }) {
+  const t = useTranslations("clipper.clipCard")
   const [moving, setMoving] = useState(false)
   const [removing, setRemoving] = useState(false)
   const lines = useMemo(() => (cues ? clipCues(cues, clip, clip.captionEdits) : null), [cues, clip])
@@ -228,7 +232,7 @@ function Work({
     try {
       result = await change()
     } catch {
-      result = { ok: false, message: "The studio could not be reached. Check your connection and try again." }
+      result = { ok: false, message: t("unreachable") }
     }
     if (result.ok) onChanged(result.clip)
     else onError(result.message)
@@ -256,7 +260,7 @@ function Work({
     try {
       result = await removeClipAction(clip.id)
     } catch {
-      result = { ok: false, message: "The studio could not be reached. Check your connection and try again." }
+      result = { ok: false, message: t("unreachable") }
     }
     if (!result.ok) {
       setRemoving(false)
@@ -273,30 +277,30 @@ function Work({
         <p className="flex items-start gap-2 text-xs/relaxed text-pretty text-muted-foreground">
           <SparkleIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <span>
-            <span className="sr-only">Why it was proposed: </span>
+            <span className="sr-only">{t("whyProposed")} </span>
             {clip.reason}
           </span>
         </p>
       ) : null}
 
-      <Part icon={ScissorsIcon} title="Start and end" note="Each press moves an end by one sentence, and plays it.">
+      <Part icon={ScissorsIcon} title={t("startEnd.title")} note={t("startEnd.note")}>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
           <End
-            label="Start"
+            edge="start"
             name={clip.title}
             at={clip.startMs}
             disabled={working || moving}
             onMove={(direction) => move("start", direction)}
           />
-          <End label="End" name={clip.title} at={clip.endMs} disabled={working || moving} onMove={(direction) => move("end", direction)} />
+          <End edge="end" name={clip.title} at={clip.endMs} disabled={working || moving} onMove={(direction) => move("end", direction)} />
         </div>
       </Part>
 
-      <Part icon={ImageIcon} title="Picture">
+      <Part icon={ImageIcon} title={t("picture")}>
         <ClipPicture clip={clip} disabled={working} save={save} onFrame={onFrame} />
       </Part>
 
-      <Part icon={SubtitlesIcon} title="Captions">
+      <Part icon={SubtitlesIcon} title={t("captions")}>
         <ClipCaptions clip={clip} lines={lines} disabled={working} save={save} />
       </Part>
 
@@ -326,27 +330,28 @@ function Part({ icon: PartIcon, title, note, children }: { icon: Icon; title: st
 
 /** One end of a clip: the time it is at, between the two buttons that move it by a sentence. */
 function End({
-  label,
+  edge,
   name,
   at,
   disabled,
   onMove,
 }: {
-  label: "Start" | "End"
+  edge: Edge
   name: string
   at: number
   disabled: boolean
   onMove: (direction: "earlier" | "later") => void
 }) {
+  const t = useTranslations("clipper.clipCard.startEnd")
   return (
     <span className="flex items-center gap-1.5">
-      <span className="w-8 text-muted-foreground">{label}</span>
+      <span className="min-w-8 text-muted-foreground">{t(edge)}</span>
       <Button
         variant="outline"
         size="icon-sm"
         disabled={disabled}
-        aria-label={`${label} of ${name}: one sentence earlier`}
-        title="One sentence earlier"
+        aria-label={t(`${edge}Earlier`, { title: name })}
+        title={t("earlier")}
         onClick={() => onMove("earlier")}
       >
         <ArrowLeftIcon />
@@ -356,8 +361,8 @@ function End({
         variant="outline"
         size="icon-sm"
         disabled={disabled}
-        aria-label={`${label} of ${name}: one sentence later`}
-        title="One sentence later"
+        aria-label={t(`${edge}Later`, { title: name })}
+        title={t("later")}
         onClick={() => onMove("later")}
       >
         <ArrowRightIcon />
@@ -370,36 +375,35 @@ function End({
    marked or proposed again. One with a video made of it asks first,
    because the video goes with it. */
 function Remove({ clip, removing, onRemove }: { clip: ClipView; removing: boolean; onRemove: () => void }) {
+  const t = useTranslations("clipper.clipCard.remove")
+  const tCommon = useTranslations("common.actions")
   const disabled = removing
+  const label = t("label", { title: clip.title })
   const button = (
     <>
       {removing ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
-      Remove
+      {tCommon("remove")}
     </>
   )
   if (!clip.file) {
     return (
-      <Button variant="ghost" size="sm" disabled={disabled} aria-label={`Remove ${clip.title}`} onClick={onRemove}>
+      <Button variant="ghost" size="sm" disabled={disabled} aria-label={label} onClick={onRemove}>
         {button}
       </Button>
     )
   }
   return (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="ghost" size="sm" disabled={disabled} aria-label={`Remove ${clip.title}`} />}>
-        {button}
-      </AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="ghost" size="sm" disabled={disabled} aria-label={label} />}>{button}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Remove this clip?</AlertDialogTitle>
-          <AlertDialogDescription>
-            “{clip.title}” and the video made of it are removed from the studio. A post that already carries the video keeps it.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("body", { title: clip.title })}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogCancel>{t("keep")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onRemove}>
-            Remove clip
+            {t("confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

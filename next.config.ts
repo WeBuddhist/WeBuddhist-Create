@@ -1,5 +1,6 @@
 import type { NextConfig } from "next"
 import { createMDX } from "fumadocs-mdx/next"
+import createNextIntlPlugin from "next-intl/plugin"
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -30,4 +31,8 @@ const nextConfig: NextConfig = {
    compiles. lib/docs.ts is the one module that declares them. */
 const withDocs = createMDX()
 
-export default withDocs(nextConfig)
+/* The studio's languages (i18n/, messages/). The plugin tells next-intl
+   where i18n/request.ts is: which language a request is in, and its words. */
+const withLanguages = createNextIntlPlugin("./i18n/request.ts")
+
+export default withLanguages(withDocs(nextConfig))

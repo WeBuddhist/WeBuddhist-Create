@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import { signInWithPopup, signOut } from "firebase/auth"
 
 import { AppleLogoIcon, WarningCircleIcon } from "@/components/icons"
@@ -45,28 +46,30 @@ function GoogleMark({ className }: { className?: string }) {
 
 const button = "h-11 w-full gap-2.5 text-sm"
 
-/** What to say when a sign-in does not finish. Null for the ordinary case
-    of someone closing the window, which needs no comment. */
-function explain(code: string): string | null {
+/** Which of login.problems says why a sign-in did not finish. Null for the
+    ordinary case of someone closing the window, which needs no comment. */
+type Problem = "popupBlocked" | "otherWay" | "network" | "disabled" | "unverified" | "notConfigured" | "failed"
+
+function explain(code: string): Problem | null {
   switch (code) {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
     case "auth/user-cancelled":
       return null
     case "auth/popup-blocked":
-      return "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
+      return "popupBlocked"
     case "auth/account-exists-with-different-credential":
-      return "This email address already signs in another way. Use the button you used the first time."
+      return "otherWay"
     case "auth/network-request-failed":
-      return "The sign-in service could not be reached. Check your connection, then try again."
+      return "network"
     case "auth/user-disabled":
-      return "This account has been turned off. Write to us if you think that is a mistake."
+      return "disabled"
     case "unverified":
-      return "This account has no verified email address, so it cannot be used here. Try another account."
+      return "unverified"
     case "not-configured":
-      return "Sign-in is not set up on this copy of the site."
+      return "notConfigured"
     default:
-      return "Sign-in was not completed. Choose an account to try again."
+      return "failed"
   }
 }
 
@@ -80,7 +83,8 @@ export function SignInCard({
   returnTo: string
 }) {
   const [busy, setBusy] = useState<ProviderId | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<Problem | null>(null)
+  const t = useTranslations("login")
 
   // Not async up to the window opening: a browser only lets a click open a
   // window if nothing was waited for in between.
@@ -118,17 +122,15 @@ export function SignInCard({
   return (
     <div className="w-full">
       <h1 id="login-title" className="text-3xl leading-[1.1] font-heading font-semibold tracking-tight text-balance sm:text-4xl">
-        Sign in to {site.name}
+        {t("title", { site: site.name })}
       </h1>
-      <p className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground">
-        Use your Google or Apple account. It is the same account across WeBuddhist.
-      </p>
+      <p className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground">{t("intro")}</p>
 
       <div role="alert">
         {problem ? (
           <p className="mt-6 flex items-start gap-2.5 rounded-lg border bg-muted px-3.5 py-3 text-sm leading-normal">
             <WarningCircleIcon aria-hidden="true" className="mt-px size-4.5 shrink-0 text-destructive" />
-            {problem}
+            {t(`problems.${problem}`)}
           </p>
         ) : null}
       </div>
@@ -136,25 +138,28 @@ export function SignInCard({
       <div className="mt-8 flex flex-col gap-3">
         <Button variant="outline" className={button} disabled={busy !== null} onClick={() => signIn("google")}>
           <GoogleMark className="size-4.5" />
-          {busy === "google" ? "Waiting for Google…" : "Continue with Google"}
+          {busy === "google" ? t("waitingGoogle") : t("google")}
         </Button>
         <Button variant="outline" className={button} disabled={busy !== null} onClick={() => signIn("apple")}>
           {/* Apple's mark sits low in its box; a hair up centres it on the text. */}
           <AppleLogoIcon className="size-4.5 -translate-y-px" />
-          {busy === "apple" ? "Waiting for Apple…" : "Continue with Apple"}
+          {busy === "apple" ? t("waitingApple") : t("apple")}
         </Button>
       </div>
 
       <p className="mt-6 text-[0.8125rem] leading-normal text-pretty text-muted-foreground">
-        No account yet? Your first sign-in creates one. By continuing you agree to the{" "}
-        <Link href="/terms" className={legalLink}>
-          Terms of Service
-        </Link>{" "}
-        and the{" "}
-        <Link href="/privacy" className={legalLink}>
-          Privacy Policy
-        </Link>
-        .
+        {t.rich("agree", {
+          terms: (chunks) => (
+            <Link href="/terms" className={legalLink}>
+              {chunks}
+            </Link>
+          ),
+          privacy: (chunks) => (
+            <Link href="/privacy" className={legalLink}>
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
     </div>
   )

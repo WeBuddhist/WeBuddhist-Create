@@ -1,4 +1,4 @@
-import { keepClipFileAction } from "@/app/studio/clipper/actions"
+import { keepClipFileAction } from "@/app/[locale]/studio/clipper/actions"
 import { localFile } from "@/lib/clipper/bring"
 import { MakeError, makeClip } from "@/lib/clipper/make"
 import { CLIP_MIME, renderPlan, type ClipView, type Made, type ShownCue } from "@/lib/clipper/rules"

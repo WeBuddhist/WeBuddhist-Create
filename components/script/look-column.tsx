@@ -1,7 +1,8 @@
 "use client"
 
 import { useId, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { useRouter } from "@/i18n/navigation"
 import { useMutation } from "@tanstack/react-query"
 
 import { CheckIcon, LockOpenIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from "@/components/icons"
@@ -13,7 +14,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { unwrap } from "@/components/publish/unwrap"
 import { CharacterCard, MemberForm } from "@/components/script/character-card"
-import { addCharacterAction, approveLookAction, reopenLookAction, saveLookAction } from "@/app/studio/script/actions"
+import { addCharacterAction, approveLookAction, reopenLookAction, saveLookAction } from "@/app/[locale]/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
 import { FORMATS, MAX_CHARACTERS, MAX_PALETTE_LENGTH, MAX_STYLE_LENGTH, type Format } from "@/lib/script/rules"
 
@@ -31,26 +32,29 @@ type Props = {
   onError: (message: string | null) => void
 }
 
-const FORMAT_LABELS: Record<Format, string> = { "16:9": "Wide (16:9)", "9:16": "Tall (9:16)", "1:1": "Square (1:1)" }
+/** The shapes a picture can have, by the name each has in the messages ("script.lookColumn.formats"). */
+const FORMAT_NAMES = { "16:9": "wide", "9:16": "tall", "1:1": "square" } as const satisfies Record<Format, string>
 
-async function post(url: string): Promise<void> {
+/** `words` are what it says when the answer gives no reason: that pictures cannot be made here, or that it did not work. */
+async function post(url: string, words: { unavailable: string; failed: string }): Promise<void> {
   const response = await fetch(url, { method: "POST" })
   if (response.ok) return
   const body = (await response.json().catch(() => null)) as { message?: string } | null
-  throw new Error(
-    body?.message ?? (response.status === 503 ? "Pictures cannot be made on this deployment." : "That did not work. Try again."),
-  )
+  throw new Error(body?.message ?? (response.status === 503 ? words.unavailable : words.failed))
 }
 
 export function LookColumn({ script, drawing, onError }: Props) {
+  const t = useTranslations("script.lookColumn")
+  const actions = useTranslations("common.actions")
   const router = useRouter()
+  const refused = { unavailable: t("noPictures"), failed: t("failed") }
   const { look } = script
   const [editingLook, setEditingLook] = useState(false)
   const [adding, setAdding] = useState(false)
   const [drawingIds, setDrawingIds] = useState<string[]>([])
 
   const propose = useMutation({
-    mutationFn: () => post(`/api/scripts/${script.id}/cast`),
+    mutationFn: () => post(`/api/scripts/${script.id}/cast`, refused),
     onMutate: () => onError(null),
     onSuccess: () => router.refresh(),
     onError: (failure) => onError(failure.message),
@@ -66,7 +70,7 @@ export function LookColumn({ script, drawing, onError }: Props) {
     onError: (failure) => onError(failure.message),
   })
   const draw = useMutation({
-    mutationFn: (characterId: string) => post(`/api/scripts/${script.id}/characters/${characterId}/draw`),
+    mutationFn: (characterId: string) => post(`/api/scripts/${script.id}/characters/${characterId}/draw`, refused),
     onMutate: (characterId) => {
       onError(null)
       setDrawingIds((ids) => [...ids, characterId])
@@ -85,20 +89,20 @@ export function LookColumn({ script, drawing, onError }: Props) {
         <section aria-labelledby="look-heading" className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id="look-heading" className="font-heading font-medium">
-              The look
+              {t("title")}
             </h3>
             {script.mine && !editingLook ? (
               approved ? (
                 look.drawn ? null : (
                   <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate()}>
                     {reopen.isPending ? <Spinner data-icon="inline-start" /> : <LockOpenIcon data-icon="inline-start" />}
-                    Reopen
+                    {t("reopen")}
                   </Button>
                 )
               ) : (
                 <Button size="sm" variant="ghost" onClick={() => setEditingLook(true)}>
                   <PencilSimpleIcon data-icon="inline-start" />
-                  Edit
+                  {actions("edit")}
                 </Button>
               )
             ) : null}
@@ -108,35 +112,33 @@ export function LookColumn({ script, drawing, onError }: Props) {
           ) : (
             <dl className="flex flex-col gap-2">
               <div>
-                <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Style</dt>
+                <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("style")}</dt>
                 <dd className="text-pretty break-words whitespace-pre-line">{look.style}</dd>
               </div>
               {look.palette ? (
                 <div>
-                  <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Palette</dt>
+                  <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("palette")}</dt>
                   <dd className="text-pretty break-words whitespace-pre-line">{look.palette}</dd>
                 </div>
               ) : null}
               <div>
-                <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Shape</dt>
-                <dd>{FORMAT_LABELS[look.format]}</dd>
+                <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("shape")}</dt>
+                <dd>{t(`formats.${FORMAT_NAMES[look.format]}`)}</dd>
               </div>
             </dl>
           )}
           {script.mine && !editingLook ? (
             approved ? (
-              <p className="text-xs text-muted-foreground">
-                Approved. The sheets are drawn in this style{look.drawn ? ", and it stays now that one has been" : ""}.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("approved", { drawn: look.drawn ? "yes" : "no" })}</p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate()}>
                   {approve.isPending ? <Spinner data-icon="inline-start" /> : <CheckIcon data-icon="inline-start" />}
-                  Approve the look
+                  {t("approve")}
                 </Button>
                 <Button size="sm" variant="ghost" disabled={propose.isPending} onClick={() => propose.mutate()}>
                   {propose.isPending ? <Spinner data-icon="inline-start" /> : <SparkleIcon data-icon="inline-start" />}
-                  Propose again
+                  {t("proposeAgain")}
                 </Button>
               </div>
             )
@@ -145,36 +147,31 @@ export function LookColumn({ script, drawing, onError }: Props) {
       ) : script.mine ? (
         <section aria-labelledby="look-heading" className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
           <h3 id="look-heading" className="font-heading font-medium">
-            The look
+            {t("title")}
           </h3>
-          <p className="text-pretty text-muted-foreground">
-            How the pictures are to be made, and who is in them. The studio reads the plan and the script and proposes a style, a palette
-            and the cast; you change what you like and approve it before anything is drawn.
-          </p>
+          <p className="text-pretty text-muted-foreground">{t("intro")}</p>
           <div>
             <Button size="sm" disabled={propose.isPending || !script.brief} onClick={() => propose.mutate()}>
               {propose.isPending ? <Spinner data-icon="inline-start" /> : <SparkleIcon data-icon="inline-start" />}
-              Propose the look
+              {t("propose")}
             </Button>
           </div>
           {propose.isPending ? (
             <p role="status" className="text-xs text-muted-foreground">
-              This takes a minute or so.
+              {t("proposing")}
             </p>
           ) : null}
-          {script.brief ? null : (
-            <p className="text-xs text-muted-foreground">This script has no plan to propose from. Add the cast by hand below.</p>
-          )}
+          {script.brief ? null : <p className="text-xs text-muted-foreground">{t("noPlan")}</p>}
         </section>
       ) : null}
 
       {approved && !drawing && script.mine ? (
         <Alert>
-          <AlertDescription>Pictures cannot be drawn on this deployment. The cast and its words are kept all the same.</AlertDescription>
+          <AlertDescription>{t("cannotDraw")}</AlertDescription>
         </Alert>
       ) : null}
 
-      {look.characters.length === 0 && !script.mine ? <p className="text-sm text-muted-foreground">No cast yet.</p> : null}
+      {look.characters.length === 0 && !script.mine ? <p className="text-sm text-muted-foreground">{t("noCast")}</p> : null}
       {look.characters.map((member) => (
         <CharacterCard
           key={member.id}
@@ -201,7 +198,7 @@ export function LookColumn({ script, drawing, onError }: Props) {
           <div>
             <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
               <PlusIcon data-icon="inline-start" />
-              Add to the cast
+              {t("add")}
             </Button>
           </div>
         ) : null
@@ -211,6 +208,8 @@ export function LookColumn({ script, drawing, onError }: Props) {
 }
 
 function LookForm({ script, onDone, onError }: { script: ScriptView; onDone: () => void; onError: (message: string | null) => void }) {
+  const t = useTranslations("script.lookColumn")
+  const actions = useTranslations("common.actions")
   const id = useId()
   const [style, setStyle] = useState(script.look.style ?? "")
   const [palette, setPalette] = useState(script.look.palette ?? "")
@@ -224,7 +223,7 @@ function LookForm({ script, onDone, onError }: { script: ScriptView; onDone: () 
   return (
     <form
       className="flex flex-col gap-4"
-      aria-label="Edit the look"
+      aria-label={t("form.label")}
       onSubmit={(event) => {
         event.preventDefault()
         save.mutate()
@@ -232,7 +231,7 @@ function LookForm({ script, onDone, onError }: { script: ScriptView; onDone: () 
     >
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor={`${id}-style`}>Style</FieldLabel>
+          <FieldLabel htmlFor={`${id}-style`}>{t("style")}</FieldLabel>
           <Textarea
             id={`${id}-style`}
             value={style}
@@ -242,12 +241,10 @@ function LookForm({ script, onDone, onError }: { script: ScriptView; onDone: () 
             required
             aria-describedby={`${id}-style-help`}
           />
-          <FieldDescription id={`${id}-style-help`}>
-            The medium and its texture, the line, the light. Describe the marks rather than naming a genre.
-          </FieldDescription>
+          <FieldDescription id={`${id}-style-help`}>{t("form.styleHelp")}</FieldDescription>
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-palette`}>Palette</FieldLabel>
+          <FieldLabel htmlFor={`${id}-palette`}>{t("palette")}</FieldLabel>
           <Textarea
             id={`${id}-palette`}
             value={palette}
@@ -257,7 +254,7 @@ function LookForm({ script, onDone, onError }: { script: ScriptView; onDone: () 
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-format`}>Shape of the pictures</FieldLabel>
+          <FieldLabel htmlFor={`${id}-format`}>{t("form.shape")}</FieldLabel>
           <Select value={format} onValueChange={(value) => setFormat(value as Format)}>
             <SelectTrigger id={`${id}-format`} className="w-full sm:w-56">
               <SelectValue />
@@ -266,22 +263,22 @@ function LookForm({ script, onDone, onError }: { script: ScriptView; onDone: () 
               <SelectGroup>
                 {FORMATS.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {FORMAT_LABELS[option]}
+                    {t(`formats.${FORMAT_NAMES[option]}`)}
                   </SelectItem>
                 ))}
               </SelectGroup>
             </SelectContent>
           </Select>
-          <FieldDescription>The shape of the video. Every picture of the story is drawn to it.</FieldDescription>
+          <FieldDescription>{t("form.shapeHelp")}</FieldDescription>
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={save.isPending}>
           {save.isPending ? <Spinner data-icon="inline-start" /> : null}
-          Save
+          {actions("save")}
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={save.isPending} onClick={onDone}>
-          Cancel
+          {actions("cancel")}
         </Button>
       </div>
     </form>

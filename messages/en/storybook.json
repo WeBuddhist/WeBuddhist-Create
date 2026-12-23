@@ -1,0 +1,196 @@
+{
+  "listPage": {
+    "metaTitle": "Storybooks",
+    "title": "Storybooks",
+    "empty": {
+      "title": "No storybooks yet",
+      "description": "A storybook is made from a story whose scenes all have their picture. Open one of your scripts, go to its Storyboard, and turn it into a storybook.",
+      "myScripts": "My scripts"
+    },
+    "loading": "Loading the storybooks"
+  },
+  "editorPage": {
+    "metaTitle": "Storybook",
+    "loading": "Loading the storybook"
+  },
+  "readPage": {
+    "metaTitle": "Read the storybook",
+    "loading": "Loading the storybook"
+  },
+  "actions": {
+    "notUnderstood": "That request was not understood. Reload the page and try again."
+  },
+  "list": {
+    "pages": "{count, plural, one {# page} other {# pages}}"
+  },
+  "maker": {
+    "title": "Storybook",
+    "ready": "A picture book of this story: the words on one side, the picture on the other.",
+    "missing": "A picture book of this story can be made once every scene has its picture. Still to draw: {count, plural, one {scene {scenes}} other {scenes {scenes}}}.",
+    "readyOutdated": "A picture book of this story: the words on one side, the picture on the other. {count, plural, one {The picture of scene {scenes} was drawn for an earlier direction, and would go in as it is.} other {The pictures of scenes {scenes} were drawn for an earlier direction, and would go in as they are.}}",
+    "open": "Open storybook",
+    "make": "Turn into a storybook",
+    "made": "Storybooks made from this story"
+  },
+  "editor": {
+    "backToStory": "The story it was made from",
+    "untitled": "Untitled storybook",
+    "read": "Read",
+    "undo": "Undo",
+    "saving": {
+      "saved": "Saved",
+      "waiting": "Saving…",
+      "saving": "Saving…",
+      "failed": "Not saved"
+    },
+    "problem": {
+      "title": "That did not work",
+      "unsavedTitle": "Your last changes are not saved",
+      "couldNotSave": "The storybook could not be saved."
+    },
+    "pageSection": "The page",
+    "position": {
+      "page": "Page {page, number} of {pages, number}",
+      "pageFitted": "Page {page, number} of {pages, number} · The words are made smaller, to fit",
+      "cover": "Cover · Drag the words to place them",
+      "coverFitted": "Cover · The title is made smaller, to fit"
+    },
+    "moveEarlier": "Move earlier",
+    "moveLater": "Move later",
+    "addPage": "Add a page after",
+    "tabs": {
+      "page": "This page",
+      "cover": "Cover",
+      "book": "Whole book"
+    },
+    "thumbnails": {
+      "label": "Pages of the storybook",
+      "cover": "Cover",
+      "page": "Page {number, number}"
+    },
+    "opening": {
+      "layout": "Layout",
+      "words": "Words",
+      "ownLook": "A look of its own for this page",
+      "useBookLook": "Use the book's look"
+    },
+    "cover": {
+      "newPicture": "A new picture for the cover",
+      "notesPlaceholder": "Pema under the old tree at sunrise",
+      "notesHelp": "Say what it should show, or leave this empty. It is drawn in the look of your story and joins the pictures above.",
+      "beingDrawn": "Being drawn",
+      "draw": "Draw a new cover",
+      "drawFailed": "That did not work. Try again."
+    },
+    "line": {
+      "legend": "Change the look of",
+      "title": "Title",
+      "subtitle": "Line",
+      "author": "Author",
+      "size": "Size",
+      "width": "Width",
+      "colour": "Colour",
+      "anotherColour": "Another colour",
+      "shadow": "Shadow",
+      "strength": "Strength",
+      "blur": "Blur"
+    },
+    "delete": {
+      "confirmTitle": "Delete this storybook?",
+      "confirmBody": "The storybook is removed for good. The story it was made from stays as it is.",
+      "keep": "Keep it"
+    }
+  },
+  "reader": {
+    "untitled": "Untitled storybook",
+    "play": "Read to me",
+    "pause": "Pause",
+    "turn": "Turn the pages",
+    "before": "The page before",
+    "next": "The next page",
+    "cover": "Cover",
+    "end": "The end",
+    "page": "Page {page, number} of {pages, number}",
+    "voice": "Voice",
+    "fullScreen": "Full screen",
+    "leaveFullScreen": "Leave full screen",
+    "voiceFailed": "The voice could not be played. Try again, or reload the page.",
+    "noVoice": "This book has no voice yet. <link>Record the story's voice-over</link> to have it read aloud."
+  },
+  "coverPlacer": {
+    "move": {
+      "title": "Move the title",
+      "subtitle": "Move the line under the title",
+      "author": "Move the author"
+    },
+    "help": "Drag to place it, or use the arrow keys. With Shift it moves further."
+  },
+  "pictureFields": {
+    "legend": "Picture",
+    "picture": "Picture {number, number}",
+    "none": "None",
+    "shown": "Part of the picture shown",
+    "leftToRight": "Left to right",
+    "topToBottom": "Top to bottom"
+  },
+  "styleFields": {
+    "font": "Font",
+    "size": "Size",
+    "align": {
+      "legend": "Words",
+      "start": "From the side",
+      "center": "Centred"
+    },
+    "colours": "Colours",
+    "swatchLetter": "A",
+    "paper": "Paper",
+    "ink": "Words",
+    "hardToRead": "These words are hard to read on this paper. Choose a darker or a lighter one."
+  },
+  "saveAsPdf": {
+    "label": "Save as PDF",
+    "fileName": "Storybook"
+  },
+  "fonts": {
+    "lora": "a book's serif",
+    "andika": "made for early readers",
+    "baloo": "round and playful",
+    "patrick": "handwritten",
+    "playfair": "classic, high contrast",
+    "jomolhari": "for Tibetan"
+  },
+  "sizes": {
+    "small": "Small",
+    "medium": "Medium",
+    "large": "Large",
+    "huge": "Huge"
+  },
+  "colours": {
+    "cream": "Cream",
+    "white": "White",
+    "saffron": "Saffron",
+    "rose": "Rose",
+    "sky": "Sky",
+    "night": "Night"
+  },
+  "layouts": {
+    "wordsFirst": "Words, then picture",
+    "pictureFirst": "Picture, then words",
+    "words": "Words alone",
+    "picture": "Picture alone"
+  },
+  "coverLines": {
+    "title": "Title",
+    "subtitle": "Line under the title",
+    "author": "Author"
+  },
+  "coverColours": {
+    "white": "White",
+    "ink": "Ink",
+    "butter": "Butter",
+    "saffron": "Saffron",
+    "maroon": "Maroon",
+    "leaf": "Leaf",
+    "night": "Night"
+  }
+}

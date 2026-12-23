@@ -1,8 +1,9 @@
 "use client"
 
 import { Suspense } from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
+import { usePathname } from "@/i18n/navigation"
 
 import type { DocsNavNode } from "@/lib/docs"
 import { cn } from "@/lib/utils"
@@ -37,6 +38,7 @@ const link =
   "aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground"
 
 function Menu({ nodes, onNavigate, pathname }: Props & { pathname: string | null }) {
+  const t = useTranslations("common.nav")
   const item = (node: DocsNavNode) =>
     node.href ? (
       <Link prefetch href={node.href} aria-current={node.href === pathname ? "page" : undefined} onClick={onNavigate} className={link}>
@@ -67,7 +69,7 @@ function Menu({ nodes, onNavigate, pathname }: Props & { pathname: string | null
   const sections = nodes.filter((node) => node.children)
 
   return (
-    <nav aria-label="Docs" className="flex flex-col gap-6">
+    <nav aria-label={t("docs")} className="flex flex-col gap-6">
       {pages.length > 0 ? list(pages, false) : null}
       {sections.map((section) => (
         <section key={section.title} aria-label={section.title}>

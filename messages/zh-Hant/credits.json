@@ -1,0 +1,126 @@
+{
+  "noLimit": {
+    "name": "無量",
+    "means": "不設上限：你製作的任何內容都不會從餘額中扣除。"
+  },
+  "made": {
+    "search": "文庫搜尋",
+    "plan": "故事規劃",
+    "script": "腳本撰寫",
+    "revise": "腳本修改",
+    "look": "畫風提案",
+    "sheet": "角色設定圖",
+    "frame": "分鏡畫面",
+    "cover": "封面圖片",
+    "recording": "配音錄製",
+    "transcript": "影片轉逐字稿",
+    "clips": "片段提案"
+  },
+  "page": {
+    "metaTitle": "點數",
+    "title": "點數",
+    "intro": "工作室免費使用。它每次為你撰寫、繪製、朗讀或剪輯，都會用掉幾點，每個人一開始都有 {credits, number} 點。點數不多時，告訴團隊你在做什麼，他們可以為你增加。",
+    "loading": "正在載入你的點數",
+    "balance": {
+      "yours": "你的點數",
+      "left": "剩餘點數",
+      "named": "名稱取自四無量心：慈、悲、喜、捨，願這四者無量地遍及一切眾生。",
+      "none": "你做好的一切仍然屬於你，可以繼續編輯、下載和發佈。",
+      "worth": "一個附配音的插圖短故事大約需要 70 點。"
+    },
+    "more": {
+      "title": "更多點數",
+      "waiting": "你的申請已交給團隊",
+      "asked": "提交於 <time></time>。答覆會顯示在這裡。",
+      "notYet": "剩餘點數少於 {credits, number} 時，就可以向團隊申請更多。"
+    },
+    "answered": {
+      "title": "團隊的答覆",
+      "approved": "已核准",
+      "declined": "這次未核准",
+      "lifted": "你的上限已取消：{name}",
+      "added": "已增加 {count, plural, other {# 點}}",
+      "youAsked": "你的申請：{reason}"
+    },
+    "recent": {
+      "title": "最近",
+      "takenBack": "團隊收回",
+      "added": "團隊增加",
+      "givenBack": "已退回",
+      "refunded": {
+        "search": "已退回：文庫搜尋失敗",
+        "plan": "已退回：故事規劃失敗",
+        "script": "已退回：腳本撰寫失敗",
+        "revise": "已退回：腳本修改失敗",
+        "look": "已退回：畫風提案失敗",
+        "sheet": "已退回：角色設定圖繪製失敗",
+        "frame": "已退回：分鏡畫面繪製失敗",
+        "cover": "已退回：封面圖片繪製失敗",
+        "recording": "已退回：配音錄製失敗",
+        "transcript": "已退回：影片轉逐字稿失敗",
+        "clips": "已退回：片段提案失敗"
+      },
+      "made": "製作",
+      "times": "{label} × {count, number}",
+      "notCounted": "未計入"
+    }
+  },
+  "requests": {
+    "metaTitle": "點數申請",
+    "title": "點數申請",
+    "intro": "點數不多的創作者在這裡申請更多。請先確認對方是我們的合作夥伴，然後增加點數、取消其上限，或者婉拒。他們會在自己的「點數」頁面讀到你的答覆。",
+    "loading": "正在載入申請",
+    "waiting": "待答覆",
+    "nobody": "沒有人在等待答覆。",
+    "creators": "創作者",
+    "creatorsHelp": "可以為任何人增加點數；輸入小於零的數字則收回一部分。沒有上限的人顯示為「{name}」，永遠不會被攔下；他們製作的內容仍會在這裡計數。"
+  },
+  "askForMore": {
+    "label": "你在做什麼，為誰而做？",
+    "placeholder": "我在……任教，正在為……製作一系列短故事",
+    "help": "團隊會閱讀每一份申請，並在這裡答覆。請說明你是誰，與哪間寺院、中心或機構合作，以及接下來想做什麼。",
+    "submit": "申請更多點數",
+    "length": "{used, number} / {most, number}",
+    "failed": "申請未能送出。請再試一次。"
+  },
+  "requestCard": {
+    "standing": "{balance}。加入於 <joined></joined>。",
+    "credits": "要增加的點數",
+    "note": "給對方的留言",
+    "noteHelp": "選填。對方會在自己的「點數」頁面上，在答覆旁讀到它。",
+    "add": "增加 {count, number} 點",
+    "addNone": "增加點數",
+    "lift": "取消其上限",
+    "decline": "婉拒",
+    "notSaved": "答覆未能儲存。請再試一次。"
+  },
+  "creatorsList": {
+    "find": "依姓名或電子郵件地址尋找",
+    "findLabel": "依姓名或電子郵件地址尋找創作者",
+    "nobody": "沒有這個姓名或電子郵件地址的人。",
+    "admin": "管理員",
+    "underneath": "實際餘額 {count, plural, other {# 點}}",
+    "amountLabel": "為 {who} 增加的點數；小於零則收回一部分",
+    "add": "增加",
+    "takeBack": "收回",
+    "lift": "取消上限",
+    "putBack": "恢復上限",
+    "notSaved": "未能儲存。請再試一次。",
+    "notChanged": "未變更",
+    "added": "已為 {who} 增加 {count, plural, other {# 點}}",
+    "takenBack": "已從 {who} 收回 {count, plural, other {# 點}}",
+    "limitBack": "{who} 重新有了上限",
+    "limitLifted": "{who} 現在沒有上限：{name}"
+  },
+  "used": {
+    "nothing": "尚未製作任何內容",
+    "item": "{label} × {count, number}",
+    "separator": "、",
+    "summary": "{list}<total>（共 {count, plural, other {# 點}}）</total>",
+    "unlimited": "{name}（無上限）",
+    "left": "剩餘 {count, plural, other {# 點}}"
+  },
+  "actions": {
+    "notUnderstood": "無法理解這次請求。請重新載入頁面後再試一次。"
+  }
+}

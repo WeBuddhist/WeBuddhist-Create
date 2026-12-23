@@ -1,0 +1,217 @@
+{
+  "hero": {
+    "mainNav": "主导航",
+    "startCreating": "开始创作",
+    "seeFeatures": "了解功能"
+  },
+  "heroStage": {
+    "label": "简介"
+  },
+  "sections": {
+    "eyebrow": "如何运作",
+    "heading": "从原典到帖子的每一步",
+    "lede": "四个工具共用一张画布，出处、脚本和帖子始终不会脱节。",
+    "items": {
+      "citations": {
+        "title": "引用建议",
+        "body": "用平常的话提问，就能得到 WeBuddhist 文库中的段落，每段都附出处，可直接引用。"
+      },
+      "story": {
+        "title": "写一个佛教故事",
+        "body": "把一个想法变成故事：主旨、角色和场景一应俱全，写成脚本，引用的每个段落都标明出处。"
+      },
+      "skill": {
+        "title": "从技能开始",
+        "body": "专为佛教内容准备的形式目录，从偈颂讲解到引导禅修。"
+      },
+      "publish": {
+        "title": "发布到各个平台",
+        "body": "一篇帖子，同时发到 Instagram、Facebook、Threads、YouTube、LinkedIn 和 Bluesky，并为每个平台配上长度合适的文案。"
+      }
+    }
+  },
+  "studioCards": {
+    "library": {
+      "label": "文库",
+      "meta": "{count, plural, other {# 个段落}}",
+      "query": "快乐从哪里来"
+    },
+    "passage": {
+      "label": "段落",
+      "meta": "已在脚本中引用"
+    },
+    "script": {
+      "label": "脚本",
+      "meta": "60 秒 · Reels",
+      "title": "快乐从何而来",
+      "beats": {
+        "hook": {
+          "label": "开场",
+          "text": "我们一辈子都在追逐自己的快乐。寂天菩萨说，我们弄反了。"
+        },
+        "verse": {
+          "label": "偈颂"
+        },
+        "reflection": {
+          "label": "省思",
+          "text": "回想上一次你真正感到轻松的时候。多半，你正在帮助别人。"
+        },
+        "close": {
+          "label": "结语",
+          "text": "今天，试着做一件没有人会看见的善事。"
+        }
+      },
+      "words": "{count, plural, other {# 字}}"
+    },
+    "hooks": {
+      "label": "开场备选",
+      "items": {
+        "chasing": "我们一辈子都在追逐自己的快乐。",
+        "fastest": "如果让自己好起来最快的办法，是不再只想着自己呢？",
+        "old": "一首 1300 年前的偈颂，讲的是喜乐真正从哪里来。"
+      }
+    },
+    "skills": {
+      "label": "技能",
+      "meta": "目录",
+      "items": {
+        "verseExplainer": {
+          "name": "偈颂讲解",
+          "detail": "一首偈颂，一个要点，60 秒"
+        },
+        "everydayProblem": {
+          "name": "日常烦恼",
+          "detail": "对治愤怒、悲伤或忧虑的教法"
+        },
+        "guidedMeditation": {
+          "name": "引导禅修",
+          "detail": "节奏舒缓、留有停顿的脚本"
+        },
+        "holyDay": {
+          "name": "殊胜日",
+          "detail": "洛萨、萨嘎达瓦等"
+        }
+      }
+    },
+    "storyboard": {
+      "label": "分镜",
+      "meta": "场景 {current}/{total} · 省思"
+    },
+    "publish": {
+      "label": "发布",
+      "meta": "{count, plural, other {# 个平台}}",
+      "ready": "已就绪",
+      "scheduled": "周二 9:00",
+      "action": "{count, plural, other {发布到 # 个平台}}"
+    },
+    "caption": {
+      "label": "文案",
+      "text": "快乐究竟从哪里来？寂天菩萨的一首偈颂，把这个问题反了过来。",
+      "tags": "#佛法 #佛教 #菩提心 #每日智慧",
+      "sized": "适合 Reels 的长度"
+    },
+    "schedule": {
+      "label": "排期",
+      "meta": "本周",
+      "days": {
+        "mon": "一",
+        "tue": "二",
+        "wed": "三",
+        "thu": "四",
+        "fri": "五",
+        "sat": "六",
+        "sun": "日"
+      }
+    }
+  },
+  "library": {
+    "rows": {
+      "stories": {
+        "heading": "讲给每一位听众的故事",
+        "lede": "说出故事讲什么、讲给谁听：一个孩子，一位初学者，或一个共修团体。故事会写成可以直接念出来的脚本，一个场景接一个场景，长度由你决定。"
+      },
+      "grounding": {
+        "heading": "依据原典，不凭猜测",
+        "lede": "通用助手凭记忆讲佛教故事。WeBuddhist Create 则依据 WeBuddhist 文库来讲，故事引用的每一句都能对照出处查证。"
+      }
+    },
+    "cells": {
+      "ask": {
+        "title": "说出想要的故事",
+        "body": "一句话就够了。主旨、角色和场景都由它写成，用的就是你提问时的语言。"
+      },
+      "scenes": {
+        "title": "逐个场景",
+        "body": "每一段就是一个场景，并注明念这段话时画面上是什么，脚本可以原样交给视频工具。"
+      },
+      "skill": {
+        "title": "从技能开始",
+        "body": "儿童故事、偈颂讲解、引导禅修：专为佛教内容准备的形式定下框架，你只需加上想法。"
+      },
+      "citations": {
+        "title": "引用",
+        "body": "故事引用经典之处，旁边都留有带编号的出处，并附上所出自的段落。"
+      },
+      "check": {
+        "title": "出处核查",
+        "body": "没有经典依据的说法，无论流传多广，都会在到达你的观众之前被标出来。"
+      },
+      "original": {
+        "title": "原文",
+        "body": "任何段落都可以打开它所译自的藏文原文，连同上下文一起查看。"
+      }
+    },
+    "pictures": {
+      "ask": {
+        "request": "一个关于忍耐的故事，讲给一个被朋友伤了心的孩子听",
+        "length": "{minutes} 分钟，约 {words} 字"
+      },
+      "scenes": {
+        "position": "场景 {current}/{total}",
+        "visual": "画面：黄昏时分，一个女孩坐在河边，背对小路，水彩画风，光线柔和",
+        "narration": "白玛坐在河边，气还没消，看着河水流过。"
+      },
+      "formats": {
+        "verseExplainer": "偈颂讲解",
+        "childrensStory": "儿童故事",
+        "guidedMeditation": "引导禅修",
+        "holyDay": "殊胜日"
+      },
+      "citation": {
+        "ask": "就这首偈颂提问"
+      },
+      "check": {
+        "neverSaid": "佛陀没说过\n这句话",
+        "addSource": "补上出处"
+      },
+      "original": {
+        "open": "打开原文",
+        "copy": "复制引用"
+      }
+    }
+  },
+  "integrations": {
+    "heading": "工作室之外的文库",
+    "comingSoon": "即将推出",
+    "offerings": {
+      "mcp": {
+        "kind": "MCP 服务器",
+        "title": "WeBuddhist 文库 MCP",
+        "body": "把文库接入你平时写作用的助手，直接在那里检索经典及其出处。"
+      },
+      "skill": {
+        "kind": "智能体技能",
+        "title": "WeBuddhist 技能",
+        "body": "把这项技能安装到你的编程智能体中，它就能像工作室一样，在你自己的项目里起草带引用的脚本。"
+      }
+    },
+    "reach": "两者都只访问 WeBuddhist 文库，都不会连接 YouTube，也不会连接你在工作室中绑定的任何其他账号。"
+  },
+  "footer": {
+    "quote": "“比丘们，去云游吧：为了众人的利益，为了众人的安乐，出于对世间的悲悯。”",
+    "attribution": "佛陀，《大品》1.11",
+    "cta": "迈出第一步",
+    "nav": "页脚",
+    "features": "功能"
+  }
+}

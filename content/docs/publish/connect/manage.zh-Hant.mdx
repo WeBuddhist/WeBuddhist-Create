@@ -1,0 +1,79 @@
+---
+title: 重新連結或中斷連結
+description: "「需要重新連結」是什麼意思、中斷連結會發生什麼事，以及如何從平台那一端收回工作室的存取權。"
+---
+
+## 需要重新連結 [#needs-reconnecting]
+
+登入資訊不會永遠有效。平台不再接受工作室持有的登入資訊時，帳號仍會留在[「帳號」頁面](/studio/publish/accounts)上，帶有紅色的**需要重新連結**標記，下方還有一行文字，說明平台的回應。
+
+以下情況會發生這種事：
+
+- 平台的授權到期了（LinkedIn，[每 60 天一次](/docs/publish/connect/linkedin#every-two-months-allow-it-again)），
+- 你更改了帳號的密碼，或平台為了安全把它的應用程式登出了，
+- 你在平台那一端移除了工作室的存取權，或者
+- 你刪除了 Bluesky 的應用程式密碼。
+
+YouTube 頻道是例外：Google 不再接受它的登入資訊時，工作室會直接[中斷它的連結](#when-the-studio-disconnects-a-channel-itself)。
+
+帳號需要重新連結期間，不會有任何內容發佈到它。為它排程的貼文，時間到了會在這個帳號上失敗，但仍會發到你的其他帳號。重新連結之後，請開啟那則貼文，按下該帳號旁的**再試一次**。
+
+要解決這個問題，請按下帳號旁的**重新連結**。流程和連結時一樣。如果是 Bluesky，請建立新的應用程式密碼，輸入到帳號下方的表單中。
+
+## 中斷連結 [#disconnecting]
+
+按下帳號旁的**中斷連結**。工作室會請你確認，並說明會發生什麼事。
+
+對 Instagram、Facebook、Threads、LinkedIn 和 Bluesky 而言：
+
+- 工作室會忘記這個帳號的登入資訊。
+- 為這個帳號排程的貼文不會再發到它。
+- 已經發佈的貼文維持原狀，留在平台上，也留在工作室裡。
+
+你隨時可以再次連結同一個帳號。
+
+### 中斷 YouTube 的連結 [#disconnecting-youtube]
+
+YouTube 的規定要求應用程式在存取權結束後，完全忘記該頻道，所以中斷頻道連結的影響更大：
+
+- 工作室會忘記這個頻道：它的登入資訊、名稱，以及它在那裡發佈的影片的連結。
+- 工作室會通知 Google，它的存取權已經結束。
+- 已發佈的貼文會留在工作室裡，顯示為已中斷連結。
+- **只**發往這個頻道的草稿和已排程貼文會被刪除。同時發往其他帳號的會保留，只是不再包含這個頻道。
+
+已經在 YouTube 上的內容都會留在 YouTube 上。
+
+<Callout type="warning" title="請先檢查你的草稿">
+只為 YouTube 寫的草稿會隨頻道一起刪除，而且無法復原。如果你打算連結另一個頻道，請在中斷連結前，為草稿加上另一個帳號，或把它的文字複製下來。
+</Callout>
+
+### 工作室自行中斷頻道連結時 [#when-the-studio-disconnects-a-channel-itself]
+
+YouTube 的規定還要求，應用程式只有在存取權仍然有效、而且持續重新讀取的情況下，才能保留 YouTube 提供給它的資料。所以工作室每天會向 Google 查詢一次每個已連結的頻道：
+
+- 它會重新讀取頻道的名稱、帳號代碼和圖片，並顯示它們目前的樣子。
+- 你在 YouTube 上刪除的影片，在工作室中會失去連結。貼文會保留。
+- 如果 Google 不再接受工作室的登入資訊，工作室會中斷該頻道的連結，做法與上述完全相同。你不必按任何按鈕。
+
+你在 Google 帳號中移除 **WeBuddhist Create** 時，Google 就不再接受這份登入資訊；Google 帳號被關閉，或 Google 為了安全而終止登入時，也是如此。之後頻道會在一天之內從「帳號」頁面消失。要繼續發佈到這個頻道，請重新連結；先前發出的貼文仍會顯示為已中斷連結。
+
+<Callout type="warning" title="在 Google 移除存取權，也會刪除只發往 YouTube 的草稿">
+在 Google 帳號中移除工作室，結果和按下「中斷連結」一樣：只發往那個頻道的草稿和已排程貼文會被刪除。
+</Callout>
+
+## 從平台那一端收回存取權 [#take-back-access-on-the-networks-side]
+
+在工作室中斷連結，就足以讓工作室停止。你也可以到各平台列出已授權應用程式的地方，移除工作室。先在那裡移除也沒問題：帳號在工作室中會顯示**需要重新連結**，你可以再把它中斷連結。YouTube 頻道則會在一天之內[自動為你中斷連結](#when-the-studio-disconnects-a-channel-itself)。
+
+| 平台 | 在哪裡移除 WeBuddhist Create |
+| --- | --- |
+| Instagram | 在 Meta Business Suite 中，你的商家資產管理組合（business portfolio）的設定裡，已連結到它的應用程式下方。 |
+| Facebook | 在 facebook.com 上：Settings and privacy、Settings、Business integrations。 |
+| Threads | 在 Threads 中：Settings、Account、Website permissions。 |
+| YouTube | 在你的 Google 帳號中，[第三方存取權](https://security.google.com/settings/security/permissions)下方。 |
+| LinkedIn | 在 linkedin.com 上：Settings & Privacy、Data privacy、Other applications、Permitted services。 |
+| Bluesky | 在 Bluesky 中：Settings、Privacy and security、App passwords。刪除你為工作室建立的那一個。 |
+
+## 刪除所有資料 [#deleting-everything]
+
+要讓工作室刪除你的帳號，以及它保存的所有與你有關的資料，請參閱[資料刪除](/data-deletion)。

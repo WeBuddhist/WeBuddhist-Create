@@ -1,0 +1,55 @@
+{
+  "englishOnly": "指南目前只有英文版。",
+  "menu": {
+    "open": "開啟說明文件選單"
+  },
+  "toc": {
+    "title": "本頁內容"
+  },
+  "page": {
+    "metaTitle": "說明文件 · {site}",
+    "metaTitlePage": "{title} · {site} 說明文件",
+    "breadcrumb": "目前位置",
+    "morePages": "更多頁面",
+    "previous": "上一頁",
+    "next": "下一頁",
+    "loading": "正在載入頁面"
+  },
+  "mdx": {
+    "newTab": "（在新分頁中開啟）",
+    "table": "表格",
+    "then": "然後",
+    "studioSays": "工作室提示：",
+    "notConnected": "未連結"
+  },
+  "diagrams": {
+    "inStudio": "在工作室",
+    "onNetwork": "在 {name}",
+    "canConnect": "可以連結",
+    "cannotConnect": "無法連結",
+    "onePost": "一則貼文",
+    "writtenInStudio": "在工作室寫好"
+  },
+  "networks": {
+    "instagram": "專業帳號（創作者或商業）",
+    "facebook": "你管理的粉絲專頁",
+    "threads": "你的 Threads 個人檔案",
+    "youtube": "你擁有的頻道",
+    "linkedin": "你自己的個人檔案",
+    "bluesky": "你的帳號，透過應用程式密碼連結"
+  },
+  "limits": {
+    "text": "文字",
+    "textValue": "最多 {count, number} 個字元。{needs, select, textOnly {貼文可以只有文字。} imageOrVideo {貼文需要附上一張圖片或一部影片。} other {貼文需要附上一部影片。}}",
+    "images": "圖片",
+    "imagesValue": "{count, plural, =1 {每則貼文一張} other {每則貼文最多 # 張}}。{formats} 格式，每張不超過 {size}。",
+    "video": "影片",
+    "videoValue": "每則貼文一部。{formats} 格式，不超過 {size}。",
+    "videoValueTimed": "每則貼文一部。{formats} 格式，不超過 {size}，長度不超過 {minutes, number} 分鐘。",
+    "notAccepted": "不支援。",
+    "together": "混用",
+    "togetherValue": "圖片和影片不能放在同一則貼文裡。",
+    "gigabytes": "{value, number} GB",
+    "megabytes": "{value, number} MB"
+  }
+}

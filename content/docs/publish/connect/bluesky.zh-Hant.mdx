@@ -1,0 +1,60 @@
+---
+title: 連結 Bluesky
+description: Bluesky 透過應用程式密碼連結，這是你為工作室建立的獨立密碼，可以隨時收回。
+---
+
+<Fits>
+  <Fit title="你的主要密碼" status="絕不使用">工作室會拒絕它。Bluesky 以外的任何地方都不該持有它。</Fit>
+  <Fit ok title="應用程式密碼" status="你要貼上的">為單一應用程式建立。它可以代你發文，但不能更改你的帳號；刪除它，工作室的存取權就結束了。</Fit>
+</Fits>
+
+## 建立應用程式密碼 [#make-an-app-password]
+
+<Steps>
+  <Step title="在 Bluesky 中開啟 App passwords（應用程式密碼）">
+    在 Bluesky 應用程式或 bsky.app 中開啟，或直接前往 [bsky.app/settings/app-passwords](https://bsky.app/settings/app-passwords)。
+
+    <Path steps="Settings > Privacy and security > App passwords" />
+  </Step>
+  <Step title="為工作室新增一個">
+    選擇 **Add App Password**（新增應用程式密碼），並取一個你之後認得出來的名稱，例如 `webuddhist-create`。
+
+    不要勾選 **Allow access to your direct messages**（允許存取你的私訊）。工作室只會發文。
+  </Step>
+  <Step title="立刻複製">
+    Bluesky 只會顯示這組密碼一次。它看起來像 `xxxx-xxxx-xxxx-xxxx`。請在關閉視窗前複製；如果弄丟了，就刪除它，再建立一個。
+  </Step>
+</Steps>
+
+## 開始連結 [#connect-it]
+
+<Flow network="bluesky" on="Bluesky" caption="唯一需要你自己帶東西回來的平台。">
+  <Hop at="Bluesky" title="建立應用程式密碼">在 Settings（設定）的 Privacy and security（隱私與安全性）下方。把它複製下來。</Hop>
+  <Hop at="studio" title="輸入你的帳號代碼">在「帳號」頁面上的 Bluesky 卡片中。例如 you.bsky.social。</Hop>
+  <Hop at="studio" title="貼上應用程式密碼">然後按下「連結」。</Hop>
+  <Hop at="studio" title="帳號出現了">出現在 Bluesky 卡片上，附有名稱和圖片。</Hop>
+</Flow>
+
+你的**帳號代碼**是個人檔案上 @ 後面的名稱。輸入時加不加 @ 都可以。如果你的帳號代碼以 .bsky.social 結尾，可以省略這一部分；如果你用自己的網域作為帳號代碼，請輸入完整的網域。
+
+## 如果無法連結 [#if-it-does-not-connect]
+
+<Message>That is not an app password. Create one in Bluesky's settings (it looks like xxxx-xxxx-xxxx-xxxx) and paste it here; do not use your main password.（這不是應用程式密碼。請在 Bluesky 的設定中建立一個，看起來像 xxxx-xxxx-xxxx-xxxx，再貼到這裡；不要使用你的主要密碼。）</Message>
+
+你貼上的內容不符合應用程式密碼的格式。通常是貼成了主要密碼，或是複製時漏掉了應用程式密碼的一部分。請確認四組字元和三個連字號都在。
+
+<Message>Bluesky did not accept that handle and app password. Check both and try again.（Bluesky 不接受這組帳號代碼和應用程式密碼。請檢查兩者後再試一次。）</Message>
+
+格式正確，但 Bluesky 拒絕了這一組。請檢查帳號代碼有沒有打錯，並確認這個應用程式密碼仍在 Bluesky 的清單中。一個應用程式密碼只屬於一個帳號：搭配另一個帳號代碼是無效的。
+
+## 連結失效時 [#when-it-stops-working]
+
+如果你在 Bluesky 中刪除了應用程式密碼，工作室就無法再發佈到那裡，下次工作室嘗試時，帳號會標示為**需要重新連結**。請建立新的應用程式密碼，輸入到「帳號」頁面上該帳號下方出現的表單中。
+
+## 可以發佈什麼 [#what-you-can-post]
+
+<Limits network="bluesky" />
+
+<Callout title="影片需要已確認的電子郵件">
+Bluesky 只接受電子郵件地址已確認的帳號上傳影片。請在 Bluesky 的 **Settings**（設定）下，再到 **Account**（帳號），確認你的電子郵件地址。文字和圖片不需要這一步。
+</Callout>

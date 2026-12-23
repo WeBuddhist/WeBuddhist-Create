@@ -1,0 +1,217 @@
+{
+  "hero": {
+    "mainNav": "Main",
+    "startCreating": "Start creating",
+    "seeFeatures": "See the features"
+  },
+  "heroStage": {
+    "label": "Introduction"
+  },
+  "sections": {
+    "eyebrow": "How it works",
+    "heading": "Everything between the text and the post",
+    "lede": "Four tools share one canvas, so the source, the script and the post never drift apart.",
+    "items": {
+      "citations": {
+        "title": "Citation suggestions",
+        "body": "Ask in plain language and get passages from the WeBuddhist library, each with its source, ready to cite."
+      },
+      "story": {
+        "title": "Write a Buddhist story",
+        "body": "Turn an idea into a story: its message, its characters and its scenes, written as a script that keeps every passage it quotes cited."
+      },
+      "skill": {
+        "title": "Start from a skill",
+        "body": "A directory of formats made for Buddhist content, from verse explainers to guided meditations."
+      },
+      "publish": {
+        "title": "Publish everywhere",
+        "body": "Send one post to Instagram, Facebook, Threads, YouTube, LinkedIn and Bluesky, with a caption sized for each."
+      }
+    }
+  },
+  "studioCards": {
+    "library": {
+      "label": "Library",
+      "meta": "{count, plural, one {# passage} other {# passages}}",
+      "query": "where does happiness come from"
+    },
+    "passage": {
+      "label": "Passage",
+      "meta": "Cited in script"
+    },
+    "script": {
+      "label": "Script",
+      "meta": "60 sec · Reel",
+      "title": "Where happiness comes from",
+      "beats": {
+        "hook": {
+          "label": "Hook",
+          "text": "We spend our lives chasing our own happiness. Śāntideva says we have it backwards."
+        },
+        "verse": {
+          "label": "Verse"
+        },
+        "reflection": {
+          "label": "Reflection",
+          "text": "Think of the last time you felt truly light. Chances are, you were helping someone."
+        },
+        "close": {
+          "label": "Close",
+          "text": "Today, try one kind act that nobody will see."
+        }
+      },
+      "words": "{count, plural, one {# word} other {# words}}"
+    },
+    "hooks": {
+      "label": "Hook variants",
+      "items": {
+        "chasing": "We spend our lives chasing our own happiness.",
+        "fastest": "What if the fastest way to feel better is to stop thinking about yourself?",
+        "old": "A 1,300-year-old verse about where joy really comes from."
+      }
+    },
+    "skills": {
+      "label": "Skills",
+      "meta": "Directory",
+      "items": {
+        "verseExplainer": {
+          "name": "Verse explainer",
+          "detail": "One verse, one idea, 60 seconds"
+        },
+        "everydayProblem": {
+          "name": "Everyday problem",
+          "detail": "A teaching for anger, grief or worry"
+        },
+        "guidedMeditation": {
+          "name": "Guided meditation",
+          "detail": "A paced script with pauses"
+        },
+        "holyDay": {
+          "name": "Holy day",
+          "detail": "Losar, Saga Dawa and more"
+        }
+      }
+    },
+    "storyboard": {
+      "label": "Storyboard",
+      "meta": "Scene {current} of {total} · Reflection"
+    },
+    "publish": {
+      "label": "Publish",
+      "meta": "{count, plural, one {# channel} other {# channels}}",
+      "ready": "Ready",
+      "scheduled": "Tue 9:00",
+      "action": "Publish to {count, plural, one {# channel} other {# channels}}"
+    },
+    "caption": {
+      "label": "Caption",
+      "text": "Where does happiness actually come from? A verse from Śāntideva that turns the question around.",
+      "tags": "#dharma #buddhism #bodhicitta #dailywisdom",
+      "sized": "Sized for Reels"
+    },
+    "schedule": {
+      "label": "Schedule",
+      "meta": "This week",
+      "days": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      }
+    }
+  },
+  "library": {
+    "rows": {
+      "stories": {
+        "heading": "A story for whoever is listening",
+        "lede": "Say what it is about and who it is for: a child, a beginner, a sangha. The story comes back as a script to speak, scene by scene, at the length you choose."
+      },
+      "grounding": {
+        "heading": "Grounded in the texts, not in guesswork",
+        "lede": "A general assistant tells a Buddhist story from memory. WeBuddhist Create tells it from the WeBuddhist library, so every line a story quotes can be checked against its source."
+      }
+    },
+    "cells": {
+      "ask": {
+        "title": "Ask for a story",
+        "body": "One sentence is enough. The message, the characters and the scenes are written from it, in the language you ask in."
+      },
+      "scenes": {
+        "title": "Scene by scene",
+        "body": "Each paragraph is one scene, with a note of what is on screen while it is spoken, so the script can go to a video tool as it is."
+      },
+      "skill": {
+        "title": "Start from a skill",
+        "body": "A children's story, a verse explainer, a guided meditation: a format made for Buddhist content sets the shape, and you add the idea."
+      },
+      "citations": {
+        "title": "Citations",
+        "body": "Where a story quotes a text, a numbered source stays beside it, with the passage it came from."
+      },
+      "check": {
+        "title": "Source check",
+        "body": "A saying with no text behind it is marked before it reaches your audience, however often it is repeated."
+      },
+      "original": {
+        "title": "Original text",
+        "body": "Open any passage in the Tibetan it was translated from, with the lines around it."
+      }
+    },
+    "pictures": {
+      "ask": {
+        "request": "A story about patience, for a child whose friend was unkind to them",
+        "length": "{minutes} min, about {words} words"
+      },
+      "scenes": {
+        "position": "Scene {current} of {total}",
+        "visual": "Visual: a girl sitting by a river at dusk, her back to the path, watercolour, soft light",
+        "narration": "Pema sat by the river, still angry, and watched the water go by."
+      },
+      "formats": {
+        "verseExplainer": "Verse explainer",
+        "childrensStory": "Children's story",
+        "guidedMeditation": "Guided meditation",
+        "holyDay": "Holy day"
+      },
+      "citation": {
+        "ask": "Ask about this verse"
+      },
+      "check": {
+        "neverSaid": "Buddha never\nsaid this",
+        "addSource": "Add the source"
+      },
+      "original": {
+        "open": "Open text",
+        "copy": "Copy citation"
+      }
+    }
+  },
+  "integrations": {
+    "heading": "The library outside the studio",
+    "comingSoon": "Coming soon",
+    "offerings": {
+      "mcp": {
+        "kind": "MCP server",
+        "title": "WeBuddhist Library MCP",
+        "body": "Connect the library to the assistant you already write in, and search the texts, with their sources, from there."
+      },
+      "skill": {
+        "kind": "Agent skill",
+        "title": "WeBuddhist Skill",
+        "body": "Install the skill in your coding agent and it drafts cited scripts the way the studio does, inside your own project."
+      }
+    },
+    "reach": "Both reach only the WeBuddhist library. Neither connects to YouTube or to any other account you link in the studio."
+  },
+  "footer": {
+    "quote": "“Go forth, monks, for the good of the many, for the happiness of the many, out of compassion for the world.”",
+    "attribution": "The Buddha, Mahāvagga 1.11",
+    "cta": "Take the first step",
+    "nav": "Footer",
+    "features": "Features"
+  }
+}

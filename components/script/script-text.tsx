@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 
 import { citedKeys, withoutCues } from "@/lib/script/rules"
 import { cn } from "@/lib/utils"
@@ -19,7 +20,7 @@ export const sourceAnchor = (key: string) => `source-${key}`
 const INLINE = /\[\[(p\d+)\]\]|\*\*(.+?)\*\*|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])/g
 
 /** Where a mark leads: a number for each cited passage, and the page whose list of sources holds them. */
-type Marks = { numbers: Map<string, number>; sourcesAt: string | null }
+type Marks = { numbers: Map<string, number>; sourcesAt: string | null; t: ReturnType<typeof useTranslations<"script.scriptText">> }
 
 function inline(text: string, marks: Marks): ReactNode[] {
   const parts: ReactNode[] = []
@@ -37,13 +38,12 @@ function inline(text: string, marks: Marks): ReactNode[] {
           <sup key={key} className="ms-0.5 text-[0.7em] font-medium">
             {marks.sourcesAt === null ? (
               <span className="text-primary">
-                <span className="sr-only">Source </span>
-                {number}
+                {marks.t.rich("mark", { number, hidden: (chunks) => <span className="sr-only">{chunks}</span> })}
               </span>
             ) : (
               <a
                 href={`${marks.sourcesAt}#${sourceAnchor(match[1])}`}
-                aria-label={`Source ${number}`}
+                aria-label={marks.t("label", { number })}
                 className="text-primary underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
               >
                 {number}
@@ -79,7 +79,8 @@ type Props = {
 }
 
 export function ScriptText({ body, className, sourcesAt = "", numbering = body }: Props) {
-  const marks: Marks = { numbers: new Map(citedKeys(numbering).map((key, index) => [key, index + 1])), sourcesAt }
+  const t = useTranslations("script.scriptText")
+  const marks: Marks = { numbers: new Map(citedKeys(numbering).map((key, index) => [key, index + 1])), sourcesAt, t }
   const blocks = withoutCues(body)
     .split(/\n\s*\n/)
     .filter((block) => block.trim())

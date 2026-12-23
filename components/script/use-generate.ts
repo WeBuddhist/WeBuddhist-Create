@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 
 import type { GenerateLine } from "@/app/api/scripts/generate/route"
 import { creditsChanged } from "@/lib/credits/changed"
@@ -67,8 +68,6 @@ export type Turn = {
 
 /** Whether a turn is still being listened to. */
 export const isRunning = (turn: Turn) => turn.phase === "starting" || turn.phase === "searching" || turn.phase === "writing"
-
-const CONNECTION = "The connection was lost before anything was started. Check that you are online and try again."
 
 type SearchLine = Extract<RunEvent, { type: "searching" | "matched" | "chosen" | "found" | "unanswered" }>
 
@@ -147,6 +146,7 @@ export function openTurn(key: string, input: GenerateInput, durationSeconds: num
 }
 
 export function useGenerate(initial: Turn[] = []) {
+  const t = useTranslations("script.useGenerate")
   const [turns, setTurns] = useState<Turn[]>(initial)
   const leaving = useRef<AbortController | null>(null)
   const asked = useRef(initial.length)
@@ -154,46 +154,49 @@ export function useGenerate(initial: Turn[] = []) {
   useEffect(() => () => leaving.current?.abort(), [])
 
   /** Asks for a stage. `durationSeconds` is the story's, shown with the turn. */
-  const start = useCallback(async (input: GenerateInput, durationSeconds: number) => {
-    const abort = new AbortController()
-    leaving.current = abort
-    let turn = openTurn(`turn-${++asked.current}`, input, durationSeconds)
-    setTurns((before) => [...before, turn])
-    const show = (next: Turn) => {
-      turn = next
-      setTurns((before) => before.map((other) => (other.key === next.key ? next : other)))
-    }
-    // The lines stopped without an ending: a stage that was started is still running, one that was not never will be.
-    const cut = () => show(turn.id ? { ...turn, phase: "lost" } : { ...turn, phase: "failed", message: CONNECTION })
-
-    try {
-      const response = await fetch("/api/scripts/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-        signal: abort.signal,
-      })
-      if (!response.ok || !response.body) {
-        const refusal = (await response.json().catch(() => null)) as { message?: string } | null
-        return show({
-          ...turn,
-          id: null,
-          phase: "failed",
-          message: refusal?.message ?? `The script could not be started (${response.status}).`,
-        })
+  const start = useCallback(
+    async (input: GenerateInput, durationSeconds: number) => {
+      const abort = new AbortController()
+      leaving.current = abort
+      let turn = openTurn(`turn-${++asked.current}`, input, durationSeconds)
+      setTurns((before) => [...before, turn])
+      const show = (next: Turn) => {
+        turn = next
+        setTurns((before) => before.map((other) => (other.key === next.key ? next : other)))
       }
-      const ended = await readLines<GenerateLine>(response.body, (line) => {
-        show(takeLine(turn, line))
-        return line.type === "done" || line.type === "failed"
-      })
-      if (!ended) cut()
-    } catch {
-      if (!abort.signal.aborted) cut()
-    } finally {
-      // A stage takes credits as it starts, and gives them back if it fails.
-      creditsChanged()
-    }
-  }, [])
+      // The lines stopped without an ending: a stage that was started is still running, one that was not never will be.
+      const cut = () => show(turn.id ? { ...turn, phase: "lost" } : { ...turn, phase: "failed", message: t("connection") })
+
+      try {
+        const response = await fetch("/api/scripts/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+          signal: abort.signal,
+        })
+        if (!response.ok || !response.body) {
+          const refusal = (await response.json().catch(() => null)) as { message?: string } | null
+          return show({
+            ...turn,
+            id: null,
+            phase: "failed",
+            message: refusal?.message ?? t("notStarted", { status: response.status }),
+          })
+        }
+        const ended = await readLines<GenerateLine>(response.body, (line) => {
+          show(takeLine(turn, line))
+          return line.type === "done" || line.type === "failed"
+        })
+        if (!ended) cut()
+      } catch {
+        if (!abort.signal.aborted) cut()
+      } finally {
+        // A stage takes credits as it starts, and gives them back if it fails.
+        creditsChanged()
+      }
+    },
+    [t],
+  )
 
   return { turns, start }
 }

@@ -1,9 +1,10 @@
 import Image, { type StaticImageData } from "next/image"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import type { CSSProperties } from "react"
 
 import { ArrowRightIcon, LightbulbFilamentIcon } from "@/components/icons"
-import type { StudioTool } from "@/components/studio/tools"
+import { toolWords, type StudioTool } from "@/components/studio/tools"
 import { cn } from "@/lib/utils"
 import clipper from "@/public/studio/clipper.webp"
 import library from "@/public/studio/library.webp"
@@ -40,22 +41,24 @@ export const papers: Record<string, Paper> = {
   clipper: { picture: clipper, light: "oklch(0.94 0.03 135)", dark: "oklch(0.265 0.025 140)" },
 }
 
-/** The drawing's share of the screen at each width the grid takes (app/studio/page.tsx), for the browser to pick a size. */
+/** The drawing's share of the screen at each width the grid takes (app/[locale]/studio/page.tsx), for the browser to pick a size. */
 const SIZES = "(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw"
 
 export function ToolCard({ tool }: { tool: StudioTool }) {
+  const t = useTranslations("studio.toolCards")
+  const words = toolWords(useTranslations("studio.tools"), tool)
   const paper = papers[tool.id]
   const body = (
     <>
       {paper ? <Drawing picture={paper.picture} faded={!tool.href} /> : null}
       <span className="flex flex-wrap items-baseline gap-x-2 font-heading text-lg font-semibold tracking-tight">
-        {tool.title}
-        {tool.href ? null : <span className="font-sans text-xs font-normal text-muted-foreground">Coming soon</span>}
+        {words.title}
+        {tool.href ? null : <span className="font-sans text-xs font-normal text-muted-foreground">{t("comingSoon")}</span>}
       </span>
-      <span className="text-sm leading-relaxed text-pretty text-muted-foreground">{tool.description}</span>
+      <span className="text-sm leading-relaxed text-pretty text-muted-foreground">{words.description}</span>
       {tool.href ? (
         <span className="mt-auto flex items-center gap-1 pt-2 text-sm font-medium text-primary">
-          Open
+          {t("open")}
           <ArrowRightIcon aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       ) : null}
@@ -76,6 +79,7 @@ export function ToolCard({ tool }: { tool: StudioTool }) {
 
 /** The band after the tools: the shape of a tool that is not there yet, asking what it should be. */
 export function SuggestCard({ href }: { href: string }) {
+  const t = useTranslations("studio.toolCards.suggest")
   return (
     <a
       href={href}
@@ -83,13 +87,11 @@ export function SuggestCard({ href }: { href: string }) {
     >
       <LightbulbFilamentIcon aria-hidden className="size-5 shrink-0 text-primary" />
       <span className="flex flex-col gap-0.5 sm:flex-1">
-        <span className="text-sm font-medium">What should the fifth tool be?</span>
-        <span className="text-sm text-pretty text-muted-foreground">
-          A step that still takes too long, a network we are missing: tell us.
-        </span>
+        <span className="text-sm font-medium">{t("title")}</span>
+        <span className="text-sm text-pretty text-muted-foreground">{t("body")}</span>
       </span>
       <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-primary">
-        Suggest a feature
+        {t("action")}
         <ArrowRightIcon aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
       </span>
     </a>

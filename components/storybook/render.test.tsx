@@ -17,7 +17,7 @@ import { bookFrom, type Book } from "@/lib/storybook/rules"
 /* Each of the storybook's screens renders to HTML from plausible data and
    says what it should; and the two rules of the editor that are functions. */
 
-vi.mock("@/app/studio/script/storybooks/actions", () => ({
+vi.mock("@/app/[locale]/studio/script/storybooks/actions", () => ({
   createStorybookAction: vi.fn(),
   saveStorybookAction: vi.fn(),
   deleteStorybookAction: vi.fn(),

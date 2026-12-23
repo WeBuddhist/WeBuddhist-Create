@@ -58,8 +58,10 @@
   --color-foreground: var(--foreground);
   --color-stage: var(--stage);
   --color-stage-card: var(--stage-card);
-  --font-sans: var(--font-sans);
-  --font-heading: var(--font-geist), var(--font-sans);
+  /* Inter, then a face for each script it does not draw (--font-scripts,
+     below), whose order depends on the page's language. */
+  --font-sans: var(--font-inter), var(--font-scripts);
+  --font-heading: var(--font-geist), var(--font-inter), var(--font-scripts);
   --font-tibetan: var(--font-noto-serif-tibetan), serif;
   /* `max-w-prose` as wide as Tailwind's 65ch once Inter is in, but in em:
      a ch is the width of the current font's zero, so 65ch widened the
@@ -413,7 +415,31 @@
 }
 
 body {
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), var(--font-scripts);
+}
+
+/*
+ * The faces behind Inter, for the scripts it does not draw
+ * (app/[locale]/layout.tsx loads them and says how). Devanagari is always
+ * there. A page in Chinese puts its own Chinese face next: simplified and
+ * traditional share most of their characters' code points and draw many
+ * of them differently, so the face decides how a shared character looks.
+ * Each is followed by the faces a phone or computer already has for it,
+ * which are what shows until the web face arrives, and what a page in
+ * another language shows a stray line of Chinese in.
+ */
+:root {
+  --font-scripts: var(--font-noto-sans-devanagari), ui-sans-serif, system-ui, sans-serif;
+}
+:lang(zh-Hans) {
+  --font-scripts:
+    var(--font-noto-sans-sc, "Noto Sans SC"), "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-noto-sans-devanagari),
+    ui-sans-serif, system-ui, sans-serif;
+}
+:lang(zh-Hant) {
+  --font-scripts:
+    var(--font-noto-sans-tc, "Noto Sans TC"), "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", var(--font-noto-sans-devanagari),
+    ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -563,7 +589,7 @@ body {
       scroll-behavior: smooth;
     }
   }
-  /* The docs' header stays at the top of the screen (app/docs/layout.tsx).
+  /* The docs' header stays at the top of the screen (app/[locale]/docs/layout.tsx).
      A heading that is linked to, or a link the keyboard reaches, stops
      below it and not underneath. */
   html:has([data-docs]) {

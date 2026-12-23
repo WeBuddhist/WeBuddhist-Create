@@ -1,0 +1,62 @@
+{
+  "skipToContent": "跳至主要內容",
+  "site": {
+    "tagline": "從原典到每一塊螢幕",
+    "description": "為佛法教學打造的創作工作室。搜尋 WeBuddhist 文庫，寫出有典可依的佛教故事，並在同一張畫布上發佈到各個平台。",
+    "home": "{site} 首頁"
+  },
+  "language": {
+    "label": "語言",
+    "choose": "選擇語言"
+  },
+  "appearance": {
+    "label": "外觀",
+    "system": "跟隨系統",
+    "light": "淺色",
+    "dark": "深色"
+  },
+  "nav": {
+    "home": "首頁",
+    "docs": "說明文件",
+    "openStudio": "開啟工作室",
+    "legal": "法律資訊"
+  },
+  "legal": {
+    "privacy": "隱私權政策",
+    "terms": "服務條款",
+    "dataDeletion": "資料刪除"
+  },
+  "actions": {
+    "cancel": "取消",
+    "close": "關閉",
+    "save": "儲存",
+    "delete": "刪除",
+    "edit": "編輯",
+    "done": "完成",
+    "back": "返回",
+    "continue": "繼續",
+    "tryAgain": "再試一次",
+    "copy": "複製",
+    "copied": "已複製",
+    "remove": "移除",
+    "download": "下載"
+  },
+  "error": {
+    "title": "此頁面未能載入",
+    "body": "準備頁面時發生問題。通常再試一次就好；如果一再發生，請告訴團隊你當時在做什麼。",
+    "reference": "供團隊查詢的編號：<code>{digest}</code>",
+    "goHome": "前往首頁",
+    "studioHome": "工作室首頁"
+  },
+  "notFound": {
+    "metaTitle": "找不到頁面",
+    "title": "此頁面不存在",
+    "body": "網址可能輸入錯誤，或者頁面已經移走。下面兩個入口仍然可用。",
+    "goHome": "前往首頁",
+    "openStudio": "開啟工作室"
+  },
+  "status": {
+    "loading": "載入中",
+    "closeNotice": "關閉此提示"
+  }
+}

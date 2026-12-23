@@ -1,0 +1,832 @@
+{
+  "duration": {
+    "minutes": "{minutes, number} 分鐘",
+    "seconds": "{seconds, number} 秒",
+    "minutesSeconds": "{minutes, number} 分 {seconds, number} 秒"
+  },
+  "skills": {
+    "story": {
+      "name": "故事",
+      "summary": "主角有所轉變的故事",
+      "question": "你想說什麼故事？",
+      "placeholder": "一個關於忍耐的故事，講給一個被朋友傷了心的孩子聽",
+      "another": "再寫一個故事",
+      "fields": {
+        "meaning": {
+          "label": "故事的主旨",
+          "hint": "一句話。故事裡的一切都為它而寫。"
+        },
+        "character": {
+          "label": "主角是誰",
+          "hint": "主角，以及主角想要什麼。"
+        },
+        "setting": {
+          "label": "發生在哪裡"
+        }
+      },
+      "beats": {
+        "hook": {
+          "label": "開場",
+          "hint": "最先看到或聽到的東西，讓聽眾願意留下來。"
+        },
+        "conflict": {
+          "label": "衝突",
+          "hint": "主角遇上了什麼難題，或是想要什麼卻得不到。"
+        },
+        "journey": {
+          "label": "歷程",
+          "hint": "主角做了哪些嘗試，又為此付出了什麼。"
+        },
+        "turningPoint": {
+          "label": "轉折點",
+          "hint": "換了一種眼光看待事情的那一刻。"
+        },
+        "transformation": {
+          "label": "轉變",
+          "hint": "主角有了什麼改變，從所作所為中表現出來。"
+        },
+        "lesson": {
+          "label": "啟示",
+          "hint": "聽眾帶走的東西，只說一次，輕輕帶過。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "講給孩子的忍耐",
+          "prompt": "一個關於忍耐的故事，講給一個被朋友傷了心的孩子聽"
+        },
+        "2": {
+          "label": "佛陀怎麼談憤怒",
+          "prompt": "佛陀關於憤怒的教導，以及下次怒氣升起時可以試試的一件事"
+        },
+        "3": {
+          "label": "給初學者的慈心",
+          "prompt": "慈心禪修的入門介紹，寫給從來沒有試過的人"
+        },
+        "4": {
+          "label": "無常與四季",
+          "prompt": "無常，藉著四季的更迭說成一個故事"
+        }
+      }
+    },
+    "jataka": {
+      "name": "本生故事",
+      "summary": "佛陀的一段前世，講給孩子聽",
+      "detail": "選一則本生故事，或一種品德，例如布施或安忍；它會依故事的六個情節節點規劃好，隨時可以畫成繪本。",
+      "question": "你想說哪一則本生故事？",
+      "placeholder": "兔子捨身供養飢餓旅人的本生故事",
+      "another": "再寫一則本生故事",
+      "fields": {
+        "meaning": {
+          "label": "故事的主旨",
+          "hint": "用一句話說出這則故事所展現的波羅蜜。"
+        },
+        "character": {
+          "label": "菩薩是誰",
+          "hint": "這一世的身分：動物、國王、商人。以及菩薩想要什麼。"
+        },
+        "setting": {
+          "label": "發生在哪裡"
+        }
+      },
+      "beats": {
+        "hook": {
+          "label": "開場",
+          "hint": "用一張圖交代菩薩這一世是誰。"
+        },
+        "conflict": {
+          "label": "衝突",
+          "hint": "菩薩面臨的危險，或是抉擇。"
+        },
+        "journey": {
+          "label": "歷程",
+          "hint": "菩薩做了什麼，又為此付出了什麼。"
+        },
+        "turningPoint": {
+          "label": "轉折點",
+          "hint": "這則故事要說的那個布施、安忍或智慧之舉。"
+        },
+        "transformation": {
+          "label": "轉變",
+          "hint": "故事裡的其他人因此有了什麼改變。"
+        },
+        "lesson": {
+          "label": "啟示",
+          "hint": "它所展現的波羅蜜，用孩子的話說一次。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "猴王",
+          "prompt": "猴王以自己的身體搭成橋、讓猴群渡過的本生故事"
+        },
+        "2": {
+          "label": "月亮上的兔子",
+          "prompt": "兔子捨身供養飢餓旅人的本生故事"
+        },
+        "3": {
+          "label": "安忍的故事",
+          "prompt": "一則展現安忍的本生故事，講給六到九歲的孩子聽"
+        }
+      }
+    },
+    "verse-explainer": {
+      "name": "偈頌講解",
+      "summary": "一首偈頌，用白話說",
+      "detail": "從 WeBuddhist 文庫帶來一首偈頌，或說出一個主題，由它找出一首。先讀偈頌，用日常的話說一遍，以平常生活中的一個片刻呈現，最後再讀一次。",
+      "question": "哪一首偈頌，或什麼主題？",
+      "placeholder": "《法句經》中一首關於憤怒的偈頌，寫給在工作中容易發脾氣的人",
+      "another": "再寫一則偈頌講解",
+      "fields": {
+        "meaning": {
+          "label": "偈頌說了什麼",
+          "hint": "用一句日常的話來說。"
+        },
+        "character": {
+          "label": "畫面中是誰",
+          "hint": "圖片所跟隨的人物，以及這個人正在經歷什麼。"
+        },
+        "setting": {
+          "label": "畫面在哪裡",
+          "hint": "圖片裡的地點。"
+        }
+      },
+      "beats": {
+        "verse": {
+          "label": "偈頌",
+          "hint": "完整讀出偈頌，依 WeBuddhist 文庫所載。"
+        },
+        "plainWords": {
+          "label": "白話",
+          "hint": "用一兩句日常的話說出它的意思。"
+        },
+        "example": {
+          "label": "例子",
+          "hint": "平常生活中印證它的一個片刻。"
+        },
+        "return": {
+          "label": "回到偈頌",
+          "hint": "再讀一次偈頌，或其中的關鍵一句，這時聽來已有不同。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "憤怒與《法句經》",
+          "prompt": "《法句經》中一首關於憤怒的偈頌，寫給在工作中容易發脾氣的人"
+        },
+        "2": {
+          "label": "早晨的偈頌",
+          "prompt": "一首用來開始一天的短偈，寫給忙碌的父母"
+        },
+        "3": {
+          "label": "寂天談安忍",
+          "prompt": "《入菩薩行論》中一首關於安忍的偈頌"
+        }
+      }
+    },
+    "one-word": {
+      "name": "一詞講解",
+      "summary": "一個佛教詞彙，不到一分鐘",
+      "detail": "說出一個詞，例如苦（dukkha）、菩提心或自他交換（tonglen），就能得到它的意思、一個讓人記得住的意象，以及今天可以在哪裡留意到它。適合做成系列。",
+      "question": "你想講解哪個詞？",
+      "placeholder": "苦（dukkha），寫給以為佛教說「人生就是受苦」的人",
+      "another": "再寫一則一詞講解",
+      "fields": {
+        "meaning": {
+          "label": "這個詞的意思",
+          "hint": "用一句話，依教法中的用法來說。"
+        },
+        "character": {
+          "label": "畫面中是誰",
+          "hint": "圖片所跟隨的人物。"
+        },
+        "setting": {
+          "label": "畫面在哪裡",
+          "hint": "圖片裡的地點。"
+        }
+      },
+      "beats": {
+        "word": {
+          "label": "這個詞",
+          "hint": "這個詞怎麼唸，以及人們常以為它是什麼意思。"
+        },
+        "meaning": {
+          "label": "它的意思",
+          "hint": "用一句話說出它在教法中的意思。"
+        },
+        "image": {
+          "label": "一個意象",
+          "hint": "一個讓人記得住的畫面或比喻。"
+        },
+        "tryIt": {
+          "label": "試試看",
+          "hint": "今天可以在哪裡留意到它。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "苦（dukkha）",
+          "prompt": "苦（dukkha），寫給以為佛教說「人生就是受苦」的人"
+        },
+        "2": {
+          "label": "菩提心",
+          "prompt": "菩提心，寫給剛接觸藏傳佛教的人"
+        },
+        "3": {
+          "label": "自他交換（tonglen）",
+          "prompt": "自他交換（tonglen），以及它為什麼不是把別人的痛苦攬過來自己受"
+        }
+      }
+    },
+    "everyday-problem": {
+      "name": "日常煩惱",
+      "summary": "對治憤怒、悲傷、失眠或憂慮的教法",
+      "detail": "說出一件讓人苦惱的事，就能得到 WeBuddhist 文庫中有幫助的教法，以及一件不到一分鐘就能試試的事。",
+      "question": "人們正為什麼苦惱？",
+      "placeholder": "對搶走自己功勞的同事感到憤怒",
+      "another": "再寫一則日常煩惱",
+      "fields": {
+        "meaning": {
+          "label": "什麼有幫助",
+          "hint": "用一句話說出那個有幫助的觀念。"
+        },
+        "character": {
+          "label": "畫面中是誰",
+          "hint": "遇上這個煩惱的人，以及這個人所處的時刻。"
+        },
+        "setting": {
+          "label": "畫面在哪裡",
+          "hint": "圖片裡的地點。"
+        }
+      },
+      "beats": {
+        "problem": {
+          "label": "煩惱",
+          "hint": "觀眾熟悉的那個時刻，用他們自己的話說出來。"
+        },
+        "underneath": {
+          "label": "為什麼會痛",
+          "hint": "依教法所說，底下真正發生的是什麼。"
+        },
+        "teaching": {
+          "label": "教法",
+          "hint": "那個有幫助的觀念，並附上出處。"
+        },
+        "practice": {
+          "label": "可以試試的一件事",
+          "hint": "一個不到一分鐘的練習。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "職場上的憤怒",
+          "prompt": "對搶走自己功勞的同事感到憤怒"
+        },
+        "2": {
+          "label": "睡不著",
+          "prompt": "夜裡躺著睡不著，腦子怎麼也停不下來"
+        },
+        "3": {
+          "label": "與人比較",
+          "prompt": "在社群媒體上拿自己和別人比較"
+        }
+      }
+    },
+    "guided-meditation": {
+      "name": "引導禪修",
+      "summary": "節奏舒緩的腳本，留有練習的空間",
+      "detail": "選一種修習，例如觀呼吸、慈心或身體掃描，就能得到一份慢慢唸的腳本，靜默之處都已寫進去，圖片不多，變換也慢。",
+      "question": "你想引導哪一種修習？",
+      "placeholder": "五分鐘的觀呼吸，寫給從未禪修過的人",
+      "another": "再寫一段引導禪修",
+      "fields": {
+        "meaning": {
+          "label": "這是什麼修習",
+          "hint": "用一句話說出這種修習，以及它培養的是什麼。"
+        },
+        "character": {
+          "label": "畫面中是誰",
+          "hint": "圖片所停留的人物或景象（如果有的話）。"
+        },
+        "setting": {
+          "label": "畫面在哪裡",
+          "hint": "圖片始終停留的一個寧靜地方。"
+        }
+      },
+      "beats": {
+        "settling": {
+          "label": "安頓",
+          "hint": "調整姿勢，安住在此刻所在的地方。"
+        },
+        "breath": {
+          "label": "呼吸",
+          "hint": "把注意力帶到呼吸上。"
+        },
+        "practice": {
+          "label": "修習",
+          "hint": "禪修本身，連同其中的靜默。"
+        },
+        "comingBack": {
+          "label": "回來",
+          "hint": "睜開眼睛，回到這一天。"
+        },
+        "dedication": {
+          "label": "迴向",
+          "hint": "用一句話把功德迴向給他人。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "初學者的觀呼吸",
+          "prompt": "五分鐘的觀呼吸，寫給從未禪修過的人"
+        },
+        "2": {
+          "label": "慈心",
+          "prompt": "慈心，從自己開始，再擴及所有人"
+        },
+        "3": {
+          "label": "睡前",
+          "prompt": "一段溫和的身體掃描，伴人入睡"
+        }
+      }
+    },
+    "holy-day": {
+      "name": "殊勝日",
+      "summary": "藏曆新年（洛薩）、薩嘎達瓦、衛塞節等",
+      "detail": "說出一個殊勝日，就能得到它是什麼、紀念什麼、人們怎麼過，以及觀眾當天可以做的一件事。",
+      "question": "哪一個殊勝日？",
+      "placeholder": "薩嘎達瓦，寫給藏傳傳統以外的人",
+      "another": "再寫一則殊勝日",
+      "fields": {
+        "meaning": {
+          "label": "這是什麼日子",
+          "hint": "用一句話來說。"
+        },
+        "character": {
+          "label": "畫面中是誰",
+          "hint": "圖片跟隨的是誰：一家人、一位僧人、一位朝聖者。"
+        },
+        "setting": {
+          "label": "畫面在哪裡",
+          "hint": "一座寺院、一個家、一趟朝聖。"
+        }
+      },
+      "beats": {
+        "day": {
+          "label": "這一天",
+          "hint": "它的名稱，以及落在哪一天：日期由你提供，而不是由 AI 決定。"
+        },
+        "remembers": {
+          "label": "紀念什麼",
+          "hint": "它所紀念的佛陀生平事蹟，或它所標誌的傳統。"
+        },
+        "kept": {
+          "label": "怎麼過",
+          "hint": "人們會做什麼：供養、修持、聚會。"
+        },
+        "invitation": {
+          "label": "一個邀請",
+          "hint": "觀眾當天可以做的一件事。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "薩嘎達瓦",
+          "prompt": "薩嘎達瓦，寫給藏傳傳統以外的人"
+        },
+        "2": {
+          "label": "洛薩",
+          "prompt": "洛薩，也就是藏曆新年，以及家家戶戶怎麼過"
+        },
+        "3": {
+          "label": "衛塞節",
+          "prompt": "衛塞節，以及它紀念什麼"
+        }
+      }
+    }
+  },
+  "writePage": {
+    "metaTitle": "新腳本",
+    "loading": "頁面載入中"
+  },
+  "myScriptsPage": {
+    "metaTitle": "我的腳本",
+    "title": "我的腳本",
+    "empty": {
+      "title": "還沒有腳本",
+      "body": "說出腳本要講什麼、要多長。你寫的每一份腳本都保存在這裡。",
+      "write": "寫一份腳本"
+    }
+  },
+  "scriptPage": {
+    "metaTitle": "腳本",
+    "loading": "正在載入腳本"
+  },
+  "scriptNotFound": {
+    "title": "這裡沒有這份腳本",
+    "body": "它可能已被刪除，作者可能已停止分享，或者連結不完整。",
+    "back": "前往我的腳本"
+  },
+  "directoryPage": {
+    "metaTitle": "腳本共享目錄",
+    "title": "共享目錄",
+    "intro": "其他創作者分享的腳本。開啟一份，連同出處一起閱讀，或以它為起點寫出你自己的腳本。",
+    "empty": {
+      "title": "還沒有人分享任何內容",
+      "body": "創作者分享腳本後，就會出現在這裡。你的可以是第一份：開啟你的一份腳本，選擇「分享」。",
+      "write": "寫一份腳本"
+    },
+    "tags": "標籤",
+    "all": "全部",
+    "tagCount": "{count, number}<hidden> {count, plural, other {份腳本}}</hidden>",
+    "noneTagged": {
+      "title": "沒有標籤為「{tag}」的已分享腳本",
+      "body": "它可能已從共享目錄移出，或者它的標籤已經變更。",
+      "all": "查看所有已分享的腳本"
+    }
+  },
+  "actions": {
+    "notUnderstood": "無法理解這項請求。請重新載入頁面後再試一次。"
+  },
+  "promptInput": {
+    "label": "故事要講什麼",
+    "send": "寫故事",
+    "busy": "正在寫故事",
+    "length": "長度",
+    "lengthText": "{duration}，約 {words, number} 字",
+    "lengthShown": "{duration}<note> · 約 {words, number} 字</note>"
+  },
+  "skillPicker": {
+    "change": "形式：{name}。變更形式",
+    "skills": "技能"
+  },
+  "briefCard": {
+    "plan": "故事大綱",
+    "beats": "情節節點",
+    "teaching": "背後的教法",
+    "write": "寫成腳本",
+    "another": "換一個故事"
+  },
+  "scriptChat": {
+    "title": "新腳本",
+    "intro": "說出故事要講什麼，以及其他要緊的事：講給誰聽、哪個傳統、什麼語氣、有哪些角色。故事會依你選的長度，一個場景接一個場景寫成腳本；凡是取材自 WeBuddhist 文庫中文本的地方，該段落都會留在旁邊。",
+    "noModel": {
+      "title": "這裡暫時還不能寫腳本",
+      "body": "此部署尚未設定 AI 模型。你的帳號沒有任何問題。"
+    },
+    "noLibrary": {
+      "title": "這裡尚未連上 WeBuddhist 文庫",
+      "body": "在連上之前，寫出的腳本不會附上文本中的段落。"
+    },
+    "passageMissing": {
+      "title": "找不到這個段落",
+      "body": "WeBuddhist 文庫沒有提供你選的段落。可以不用它來寫故事，或者返回再試一次。"
+    },
+    "helpEmpty": "按 Enter 送出，按 Shift+Enter 換行。想要故事用哪種語言，就用那種語言寫。",
+    "helpThread": "每則訊息都會規劃一個新故事。要變更腳本，可以附上你的意見請它修改，或是開啟腳本自己編輯。",
+    "ideas": "可以從這些故事開始",
+    "titleAndReference": "{title}，{reference}",
+    "writingFrom": "<muted>寫作依據：</muted><strong>{name}</strong>",
+    "withoutPassage": "不用這個段落來寫",
+    "askedScript": "依這份大綱寫出腳本。",
+    "askedLength": "{duration} · 約 {words, number} 字",
+    "askedLengthSkill": "{skill} · {duration} · 約 {words, number} 字",
+    "away": {
+      "unread": "連線中斷了，這個頁面無法取得腳本。腳本仍在撰寫中：請到「我的腳本」找它。",
+      "waiting": "連線中斷了，但腳本仍在撰寫中。寫好後會出現在這裡，也會在「我的腳本」裡。"
+    },
+    "failed": {
+      "plan": "故事未能規劃",
+      "script": "腳本未能寫成"
+    },
+    "again": "再用一次這項請求",
+    "open": "開啟腳本",
+    "revise": "修改",
+    "copyText": "複製文字",
+    "run": {
+      "reading": "正在閱讀你的請求",
+      "read": "已讀完你的請求",
+      "planning": "正在規劃故事",
+      "writing": "正在撰寫腳本",
+      "planned": "已規劃故事",
+      "searched": "已搜尋 WeBuddhist 文庫",
+      "passages": "{count, plural, other {# 個段落}}",
+      "nothing": "沒有可讀的內容"
+    },
+    "written": {
+      "citesNone": "沒有引用 WeBuddhist 文庫的段落",
+      "cites": "引用了 WeBuddhist 文庫的 {count, plural, other {# 個段落}}",
+      "length": "{words, number} 字，唸完約 {duration}"
+    },
+    "copied": "腳本已以純文字複製到剪貼簿，不含出處標記。",
+    "copyFailed": {
+      "title": "無法複製",
+      "body": "瀏覽器不允許複製。請選取文字，手動複製。"
+    }
+  },
+  "useGenerate": {
+    "connection": "還沒開始，連線就中斷了。請確認網路正常，然後再試一次。",
+    "notStarted": "腳本未能開始（{status}）。"
+  },
+  "reviseForm": {
+    "label": "要改哪裡？",
+    "placeholder": "讓結尾安靜一點，啟示只說一次",
+    "help": "腳本會依同一份大綱，參照你的意見重寫一次。現在這一份仍留在「我的腳本」裡。",
+    "submit": "修改腳本"
+  },
+  "scriptReader": {
+    "generating": {
+      "planTitle": "正在規劃你的故事",
+      "scriptTitle": "正在撰寫你的腳本",
+      "planBody": "這可能需要幾分鐘。大綱一準備好就會顯示在這個頁面上，你不必在這裡等：它會在「我的腳本」裡。",
+      "scriptBody": "這可能需要幾分鐘。腳本一準備好就會顯示在這個頁面上，你不必在這裡等：它會在「我的腳本」裡。"
+    },
+    "briefed": {
+      "title": "你的故事已規劃好，尚未寫出",
+      "plan": "大綱",
+      "goOn": "繼續寫這個故事"
+    },
+    "failed": {
+      "scriptTitle": "這份腳本未能寫成",
+      "planTitle": "這個故事未能規劃",
+      "alert": "這次作業沒有完成"
+    },
+    "by": "作者：{author}",
+    "writtenFor": "依 {duration} 的長度撰寫",
+    "length": "{words, number} 字，唸完約 {duration}",
+    "tags": "標籤",
+    "error": "操作未成功",
+    "revisions": {
+      "from": "由先前的腳本修改而來",
+      "into": "已修改成後來的腳本",
+      "numbered": "修訂版 {number, number}"
+    },
+    "asked": {
+      "title": "你的請求",
+      "length": "長度：{duration}"
+    },
+    "editor": {
+      "title": "標題",
+      "script": "腳本",
+      "help": "像 [[p1]] 這樣的標記，會把它前面的文字連到一個出處。拿掉標記，它的出處就不再列出。段落前的 [Visual: ...]、[Audio: ...] 和 [Text: ...] 各行是該場景的註記：畫面上是什麼、話語底下聽到什麼，以及畫面上寫了什麼。這些不會唸出來。{counted, select, yes {<count>目前 {words, number} 字，唸完約 {spoken}；依 {written} 的長度撰寫。</count>} other {}}"
+    },
+    "startFrom": "以此為起點",
+    "delete": {
+      "title": "要刪除這份腳本嗎？",
+      "body": "腳本及其出處清單將永久移除。如果它已分享，會從共享目錄移出；其他創作者為它製作的副本仍歸他們所有。你用它製作的繪本也會保留，但會失去它的配音。",
+      "keep": "保留"
+    }
+  },
+  "scriptText": {
+    "mark": "<hidden>出處 </hidden>{number, number}",
+    "label": "出處 {number, number}"
+  },
+  "scriptWithSources": {
+    "title": "出處"
+  },
+  "sources": {
+    "none": "這份腳本沒有引用 WeBuddhist 文庫的任何段落，所以它對文本的說法都是它自己的話。發佈前請先查核。",
+    "read": "在 WeBuddhist 上閱讀",
+    "less": "收合<hidden>出處 {number, number}</hidden>",
+    "more": "展開<hidden>出處 {number, number}</hidden>"
+  },
+  "board": {
+    "label": "故事的各個階段",
+    "stages": {
+      "story": "故事",
+      "script": "腳本",
+      "characters": "角色",
+      "storyboard": "分鏡"
+    },
+    "noPlan": "這份腳本是直接依請求寫成的，沒有大綱。"
+  },
+  "scenes": {
+    "summary": {
+      "untimed": "<figures>{count, plural, other {# 個場景}}。</figures>要等每個場景都錄好，才能為文字標上時間。",
+      "recorded": "<figures>{count, plural, other {# 個場景}}，錄音長度 {duration}。</figures>時間是各場景在錄好的配音中開始與結束的位置。",
+      "read": "<figures>{count, plural, other {# 個場景}}，唸完約 {duration}。</figures>時間是以從容的速度唸腳本時，各場景開始與結束的位置。"
+    },
+    "times": "{start} 至 {end}",
+    "visual": "畫面指示",
+    "noVisual": "沒有畫面註記",
+    "onScreen": "畫面文字",
+    "heard": "配音與音訊",
+    "noAudio": "沒有音訊註記"
+  },
+  "sceneFrame": {
+    "alt": "場景 {scene, number} 的分鏡圖",
+    "stale": "依先前的畫面指示繪製：「{cue}」",
+    "draw": "繪製分鏡圖",
+    "redraw": "重新繪製",
+    "drawAgain": "再畫一次",
+    "prompt": "繪製時所用的提示詞",
+    "earlier": "{count, plural, other {# 張先前的分鏡圖}}",
+    "earlierAlt": "場景 {scene, number} 先前的分鏡圖 {number, number}",
+    "gone": {
+      "title": "腳本中已不存在的場景的分鏡圖",
+      "body": "腳本的場景比繪製這些圖時少了。在你移除之前，它們會一直保留。",
+      "alt": "原先的場景 {scene, number}",
+      "scene": "場景 {scene, number}"
+    },
+    "status": {
+      "drawing": "正在繪製",
+      "drawn": "已繪製",
+      "stale": "依先前的指示繪製",
+      "failed": "未畫成"
+    },
+    "removeLabel": "移除場景 {scene, number} 的分鏡圖"
+  },
+  "sceneClip": {
+    "label": "場景 {scene, number} 的錄音",
+    "stale": "依先前的文字錄製：「{words}」",
+    "record": "錄製這個場景",
+    "recordNew": "錄製新的文字",
+    "recordAgain": "再錄一次",
+    "earlier": "{count, plural, other {# 段先前的錄音}}",
+    "earlierLabel": "場景 {scene, number} 先前的錄音 {number, number}",
+    "gone": {
+      "title": "腳本中已不存在的場景的錄音",
+      "body": "腳本的場景比錄製這些錄音時少了。在你移除之前，它們會一直保留。",
+      "scene": "原先的場景 {scene, number}",
+      "label": "原先的場景 {scene, number} 的錄音"
+    },
+    "readBy": "由 {voice} 朗讀",
+    "save": "儲存音檔",
+    "status": {
+      "recording": "正在錄製",
+      "recorded": "已錄製",
+      "stale": "依先前的文字錄製",
+      "failed": "未錄成"
+    },
+    "removeLabel": "移除場景 {scene, number} 的錄音"
+  },
+  "storyboardColumn": {
+    "voiceNotSaved": "聲音未能儲存。請再試一次。",
+    "failed": "操作未成功。請再試一次。",
+    "noPictures": "此部署無法製作圖片。",
+    "noVoice": "此部署無法錄製配音。",
+    "noScenes": "這份腳本還沒有場景。",
+    "approveFirst": "分鏡圖會依畫風繪製，每則提示詞旁都附上角色表的設定圖。請先確認畫風。{recordable, select, yes {配音不必等它，可以先錄。} other {}}",
+    "cannotDraw": "此部署無法繪製圖片。",
+    "unsheeted": {
+      "title": "角色表的成員在各個場景中看起來會不一樣",
+      "body": "{names}{count, plural, other {還沒有設定圖}}，所以每張分鏡圖都只能憑文字重新畫出。請先在「角色」中繪製設定圖，再繪製分鏡圖。{drawn, select, yes {已經畫好的分鏡圖會保持原樣：等設定圖有了之後，再畫一次。} other {}}"
+    },
+    "drawAll": "繪製所有場景",
+    "drawMissing": "{count, plural, other {繪製尚缺的 # 個場景}}",
+    "recordAll": "錄製所有場景",
+    "recordMissing": "{count, plural, other {錄製尚缺的 # 個場景}}",
+    "voice": "聲音：{voice}",
+    "scene": "場景 {scene, number}"
+  },
+  "lookColumn": {
+    "formats": {
+      "wide": "橫式（16:9）",
+      "tall": "直式（9:16）",
+      "square": "方形（1:1）"
+    },
+    "noPictures": "此部署無法製作圖片。",
+    "failed": "操作未成功。請再試一次。",
+    "title": "畫風",
+    "reopen": "重新開啟",
+    "style": "風格",
+    "palette": "配色",
+    "shape": "形狀",
+    "approved": "已確認。設定圖會以這種風格繪製{drawn, select, yes {；既然已經畫了一張，風格就此固定} other {}}。",
+    "approve": "確認畫風",
+    "proposeAgain": "重新提議",
+    "intro": "圖片要怎麼畫，裡面有誰。工作室會讀大綱和腳本，提議一種風格、一組配色和角色表；你可以隨意修改，確認之後才會開始繪製。",
+    "propose": "提議畫風",
+    "proposing": "大約需要一分鐘。",
+    "noPlan": "這份腳本沒有大綱可供提議。請在下方手動加入角色表的成員。",
+    "cannotDraw": "此部署無法繪製圖片。角色表和其中的文字仍會照樣保留。",
+    "noCast": "角色表還是空的。",
+    "add": "加入角色表",
+    "form": {
+      "label": "編輯畫風",
+      "styleHelp": "媒材與質感、線條、光線。請描述筆觸，而不是說出一個類型的名稱。",
+      "shape": "圖片的形狀",
+      "shapeHelp": "影片的形狀。故事的每一張圖片都依它繪製。"
+    }
+  },
+  "characterCard": {
+    "roles": {
+      "character": "角色",
+      "prop": "道具",
+      "place": "地點"
+    },
+    "sheetAlt": "{name} 的設定圖",
+    "features": "<label>每張圖片都相同：</label>{features}",
+    "earlier": "{count, plural, other {# 張先前的設定圖}}",
+    "earlierAlt": "{name} 先前的設定圖 {number, number}",
+    "draw": "繪製設定圖",
+    "drawAgain": "再畫一次",
+    "removeLabel": "移除 {name}",
+    "status": {
+      "drawing": "正在繪製",
+      "drawn": "已繪製",
+      "failed": "未畫成"
+    },
+    "form": {
+      "edit": "編輯 {name}",
+      "add": "加入角色表",
+      "name": "名稱",
+      "kind": "類型",
+      "looks": "外觀",
+      "looksHelp": "只寫看得見的：年齡、體型、臉、頭髮、衣服及其顏色。寫有的，不寫沒有的。",
+      "same": "每張圖片都相同之處",
+      "sameHelp": "三到六樣東西，各自說明位置：左手腕上的念珠、右膝上的補丁。",
+      "addButton": "加入"
+    }
+  },
+  "voiceChoice": {
+    "failed": "試聽未能播放。請再試一次。",
+    "legend": "聲音",
+    "help": "先聽聽看，再選一個聲音。之後故事就用這個聲音朗讀。已經錄好的場景會保留原來的聲音。",
+    "gender": "，{gender, select, female {女聲} other {男聲}}，",
+    "notes": {
+      "Kore": "堅定平穩",
+      "Sulafat": "溫暖",
+      "Aoede": "輕快",
+      "Leda": "年輕",
+      "Puck": "開朗",
+      "Charon": "知性",
+      "Orus": "堅定低沉",
+      "Enceladus": "帶氣音"
+    },
+    "listen": "試聽 {voice}",
+    "stop": "停止播放 {voice}"
+  },
+  "soundPlayer": {
+    "play": "播放",
+    "pause": "暫停",
+    "place": "播放位置",
+    "times": "{at} / {total}",
+    "failed": "聲音無法播放。請再試一次，或重新載入頁面。"
+  },
+  "scriptList": {
+    "by": "作者：{author}",
+    "status": {
+      "generating": "正在撰寫",
+      "briefed": "已規劃，尚未寫出",
+      "failed": "未寫成",
+      "shared": "已分享",
+      "private": "私人"
+    },
+    "loading": "正在載入腳本"
+  },
+  "shareDialog": {
+    "share": "分享",
+    "shared": "已分享",
+    "toast": {
+      "tagsSaved": "標籤已儲存",
+      "shared": {
+        "title": "已分享",
+        "body": "腳本已放進共享目錄，其他創作者都看得到。"
+      },
+      "unshared": {
+        "title": "已停止分享",
+        "body": "腳本已從共享目錄移出。已經製作的副本仍會保留。"
+      }
+    },
+    "noTags": "請至少加一個標籤，這樣才找得到這份腳本。",
+    "title": {
+      "share": "分享這份腳本",
+      "shared": "這份腳本已分享"
+    },
+    "body": "每位已登入的創作者都能在共享目錄中閱讀它，連同它的出處和你的名字 {author}，也可以複製它作為起點。你當初提出的請求不會公開。",
+    "tags": "標籤",
+    "chosen": "已選的標籤",
+    "removeTag": "移除 {tag}",
+    "placeholder": "安忍",
+    "add": "新增",
+    "full": "一份腳本最多只能有這麼多標籤（{max, number} 個）。移除一個才能再加。",
+    "help": "創作者會用來尋找的詞：主題、文本、形式。最多 {max, number} 個。",
+    "stop": "停止分享",
+    "saveTags": "儲存標籤"
+  },
+  "copyMenu": {
+    "failedTitle": "無法複製",
+    "text": {
+      "name": "文字",
+      "what": "標題與內文，純文字",
+      "copied": "腳本已以純文字複製到剪貼簿，不含出處標記。",
+      "refused": "瀏覽器不允許複製。請選取文字，手動複製。"
+    },
+    "scenes": {
+      "name": "場景",
+      "what": "一份表格，每個場景一列",
+      "copied": "場景已以表格形式複製到剪貼簿：場景、開始、結束、畫面、音訊、畫面文字、旁白。可以貼到試算表或影片工具裡。",
+      "refused": "瀏覽器不允許複製。請開啟分鏡，手動複製。"
+    },
+    "storyboard": {
+      "name": "分鏡",
+      "what": "場景表格，附圖片與錄音的連結",
+      "notReady": "有場景畫好或錄好後即可使用",
+      "copiedBoth": "分鏡已以表格形式複製到剪貼簿：場景、開始、結束、畫面、音訊、畫面文字、旁白，以及每張圖片和每段錄音的連結。連結一小時內有效；想保留的請存下來。",
+      "copiedSounds": "分鏡已以表格形式複製到剪貼簿：場景、開始、結束、畫面、音訊、畫面文字、旁白，以及每段錄音的連結。連結一小時內有效；想保留的音檔請存下來。",
+      "copiedPictures": "分鏡已以表格形式複製到剪貼簿：場景、開始、結束、畫面、音訊、畫面文字、旁白，以及每張圖片的連結。連結一小時內有效；想保留的圖片請存下來。",
+      "refused": "瀏覽器不允許複製。請手動儲存圖片和音檔。"
+    }
+  }
+}

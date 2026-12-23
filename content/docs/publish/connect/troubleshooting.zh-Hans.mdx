@@ -1,0 +1,83 @@
+---
+title: 连接失败时
+description: 账号连接不上时，工作室可能显示的每一条提示、它的含义，以及接下来该怎么做。
+---
+
+如果登录之后账号没有连接上，[“账号”页面](/studio/publish/accounts)会在一个标题为**未连接**的红色方框中说明原因。请在下面找到对应的提示。
+
+不会出现只连接了一半的情况。如果你看到其中某一条提示，说明工作室没有保存任何内容，可以放心重试。
+
+## 你没有授权就离开了 [#you-left-before-allowing]
+
+<Message code="declined" />
+
+你在平台的页面上点了 **Cancel**（取消），或者关闭了页面。请再次点按**连接**，并一直走到最后一步。只有当你让平台授权了工作室，工作室才能向该账号发布。
+
+## 登录用时过长 [#the-sign-in-took-too-long]
+
+<Message code="expired" />
+
+登录必须在开始它的同一个浏览器窗口中、在几分钟之内完成。出现这条提示的情况有：
+
+- 你让平台的页面开着很久才完成，
+- 你在两个标签页中开始了连接，却在较早的那个中完成，或者
+- 浏览器拦截了工作室的 Cookie。
+
+请从“账号”页面重新开始，并一次完成。
+
+## 平台没有完成登录 [#the-network-did-not-finish]
+
+<Message code="failed" />
+
+平台把你送了回来，却没有带上工作室需要的信息，也没有进一步说明。这通常是暂时的。请重试；如果一再出现，请等几分钟，因为可能是平台自身出了问题。
+
+## 这个平台在此处尚未开放 [#the-network-is-not-open-here]
+
+<Message code="unavailable" />
+
+工作室目前没有设置好对这个平台的连接。你这边不需要解决任何问题。
+
+## Instagram：没有共享任何账号 [#instagram-no-account-was-shared]
+
+<Message code="no_instagram" />
+
+最常见的原因是账号为个人账号。全部三种原因请参见[连接 Instagram](/docs/publish/connect/instagram#if-it-does-not-connect)。
+
+## Facebook：没有共享任何公共主页 [#facebook-no-page-was-shared]
+
+<Message code="no_pages" />
+
+没有勾选任何公共主页，或者你没有可以发帖的公共主页。参见[连接 Facebook](/docs/publish/connect/facebook#if-it-does-not-connect)。
+
+## YouTube：没有频道 [#youtube-no-channel]
+
+<Message code="no_channel" />
+
+你选的 Google 账号没有 YouTube 频道。参见[连接 YouTube](/docs/publish/connect/youtube#if-you-do-not-have-a-channel)。
+
+## 漏掉了一项权限 [#a-permission-was-left-out]
+
+<Message code="permission_missing" />
+
+平台让你选择允许哪些权限，而工作室发布所需的那一项被漏掉了。请重新连接，并允许它申请的全部权限。在 Google 的页面上，这意味着保持每个选项都勾选。
+
+## Google 没有授予持续访问权限 [#google-did-not-grant-ongoing-access]
+
+<Message code="no_ongoing_access" />
+
+参见[连接 YouTube](/docs/publish/connect/youtube#if-it-does-not-connect)。
+
+## Bluesky [#bluesky]
+
+Bluesky 没有登录页面，所以它的提示显示在卡片上的表单下方。[连接 Bluesky](/docs/publish/connect/bluesky#if-it-does-not-connect) 对这些提示作了说明。
+
+## 平台自己的页面拒绝了 [#the-networks-own-page-refuses]
+
+有时拒绝来自平台，这时工作室还没有收到任何消息。
+
+- **Google 显示“This app is blocked”（此应用已被屏蔽），或者 Meta 提示应用不可用**。Instagram、Facebook、Threads 和 YouTube 仍在审核中。在 Meta 和 Google 批准工作室之前，只有 WeBuddhist 团队的账号和测试人员可以连接它们。
+- **提供的账号不对**。平台会用浏览器当前已登录的身份为你登录。请先在平台自己的网站上退出登录，再重新连接。
+
+## 仍然无法解决 [#still-stuck]
+
+请写信到 [contact@dharmaduta.in](mailto:contact@dharmaduta.in)，并附上平台的名称和你看到的提示。

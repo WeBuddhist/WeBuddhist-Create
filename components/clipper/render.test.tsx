@@ -14,7 +14,7 @@ import { sentences, type ClipView, type SourceView, type Word } from "@/lib/clip
    click anything. The actions are server code and the router is the
    app's, so both are stood in for. */
 
-vi.mock("@/app/studio/clipper/actions", () => ({
+vi.mock("@/app/[locale]/studio/clipper/actions", () => ({
   moveClipEdgeAction: vi.fn(),
   addClipAction: vi.fn(),
   renameClipAction: vi.fn(),

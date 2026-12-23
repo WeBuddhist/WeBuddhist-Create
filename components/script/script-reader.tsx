@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import { useMutation } from "@tanstack/react-query"
 
 import {
@@ -36,11 +37,12 @@ import { unwrap } from "@/components/publish/unwrap"
 import { Board } from "@/components/script/board"
 import { BriefSummary } from "@/components/script/brief-card"
 import { CopyMenu } from "@/components/script/copy-menu"
+import { useDurationText } from "@/components/script/duration"
 import { ShareDialog } from "@/components/script/share-dialog"
 import { useScript } from "@/components/script/use-script"
-import { copyScriptAction, deleteScriptAction, saveScriptAction } from "@/app/studio/script/actions"
+import { copyScriptAction, deleteScriptAction, saveScriptAction } from "@/app/[locale]/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
-import { countWords, durationLabel, MAX_BODY_LENGTH, MAX_TITLE_LENGTH, spokenSeconds } from "@/lib/script/rules"
+import { countWords, MAX_BODY_LENGTH, MAX_TITLE_LENGTH, spokenSeconds } from "@/lib/script/rules"
 
 /* One script, as its page shows it. What that is depends on where the
    script stands:
@@ -70,6 +72,9 @@ export function ScriptReader({
   /** The storybooks its owner has made from it. */
   storybooks?: { id: string; title: string }[]
 }) {
+  const t = useTranslations("script.scriptReader")
+  const actions = useTranslations("common.actions")
+  const durationText = useDurationText()
   const script = useScript(initial)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
@@ -77,13 +82,10 @@ export function ScriptReader({
   if (script.status === "generating") {
     const planning = !script.brief
     return (
-      <Frame title={planning ? "Your story is being planned" : "Your script is being written"}>
+      <Frame title={planning ? t("generating.planTitle") : t("generating.scriptTitle")}>
         <div role="status" className="flex items-start gap-3 rounded-lg border p-4 text-sm">
           <Spinner className="mt-0.5" />
-          <p className="text-pretty">
-            This can take a few minutes. The page shows the {planning ? "plan" : "script"} as soon as it is ready, and you do not have to
-            wait here: it will be in My scripts.
-          </p>
+          <p className="text-pretty">{planning ? t("generating.planBody") : t("generating.scriptBody")}</p>
         </div>
         <Asked script={script} />
       </Frame>
@@ -92,12 +94,12 @@ export function ScriptReader({
 
   if (script.status === "briefed") {
     return (
-      <Frame title="Your story is planned, and not yet written">
+      <Frame title={t("briefed.title")}>
         <Asked script={script} />
         {script.brief ? (
           <section aria-labelledby="brief-heading" className="flex flex-col gap-3 rounded-lg border p-4">
             <h2 id="brief-heading" className="font-heading text-sm font-medium">
-              The plan
+              {t("briefed.plan")}
             </h2>
             <BriefSummary brief={script.brief} />
           </section>
@@ -105,7 +107,7 @@ export function ScriptReader({
         <div className="flex flex-wrap gap-2">
           <Button render={<Link href={`/studio/script?resume=${script.id}`} />} nativeButton={false}>
             <PenNibIcon data-icon="inline-start" />
-            Go on with this story
+            {t("briefed.goOn")}
           </Button>
           <DeleteButton scriptId={script.id} onError={setError} />
         </div>
@@ -115,10 +117,10 @@ export function ScriptReader({
 
   if (script.status === "failed") {
     return (
-      <Frame title={script.brief ? "This script was not written" : "This story was not planned"}>
+      <Frame title={script.brief ? t("failed.scriptTitle") : t("failed.planTitle")}>
         <Alert variant="destructive" role="alert">
           <WarningCircleIcon />
-          <AlertTitle>The run did not finish</AlertTitle>
+          <AlertTitle>{t("failed.alert")}</AlertTitle>
           <AlertDescription>{error ?? script.errorMessage}</AlertDescription>
         </Alert>
         <Asked script={script} />
@@ -128,7 +130,7 @@ export function ScriptReader({
             nativeButton={false}
           >
             <ArrowClockwiseIcon data-icon="inline-start" />
-            Try again
+            {actions("tryAgain")}
           </Button>
           <DeleteButton scriptId={script.id} onError={setError} />
         </div>
@@ -145,17 +147,15 @@ export function ScriptReader({
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
             {script.mine ? null : (
               <>
-                <span>By {script.authorName}</span>
+                <span>{t("by", { author: script.authorName })}</span>
                 <span aria-hidden>·</span>
               </>
             )}
-            <span>Written for {durationLabel(script.durationSeconds)}</span>
+            <span>{t("writtenFor", { duration: durationText(script.durationSeconds) })}</span>
             {words ? (
               <>
                 <span aria-hidden>·</span>
-                <span className="tabular-nums">
-                  {words.toLocaleString("en")} words, about {durationLabel(spokenSeconds(words))} to say
-                </span>
+                <span className="tabular-nums">{t("length", { words, duration: durationText(spokenSeconds(words)) })}</span>
               </>
             ) : null}
             <span aria-hidden>·</span>
@@ -165,7 +165,7 @@ export function ScriptReader({
         <Asked script={script} />
         <Revisions script={script} />
         {script.shared && script.tags.length > 0 ? (
-          <ul aria-label="Tags" className="flex flex-wrap gap-1.5">
+          <ul aria-label={t("tags")} className="flex flex-wrap gap-1.5">
             {script.tags.map((tag) => (
               <li key={tag}>
                 <Badge
@@ -193,7 +193,7 @@ export function ScriptReader({
                   }}
                 >
                   <PencilSimpleIcon data-icon="inline-start" />
-                  Edit
+                  {actions("edit")}
                 </Button>
                 <DeleteButton scriptId={script.id} onError={setError} />
               </>
@@ -205,7 +205,7 @@ export function ScriptReader({
       {error ? (
         <Alert variant="destructive" role="alert">
           <WarningCircleIcon />
-          <AlertTitle>That did not work</AlertTitle>
+          <AlertTitle>{t("error")}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
@@ -230,18 +230,19 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
 
 /** The scripts this one was revised from and into: its owner's own, so nobody else is shown them. */
 function Revisions({ script }: { script: ScriptView }) {
+  const t = useTranslations("script.scriptReader")
   if (!script.revisedFromId && script.revisedIntoIds.length === 0) return null
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
       {script.revisedFromId ? (
         <Link href={`/studio/script/${script.revisedFromId}`} className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
-          Revised from an earlier script
+          {t("revisions.from")}
           <ArrowRightIcon />
         </Link>
       ) : null}
       {script.revisedIntoIds.map((id, index) => (
         <Link key={id} href={`/studio/script/${id}`} className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
-          {script.revisedIntoIds.length === 1 ? "Revised into a later script" : `Revision ${index + 1}`}
+          {script.revisedIntoIds.length === 1 ? t("revisions.into") : t("revisions.numbered", { number: index + 1 })}
           <ArrowRightIcon />
         </Link>
       ))}
@@ -251,14 +252,18 @@ function Revisions({ script }: { script: ScriptView }) {
 
 /** What the script's owner asked for. Nobody else is shown it. */
 function Asked({ script }: { script: ScriptView }) {
+  const t = useTranslations("script.scriptReader")
+  const durationText = useDurationText()
   if (!script.prompt) return null
   return (
     <section aria-labelledby="asked-heading" className="flex max-w-prose flex-col gap-2">
       <h2 id="asked-heading" className="font-heading text-sm font-medium">
-        What you asked for
+        {t("asked.title")}
       </h2>
       <p className="border-s-2 ps-3 text-sm break-words whitespace-pre-line text-muted-foreground">{script.prompt}</p>
-      {script.status === "ready" ? null : <p className="text-xs text-muted-foreground">Length: {durationLabel(script.durationSeconds)}</p>}
+      {script.status === "ready" ? null : (
+        <p className="text-xs text-muted-foreground">{t("asked.length", { duration: durationText(script.durationSeconds) })}</p>
+      )}
     </section>
   )
 }
@@ -268,6 +273,9 @@ function Asked({ script }: { script: ScriptView }) {
    count under it is of the words as they stand, so cutting to length can
    be watched. Saving re-renders the page with what was saved. */
 function Editor({ script, onDone, onError }: { script: ScriptView; onDone: () => void; onError: (message: string | null) => void }) {
+  const t = useTranslations("script.scriptReader")
+  const actions = useTranslations("common.actions")
+  const durationText = useDurationText()
   const [title, setTitle] = useState(script.title)
   const [body, setBody] = useState(script.body)
   const save = useMutation({
@@ -287,11 +295,11 @@ function Editor({ script, onDone, onError }: { script: ScriptView; onDone: () =>
     >
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="script-title">Title</FieldLabel>
+          <FieldLabel htmlFor="script-title">{t("editor.title")}</FieldLabel>
           <Input id="script-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={MAX_TITLE_LENGTH} required />
         </Field>
         <Field>
-          <FieldLabel htmlFor="script-body">Script</FieldLabel>
+          <FieldLabel htmlFor="script-body">{t("editor.script")}</FieldLabel>
           <Textarea
             id="script-body"
             value={body}
@@ -303,26 +311,23 @@ function Editor({ script, onDone, onError }: { script: ScriptView; onDone: () =>
             className="min-h-96 text-sm leading-relaxed"
           />
           <FieldDescription id="script-body-help">
-            A mark such as [[p1]] ties the words before it to a source. Take a mark out and its source is no longer listed. The lines
-            [Visual: ...], [Audio: ...] and [Text: ...] before a paragraph are the notes of that scene: what is on screen, what is heard
-            under the words, and what is written on screen. They are not read aloud.
-            {words ? (
-              <span className="tabular-nums">
-                {" "}
-                Now {words.toLocaleString("en")} words, about {durationLabel(spokenSeconds(words))} to say; written for{" "}
-                {durationLabel(script.durationSeconds)}.
-              </span>
-            ) : null}
+            {t.rich("editor.help", {
+              counted: words ? "yes" : "no",
+              words: words ?? 0,
+              spoken: durationText(spokenSeconds(words ?? 0)),
+              written: durationText(script.durationSeconds),
+              count: (chunks) => <span className="tabular-nums">{chunks}</span>,
+            })}
           </FieldDescription>
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? <Spinner data-icon="inline-start" /> : null}
-          Save
+          {actions("save")}
         </Button>
         <Button type="button" variant="ghost" disabled={save.isPending} onClick={onDone}>
-          Cancel
+          {actions("cancel")}
         </Button>
       </div>
     </form>
@@ -332,6 +337,7 @@ function Editor({ script, onDone, onError }: { script: ScriptView; onDone: () =>
 /* A shared script is its author's: another creator who wants to change it
    takes a private copy, text and sources both, and is brought to it. */
 function StartFromButton({ scriptId, onError }: { scriptId: string; onError: (message: string | null) => void }) {
+  const t = useTranslations("script.scriptReader")
   const start = useMutation({
     mutationFn: () => unwrap(copyScriptAction(scriptId)),
     onMutate: () => onError(null),
@@ -342,12 +348,14 @@ function StartFromButton({ scriptId, onError }: { scriptId: string; onError: (me
   return (
     <Button disabled={starting} onClick={() => start.mutate()}>
       {starting ? <Spinner data-icon="inline-start" /> : <CopySimpleIcon data-icon="inline-start" />}
-      Use as a starting point
+      {t("startFrom")}
     </Button>
   )
 }
 
 function DeleteButton({ scriptId, onError }: { scriptId: string; onError: (message: string) => void }) {
+  const t = useTranslations("script.scriptReader")
+  const actions = useTranslations("common.actions")
   const remove = useMutation({
     mutationFn: () => unwrap(deleteScriptAction(scriptId)),
     onError: (failure) => onError(failure.message),
@@ -358,20 +366,17 @@ function DeleteButton({ scriptId, onError }: { scriptId: string; onError: (messa
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="ghost" disabled={removing} />}>
         {removing ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
-        Delete
+        {actions("delete")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete this script?</AlertDialogTitle>
-          <AlertDialogDescription>
-            The script and its list of sources are removed for good. If it is shared, it leaves the directory; copies other creators made of
-            it stay theirs. Storybooks you made from it stay too, but lose its voice-over.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("delete.body")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogCancel>{t("delete.keep")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
-            Delete
+            {actions("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -1,0 +1,96 @@
+{
+  "page": {
+    "metaTitle": "लाइब्रेरी",
+    "loading": "पेज लोड हो रहा है"
+  },
+  "search": {
+    "title": "आप क्या ढूँढ रहे हैं?",
+    "intro": "अपने शब्दों में पूछें: कोई शिक्षा, कोई विषय, कोई कथन जो आपको आधा-अधूरा याद हो। आपको WeBuddhist लाइब्रेरी से अंश मिलेंगे, हर एक अपने स्रोत के साथ, जिन्हें आप उद्धृत कर सकते हैं या जिन पर कहानी लिख सकते हैं।",
+    "noModel": {
+      "title": "यहाँ अभी WeBuddhist लाइब्रेरी में खोज नहीं की जा सकती",
+      "body": "इस डिप्लॉयमेंट में कोई AI मॉडल सेट अप नहीं है। आपके खाते में कोई गड़बड़ी नहीं है।"
+    },
+    "noLibrary": {
+      "title": "WeBuddhist लाइब्रेरी यहाँ जुड़ी नहीं है",
+      "body": "उसके जुड़ जाने पर अंश खोजे जा सकेंगे। आपके खाते में कोई गड़बड़ी नहीं है।"
+    },
+    "label": "आप क्या ढूँढ रहे हैं",
+    "send": "WeBuddhist लाइब्रेरी में खोजें",
+    "busy": "WeBuddhist लाइब्रेरी में खोज हो रही है",
+    "placeholder": "क्रोध के बारे में बुद्ध ने क्या कहा?",
+    "help": "Enter से खोज होती है, Shift+Enter से नई पंक्ति शुरू होती है। अंश अंग्रेज़ी में हैं; आप किसी भी भाषा में पूछ सकते हैं।",
+    "suggestionsLabel": "खोजने के लिए कुछ सुझाव",
+    "suggestions": {
+      "anger": {
+        "label": "क्रोध पर बुद्ध ने क्या कहा",
+        "question": "क्रोध के बारे में बुद्ध ने क्या कहा?"
+      },
+      "impermanence": {
+        "label": "अनित्यता पर गाथाएँ",
+        "question": "अनित्यता पर छोटी गाथाएँ, जिन्हें मैं वीडियो के अंत में पढ़ सकूँ"
+      },
+      "kindness": {
+        "label": "मैत्री",
+        "question": "उन लोगों के प्रति मैत्री पर शिक्षाएँ जिन्होंने हमें ठेस पहुँचाई है"
+      },
+      "patience": {
+        "label": "धैर्य",
+        "question": "धैर्य पर अंश, बच्चों को दिए जाने वाले प्रवचन के लिए"
+      }
+    },
+    "results": "मिले हुए अंश",
+    "failed": "खोज पूरी नहीं हुई",
+    "nothing": "WeBuddhist लाइब्रेरी में इससे जुड़ा कुछ नहीं मिला। दूसरे शब्दों में पूछकर देखें।",
+    "connectionLost": "खोज पूरी होने से पहले कनेक्शन टूट गया। जाँचें कि आप ऑनलाइन हैं और फिर से कोशिश करें।",
+    "notStarted": "खोज शुरू नहीं हो सकी ({status})।",
+    "steps": {
+      "readQuestion": "आपका प्रश्न पढ़ा",
+      "choosingSearch": "तय हो रहा है कि क्या खोजना है",
+      "choosingPassages": "उत्तर देने वाले अंश चुने जा रहे हैं",
+      "searched": "WeBuddhist लाइब्रेरी में खोजा",
+      "passages": "{count, plural, one {# अंश} other {# अंश}}"
+    }
+  },
+  "passage": {
+    "read": "WeBuddhist पर पढ़ें",
+    "showMore": "और दिखाएँ<hidden>: अंश {number}</hidden>",
+    "showLess": "कम दिखाएँ<hidden>: अंश {number}</hidden>",
+    "copy": "उद्धरण कॉपी करें",
+    "write": "इससे कहानी लिखें",
+    "copied": {
+      "title": "कॉपी हो गया",
+      "body": "अंश आपके क्लिपबोर्ड पर है, अपने स्रोत और पढ़ने के लिंक के साथ।"
+    },
+    "copyFailed": {
+      "title": "कॉपी नहीं हो सका",
+      "body": "ब्राउज़र ने इसकी अनुमति नहीं दी। अंश को चुनकर ख़ुद कॉपी करें।"
+    }
+  },
+  "trace": {
+    "noAnswer": "WeBuddhist लाइब्रेरी ने उत्तर नहीं दिया",
+    "searched": "WeBuddhist लाइब्रेरी में खोजा",
+    "searching": "WeBuddhist लाइब्रेरी में खोज हो रही है",
+    "unreachable": "WeBuddhist लाइब्रेरी तक पहुँचा नहीं जा सका",
+    "stoppedSearching": "WeBuddhist लाइब्रेरी में खोज रुक गई",
+    "phrases": "{count, plural, one {# वाक्यांश} other {# वाक्यांश}}",
+    "phraseUnanswered": "<phrase>{query}</phrase>: WeBuddhist लाइब्रेरी ने उत्तर नहीं दिया",
+    "phraseNothing": "<phrase>{query}</phrase>: किसी ग्रंथ में ये शब्द नहीं हैं",
+    "phraseList": "वाक्यांश: {phrases}",
+    "separator": ", ",
+    "notKept": "खोजे गए शब्द सहेजे नहीं गए।",
+    "chose": "{texts, plural, one {# ग्रंथ} other {# ग्रंथों}} से {passages, plural, one {# अंश चुना} other {# अंश चुने}}",
+    "foundNone": "पढ़ने के लिए कोई अंश नहीं मिला",
+    "choosing": "अंश चुने जा रहे हैं",
+    "stoppedChoosing": "अंश चुनना रुक गया",
+    "chosePlain": "अंश चुने",
+    "noMatch": "कोई वाक्यांश मेल नहीं खाया",
+    "read": "{count, plural, one {# अंश पढ़ा} other {# अंश पढ़े}}",
+    "reading": "{count, plural, one {# अंश पढ़ा जा रहा है} other {# अंश पढ़े जा रहे हैं}}",
+    "stoppedReading": "अंश पढ़ना रुक गया",
+    "nothingNew": "कुछ नया नहीं",
+    "new": "{count, number} नए",
+    "foundBy": "<text>{source}</text>, “{query}” से मिला",
+    "foundByEarlier": "<text>{source}</text>, “{query}” से मिला, पहले की खोज में आ चुका है",
+    "requests": "{count, plural, one {# अनुरोध} other {# अनुरोध}} · {seconds, number, ::.0} सेकंड"
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "metaTitle": "工作室",
+  "home": {
+    "welcome": "欢迎",
+    "welcomeName": "欢迎，{name}",
+    "intro": "从 WeBuddhist 文库找出一个段落，用它写成故事，再发布到各个平台。",
+    "tools": "工具",
+    "stories": "故事",
+    "suggest": {
+      "subject": "{site}：我希望有的一项功能",
+      "body": "我一直希望有的工具：\n\n它能帮我省下什么：\n\n"
+    }
+  },
+  "tools": {
+    "library": {
+      "name": "文库",
+      "title": "引用建议",
+      "description": "用平常的话提问，就能得到 WeBuddhist 文库中的段落及其出处。",
+      "places": {
+        "find": {
+          "name": "查找段落",
+          "description": "提问，得到可以引用的段落"
+        }
+      }
+    },
+    "script": {
+      "name": "脚本",
+      "title": "写一个佛教故事",
+      "description": "说出故事要讲什么，它就会一个场景接一个场景地写出来，WeBuddhist 文库的相关段落列在旁边。",
+      "places": {
+        "write": {
+          "name": "写作",
+          "description": "规划一个故事，再把它写出来"
+        },
+        "scripts": {
+          "name": "我的脚本",
+          "description": "你开始写的每一个故事"
+        },
+        "storybooks": {
+          "name": "绘本",
+          "description": "用你的故事做成的绘本"
+        },
+        "directory": {
+          "name": "共享目录",
+          "description": "其他创作者分享的脚本"
+        }
+      }
+    },
+    "publish": {
+      "name": "发布",
+      "title": "发布到各个平台",
+      "description": "一篇帖子，为每个平台分别调整，立即发出或定时发布。",
+      "places": {
+        "post": {
+          "name": "发帖",
+          "description": "写一篇帖子并发出"
+        },
+        "gallery": {
+          "name": "作品库",
+          "description": "你写过的全部内容，以列表或日历查看"
+        },
+        "accounts": {
+          "name": "账号",
+          "description": "帖子可以发往的平台"
+        }
+      }
+    },
+    "clipper": {
+      "name": "剪辑",
+      "title": "剪辑长视频",
+      "description": "带来一场长篇讲座，其中可以独立成段的片刻会被提议为片段。",
+      "places": {
+        "clip": {
+          "name": "剪辑视频",
+          "description": "带来一场讲座，选出它的片段"
+        }
+      }
+    }
+  },
+  "badges": {
+    "new": "<hidden>，</hidden>新"
+  },
+  "sidebar": {
+    "label": "工作室",
+    "comingSoon": "即将推出",
+    "coming": "<hidden>，即将推出</hidden><badge>即将</badge>"
+  },
+  "drawer": {
+    "open": "打开菜单",
+    "title": "菜单"
+  },
+  "account": {
+    "label": "账号：{name}",
+    "signOut": "退出登录"
+  },
+  "credits": {
+    "requests": "点数申请",
+    "waiting": "<hidden>，</hidden>{count, number}<hidden> 个待处理</hidden>",
+    "label": "点数",
+    "left": "<hidden>：</hidden>剩余 {count, number}",
+    "unlimited": "<hidden>：</hidden>无量<hidden>（没有上限）</hidden>"
+  },
+  "attention": {
+    "label": "{count, plural, other {# 篇帖子需要处理}}",
+    "button": "需要处理",
+    "heading": "{count, plural, other {# 篇帖子未能送达所有账号}}",
+    "seeAll": "{more, plural, =0 {查看全部} other {查看全部，另有 # 篇}}",
+    "noText": "无文字",
+    "emptyDraft": "空白草稿"
+  },
+  "publishStatus": {
+    "connect": {
+      "networks": "你可以连接的平台",
+      "title": "连接一个社交账号",
+      "body": "工作室发布到你自己的账号。连接一个之后，“发布”工具就为你的第一篇帖子准备好了。",
+      "action": "连接账号"
+    },
+    "accounts": "已连接的账号",
+    "accountOn": "{network} 上的 {name}",
+    "more": "+{count, number}<hidden> 个账号</hidden>",
+    "title": "{count, plural, other {发布到 # 个账号}}",
+    "nothingScheduled": "没有定时发布的内容。",
+    "next": "<link>下一篇帖子</link>将于 <time></time> 发出{more, plural, =0 {。} other {，另有 # 篇已定时。}}",
+    "needsReconnecting": "{network} 上的 {name} 需要重新连接。",
+    "needReconnecting": "{count, number} 个账号需要重新连接。",
+    "manage": "管理账号",
+    "loading": "正在加载你的账号"
+  },
+  "toolCards": {
+    "comingSoon": "即将推出",
+    "open": "打开",
+    "suggest": {
+      "title": "第五个工具应该是什么？",
+      "body": "一个仍然太费时间的步骤，一个我们还没有支持的平台：请告诉我们。",
+      "action": "建议一项功能"
+    }
+  },
+  "howItWorks": {
+    "step": "<hidden>步骤 </hidden>{number, number}. {title}"
+  },
+  "publishDesk": {
+    "shown": "<hidden>显示 </hidden>{count, number}<hidden> 篇</hidden>",
+    "scheduled": {
+      "title": "即将发布",
+      "more": "打开日历",
+      "emptyTitle": "没有已定时的帖子",
+      "emptyText": "没有定时发布的内容。",
+      "emptyAction": "定时发布一篇帖子",
+      "when": "将于 <time></time> 发出"
+    },
+    "drafts": {
+      "title": "草稿",
+      "more": "全部草稿",
+      "emptyTitle": "没有草稿",
+      "emptyText": "没有等待完成的内容。",
+      "emptyAction": "写一篇帖子",
+      "when": "编辑于 <time></time>"
+    },
+    "noText": "无文字",
+    "emptyDraft": "空白草稿",
+    "files": "{count, number}<hidden> 个文件</hidden>",
+    "loading": "正在加载你的帖子"
+  },
+  "storyDesk": {
+    "scripts": {
+      "title": "我的脚本",
+      "more": "全部脚本",
+      "emptyTitle": "还没有脚本",
+      "emptyText": "你写的每一个故事都保存在这里。",
+      "emptyAction": "写一个故事"
+    },
+    "storybooks": {
+      "title": "绘本",
+      "more": "全部绘本",
+      "emptyTitle": "还没有绘本",
+      "emptyText": "故事分镜上的每个场景都有了图片之后，就可以把它做成绘本。",
+      "emptyAction": "选择一个故事"
+    },
+    "directory": {
+      "title": "来自共享目录",
+      "more": "打开共享目录",
+      "by": "作者：{name}"
+    },
+    "standing": {
+      "generating": "正在撰写",
+      "briefed": "已规划，尚未写出",
+      "failed": "未写成",
+      "shared": "已分享"
+    },
+    "loading": "正在加载你的故事"
+  }
+}

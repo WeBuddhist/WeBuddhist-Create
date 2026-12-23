@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react"
 import Image from "next/image"
+import { useTranslations } from "next-intl"
 
 import { LogoMark } from "@/components/home/logo"
 import {
@@ -30,6 +31,12 @@ import monastery from "@/public/home/monastery.webp"
  * Static pictures of the studio's tools, drawn in markup so they stay sharp at
  * any zoom. They are illustrations only: every place that renders them hides
  * them from assistive technology and describes the feature in real text.
+ *
+ * What the studio itself would say (a card's name, a count, a button) and
+ * what a creator would type or be written (a question, a script, a caption)
+ * are in the page's language (home.studioCards). What the library holds is
+ * not: a text's name, its author and its lines read here as the library
+ * gives them, and the Tibetan is the Tibetan.
  */
 
 type CardProps = { className?: string }
@@ -59,6 +66,9 @@ function MockCard({
   )
 }
 
+/** The library's own, in no language but its own (see above). */
+const VERSE = "Whatever joy there is in this world comes from wishing others to be happy."
+
 const passages = [
   {
     title: "Bodhicaryāvatāra 8.129",
@@ -83,12 +93,13 @@ function LibraryMark({ className }: { className?: string }) {
 }
 
 export function LibraryCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.library")
   return (
-    <MockCard icon={LibraryMark} label="Library" meta="3 passages" className={className}>
+    <MockCard icon={LibraryMark} label={t("label")} meta={t("meta", { count: passages.length })} className={className}>
       <div className="flex flex-col gap-2 p-3">
         <div className="flex h-8 items-center gap-2 rounded-md border px-2.5">
           <MagnifyingGlassIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate">where does happiness come from</span>
+          <span className="truncate">{t("query")}</span>
         </div>
         <div className="flex flex-col">
           {passages.map((passage, index) => (
@@ -111,82 +122,68 @@ export function LibraryCard({ className }: CardProps) {
 }
 
 export function PassageCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.passage")
   return (
-    <MockCard icon={QuotesIcon} label="Passage" meta="Cited in script" className={className}>
+    <MockCard icon={QuotesIcon} label={t("label")} meta={t("meta")} className={className}>
       <div className="flex flex-col gap-2.5 p-3">
         <p lang="bo" className="text-sm leading-[1.9]">
           འཇིག་རྟེན་བདེ་བ་ཇི་སྙེད་པ། །
           <br />
           དེ་ཀུན་གཞན་བདེ་འདོད་ལས་བྱུང་། །
         </p>
-        <p className="leading-normal">Whatever joy there is in this world comes from wishing others to be happy.</p>
+        <p className="leading-normal">{VERSE}</p>
         <p className="text-muted-foreground">Bodhicaryāvatāra 8.129 · Śāntideva</p>
       </div>
     </MockCard>
   )
 }
 
+/* The script's parts, by their names in the messages
+   (home.studioCards.script.beats). The verse is the one part the script
+   did not write: it is quoted from the library, and cited. */
 const scriptBeats = [
-  {
-    label: "Hook",
-    time: "0:00",
-    text: "We spend our lives chasing our own happiness. Śāntideva says we have it backwards.",
-  },
-  {
-    label: "Verse",
-    time: "0:08",
-    text: "“Whatever joy there is in this world comes from wishing others to be happy.”",
-    cited: true,
-  },
-  {
-    label: "Reflection",
-    time: "0:22",
-    text: "Think of the last time you felt truly light. Chances are, you were helping someone.",
-  },
-  {
-    label: "Close",
-    time: "0:48",
-    text: "Today, try one kind act that nobody will see.",
-  },
-]
+  { id: "hook", time: "0:00" },
+  { id: "verse", time: "0:08" },
+  { id: "reflection", time: "0:22" },
+  { id: "close", time: "0:48" },
+] as const
 
 export function ScriptCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.script")
   return (
-    <MockCard icon={ArticleIcon} label="Script" meta="60 sec · Reel" className={className}>
+    <MockCard icon={ArticleIcon} label={t("label")} meta={t("meta")} className={className}>
       <div className="flex flex-col gap-3 p-3">
-        <p className="text-sm font-medium">Where happiness comes from</p>
+        <p className="text-sm font-medium">{t("title")}</p>
         <div className="flex flex-col gap-2.5">
           {scriptBeats.map((beat) => (
-            <div key={beat.label} className="flex flex-col gap-0.5">
+            <div key={beat.id} className="flex flex-col gap-0.5">
               <div className="flex items-baseline justify-between text-muted-foreground">
-                <span className="tracking-[0.05em] uppercase">{beat.label}</span>
+                <span className="tracking-[0.05em] uppercase">{t(`beats.${beat.id}.label`)}</span>
                 <span className="tabular-nums">{beat.time}</span>
               </div>
               <p className="leading-normal">
-                {beat.text}
-                {beat.cited ? <span className="ml-1 bg-primary/10 px-1 font-medium text-primary">1</span> : null}
+                {beat.id === "verse" ? `“${VERSE}”` : t(`beats.${beat.id}.text`)}
+                {beat.id === "verse" ? <span className="ml-1 bg-primary/10 px-1 font-medium text-primary">1</span> : null}
               </p>
             </div>
           ))}
         </div>
         <div className="flex items-center justify-between border-t pt-2.5 text-muted-foreground">
           <span>1 · Bodhicaryāvatāra 8.129</span>
-          <span className="tabular-nums">148 words</span>
+          <span className="tabular-nums">{t("words", { count: 148 })}</span>
         </div>
       </div>
     </MockCard>
   )
 }
 
-const hooks = [
-  "We spend our lives chasing our own happiness.",
-  "What if the fastest way to feel better is to stop thinking about yourself?",
-  "A 1,300-year-old verse about where joy really comes from.",
-]
+/** The openings on offer, by their names in the messages (home.studioCards.hooks.items). */
+const hooks = ["chasing", "fastest", "old"] as const
 
 export function HooksCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.hooks")
   return (
-    <MockCard icon={TextAlignLeftIcon} label="Hook variants" meta="3" className={className}>
+    <MockCard icon={TextAlignLeftIcon} label={t("label")} meta="3" className={className}>
       <div className="flex flex-col gap-1.5 p-3">
         {hooks.map((hook, index) => (
           <div
@@ -204,7 +201,7 @@ export function HooksCard({ className }: CardProps) {
             >
               {index === 0 ? <CheckIcon className="size-2.5" /> : null}
             </span>
-            <span>{hook}</span>
+            <span>{t(`items.${hook}`)}</span>
           </div>
         ))}
       </div>
@@ -212,41 +209,27 @@ export function HooksCard({ className }: CardProps) {
   )
 }
 
-const skills: { icon: Icon; name: string; detail: string }[] = [
-  {
-    icon: QuotesIcon,
-    name: "Verse explainer",
-    detail: "One verse, one idea, 60 seconds",
-  },
-  {
-    icon: LifebuoyIcon,
-    name: "Everyday problem",
-    detail: "A teaching for anger, grief or worry",
-  },
-  {
-    icon: CompassIcon,
-    name: "Guided meditation",
-    detail: "A paced script with pauses",
-  },
-  {
-    icon: CalendarBlankIcon,
-    name: "Holy day",
-    detail: "Losar, Saga Dawa and more",
-  },
+/** `id` is the skill's name in the messages (home.studioCards.skills.items). */
+const skills: { icon: Icon; id: "verseExplainer" | "everydayProblem" | "guidedMeditation" | "holyDay" }[] = [
+  { icon: QuotesIcon, id: "verseExplainer" },
+  { icon: LifebuoyIcon, id: "everydayProblem" },
+  { icon: CompassIcon, id: "guidedMeditation" },
+  { icon: CalendarBlankIcon, id: "holyDay" },
 ]
 
 export function SkillsCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.skills")
   return (
-    <MockCard icon={LightningIcon} label="Skills" meta="Directory" className={className}>
+    <MockCard icon={LightningIcon} label={t("label")} meta={t("meta")} className={className}>
       <div className="flex flex-col p-1.5">
         {skills.map((skill, index) => (
-          <div key={skill.name} className={cn("flex items-center gap-2.5 px-1.5 py-2", index === 0 && "bg-primary/5")}>
+          <div key={skill.id} className={cn("flex items-center gap-2.5 px-1.5 py-2", index === 0 && "bg-primary/5")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md border">
               <skill.icon className="size-4" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate font-medium">{skill.name}</span>
-              <span className="truncate text-muted-foreground">{skill.detail}</span>
+              <span className="truncate font-medium">{t(`items.${skill.id}.name`)}</span>
+              <span className="truncate text-muted-foreground">{t(`items.${skill.id}.detail`)}</span>
             </span>
           </div>
         ))}
@@ -258,24 +241,28 @@ export function SkillsCard({ className }: CardProps) {
 /* The storyboard's frame: a scene of the script, as the one finished
    picture among the drawn cards. */
 export function StoryboardCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.storyboard")
   return (
-    <MockCard icon={FilmStripIcon} label="Storyboard" meta="Scene 3 of 5 · Reflection" className={className}>
+    <MockCard icon={FilmStripIcon} label={t("label")} meta={t("meta", { current: 3, total: 5 })} className={className}>
       <Image src={monastery} alt="" sizes="320px" draggable={false} className="w-full" />
     </MockCard>
   )
 }
 
-const channels: { network: string; icon: Icon; name: string; status: string; ready: boolean }[] = [
-  { network: "youtube", icon: YoutubeLogoIcon, name: "YouTube", status: "Ready", ready: true },
-  { network: "instagram", icon: InstagramLogoIcon, name: "Instagram", status: "Ready", ready: true },
-  { network: "facebook", icon: FacebookLogoIcon, name: "Facebook", status: "Ready", ready: true },
-  { network: "threads", icon: ThreadsLogoIcon, name: "Threads", status: "Tue 9:00", ready: false },
-  { network: "linkedin", icon: LinkedinLogoIcon, name: "LinkedIn", status: "Tue 9:00", ready: false },
+/* A channel is ready to go now, or waiting for the time it was given
+   (home.studioCards.publish has the words for both). */
+const channels: { network: string; icon: Icon; name: string; ready: boolean }[] = [
+  { network: "youtube", icon: YoutubeLogoIcon, name: "YouTube", ready: true },
+  { network: "instagram", icon: InstagramLogoIcon, name: "Instagram", ready: true },
+  { network: "facebook", icon: FacebookLogoIcon, name: "Facebook", ready: true },
+  { network: "threads", icon: ThreadsLogoIcon, name: "Threads", ready: false },
+  { network: "linkedin", icon: LinkedinLogoIcon, name: "LinkedIn", ready: false },
 ]
 
 export function PublishCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.publish")
   return (
-    <MockCard icon={PaperPlaneTiltIcon} label="Publish" meta="5 channels" className={className}>
+    <MockCard icon={PaperPlaneTiltIcon} label={t("label")} meta={t("meta", { count: channels.length })} className={className}>
       <div className="flex flex-col gap-2 p-3">
         <div className="flex flex-col">
           {channels.map((channel) => (
@@ -284,25 +271,28 @@ export function PublishCard({ className }: CardProps) {
               <span className="font-medium">{channel.name}</span>
               <span className="ml-auto flex items-center gap-1 text-muted-foreground tabular-nums">
                 {channel.ready ? <CheckIcon className="size-3 text-primary" /> : <ClockIcon className="size-3" />}
-                {channel.status}
+                {channel.ready ? t("ready") : t("scheduled")}
               </span>
             </div>
           ))}
         </div>
-        <div className="flex h-8 items-center justify-center bg-primary font-medium text-primary-foreground">Publish to 5 channels</div>
+        <div className="flex h-8 items-center justify-center bg-primary font-medium text-primary-foreground">
+          {t("action", { count: channels.length })}
+        </div>
       </div>
     </MockCard>
   )
 }
 
 export function CaptionCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.caption")
   return (
-    <MockCard icon={InstagramLogoIcon} label="Caption" meta="Instagram" className={className}>
+    <MockCard icon={InstagramLogoIcon} label={t("label")} meta="Instagram" className={className}>
       <div className="flex flex-col gap-2.5 p-3">
-        <p className="leading-normal">Where does happiness actually come from? A verse from Śāntideva that turns the question around.</p>
-        <p className="leading-normal text-primary">#dharma #buddhism #bodhicitta #dailywisdom</p>
+        <p className="leading-normal">{t("text")}</p>
+        <p className="leading-normal text-primary">{t("tags")}</p>
         <div className="flex items-center justify-between border-t pt-2.5 text-muted-foreground">
-          <span>Sized for Reels</span>
+          <span>{t("sized")}</span>
           <span className="tabular-nums">142 / 2,200</span>
         </div>
       </div>
@@ -310,23 +300,25 @@ export function CaptionCard({ className }: CardProps) {
   )
 }
 
-const week = [
-  { day: "Mon", posts: 1 },
-  { day: "Tue", posts: 2, today: true },
-  { day: "Wed", posts: 0 },
-  { day: "Thu", posts: 1 },
-  { day: "Fri", posts: 1 },
-  { day: "Sat", posts: 0 },
-  { day: "Sun", posts: 2 },
+/** `day` is the day's name in the messages (home.studioCards.schedule.days). */
+const week: { day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun"; posts: number; today?: boolean }[] = [
+  { day: "mon", posts: 1 },
+  { day: "tue", posts: 2, today: true },
+  { day: "wed", posts: 0 },
+  { day: "thu", posts: 1 },
+  { day: "fri", posts: 1 },
+  { day: "sat", posts: 0 },
+  { day: "sun", posts: 2 },
 ]
 
 export function ScheduleCard({ className }: CardProps) {
+  const t = useTranslations("home.studioCards.schedule")
   return (
-    <MockCard icon={CalendarBlankIcon} label="Schedule" meta="This week" className={className}>
+    <MockCard icon={CalendarBlankIcon} label={t("label")} meta={t("meta")} className={className}>
       <div className="grid grid-cols-7 gap-px bg-border">
         {week.map((slot) => (
           <div key={slot.day} className="flex min-h-20 flex-col gap-1.5 bg-stage-card p-2">
-            <span className={cn("text-muted-foreground", slot.today && "font-medium text-primary")}>{slot.day}</span>
+            <span className={cn("text-muted-foreground", slot.today && "font-medium text-primary")}>{t(`days.${slot.day}`)}</span>
             {Array.from({ length: slot.posts }, (_, index) => (
               <span key={index} className={cn("h-1.5", index === 0 ? "bg-primary" : "bg-primary/35")} />
             ))}

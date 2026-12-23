@@ -1,0 +1,15 @@
+{
+  "englishOnly": "This page is in English. The English text is the one that applies.",
+  "page": {
+    "lastUpdated": "Last updated {date}"
+  },
+  "privacy": {
+    "metaDescription": "What {site} keeps about you, why, and how to have it removed."
+  },
+  "terms": {
+    "metaDescription": "The terms you agree to when you use {site}."
+  },
+  "dataDeletion": {
+    "metaDescription": "How to delete what {site} holds about you, and how to remove its access to your social accounts."
+  }
+}

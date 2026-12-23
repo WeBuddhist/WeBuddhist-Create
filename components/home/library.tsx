@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { Caveat } from "next/font/google"
+import { useTranslations } from "next-intl"
 
 import {
   ArrowUpIcon,
@@ -15,7 +16,7 @@ import {
   XIcon,
   type Icon,
 } from "@/components/icons"
-import { DURATIONS } from "@/lib/script/rules"
+import { DURATIONS, wordsFor } from "@/lib/script/rules"
 import { cn } from "@/lib/utils"
 
 /* The story, then the library under it: how a story is asked for and
@@ -29,11 +30,18 @@ import { cn } from "@/lib/utils"
    vocabulary of a design tool (a comment pin, a reviewer's handwriting, a
    pasted page) and point it at a verse instead of a button. They are
    drawings only, hidden from assistive technology: the name and the
-   sentence say it all. */
+   sentence say it all.
+
+   The words are in the page's language (home.library), the pictures'
+   too, with one exception: what is quoted from a text, and the name of
+   the text it is quoted from, stay as the library gives them. */
 
 // The reviewer's pen in the source check picture, and nothing else. Not
-// preloaded: it is far below the first screen.
+// preloaded: it is far below the first screen. It writes Latin letters
+// only: a note in another script falls through to the page's own face for
+// that script (--font-scripts, app/globals.css).
 const pen = Caveat({ subsets: ["latin"], weight: "600", preload: false })
+const penStyle = { ...pen.style, fontFamily: `${pen.style.fontFamily}, var(--font-scripts)` }
 
 /* The big shapes fade from the brand's red at the top to nothing at the
    foot, where they leave the cell. The stops take the colour from the
@@ -53,10 +61,14 @@ function Bleed({ children }: { children: ReactNode }) {
   return <div className="absolute bottom-0 left-1/2 w-full max-w-90 -translate-x-1/2">{children}</div>
 }
 
+/** The length the request's slider is set to, in seconds. */
+const ASKED_FOR = 120
+
 /* The arc: a request rises through it, the way a story rises from a
    sentence. The request is the one the Write page suggests for a child,
    and under it the length the slider is set to. */
 function AskPicture() {
+  const t = useTranslations("home.library.pictures.ask")
   return (
     <Bleed>
       <svg viewBox="0 0 360 300" className="h-auto w-full text-primary">
@@ -67,15 +79,15 @@ function AskPicture() {
       </svg>
       <div className="absolute inset-x-4 top-[36%] flex justify-center text-xs">
         <span className="flex w-full max-w-80 flex-col gap-3 rounded-md border bg-stage-card p-3">
-          <span className="text-sm leading-normal">A story about patience, for a child whose friend was unkind to them</span>
+          <span className="text-sm leading-normal">{t("request")}</span>
           <span className="flex items-center justify-between gap-3">
             <span className="flex h-7 min-w-0 items-center gap-2 rounded-md border px-2.5 text-muted-foreground">
               <span className="flex shrink-0 items-center gap-0.5">
                 {DURATIONS.map((seconds) => (
-                  <span key={seconds} className={cn("size-1 rounded-full", seconds <= 120 ? "bg-primary" : "bg-border")} />
+                  <span key={seconds} className={cn("size-1 rounded-full", seconds <= ASKED_FOR ? "bg-primary" : "bg-border")} />
                 ))}
               </span>
-              <span className="truncate tabular-nums">2 min, about 280 words</span>
+              <span className="truncate tabular-nums">{t("length", { minutes: ASKED_FOR / 60, words: wordsFor(ASKED_FOR) })}</span>
             </span>
             <span className="flex size-7 shrink-0 items-center justify-center bg-primary text-primary-foreground">
               <ArrowUpIcon className="size-3.5" />
@@ -92,6 +104,7 @@ function AskPicture() {
    The one in front is written out: when it begins, what is on screen,
    and the words said over it. */
 function ScenesPicture() {
+  const t = useTranslations("home.library.pictures.scenes")
   return (
     <Bleed>
       <svg viewBox="0 0 360 300" className="h-auto w-full text-primary">
@@ -107,14 +120,12 @@ function ScenesPicture() {
       <div className="absolute bottom-6 left-4 flex w-[calc(100%-2rem)] max-w-64 flex-col rounded-lg border bg-stage-card text-xs">
         <div className="flex h-9 items-center gap-2 border-b px-3">
           <FilmStripIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="font-medium">Scene 2 of 7</span>
+          <span className="font-medium">{t("position", { current: 2, total: 7 })}</span>
           <span className="ml-auto text-muted-foreground tabular-nums">0:12</span>
         </div>
         <div className="flex flex-col gap-2 p-3">
-          <p className="leading-normal text-muted-foreground">
-            Visual: a girl sitting by a river at dusk, her back to the path, watercolour, soft light
-          </p>
-          <p className="text-sm leading-normal">Pema sat by the river, still angry, and watched the water go by.</p>
+          <p className="leading-normal text-muted-foreground">{t("visual")}</p>
+          <p className="text-sm leading-normal">{t("narration")}</p>
         </div>
       </div>
     </Bleed>
@@ -122,12 +133,13 @@ function ScenesPicture() {
 }
 
 /** The formats a story can start from, around the dial, and the one it
-    is turned to. */
-const formats: { icon: Icon; name: string }[] = [
-  { icon: QuotesIcon, name: "Verse explainer" },
-  { icon: BalloonIcon, name: "Children's story" },
-  { icon: CompassIcon, name: "Guided meditation" },
-  { icon: CalendarBlankIcon, name: "Holy day" },
+    is turned to. `id` is the format's name in the messages
+    (home.library.pictures.formats). */
+const formats: { icon: Icon; id: "verseExplainer" | "childrensStory" | "guidedMeditation" | "holyDay" }[] = [
+  { icon: QuotesIcon, id: "verseExplainer" },
+  { icon: BalloonIcon, id: "childrensStory" },
+  { icon: CompassIcon, id: "guidedMeditation" },
+  { icon: CalendarBlankIcon, id: "holyDay" },
 ]
 
 /** A point on a circle at `angle` degrees, counted from the right and
@@ -152,6 +164,7 @@ const TURNED_TO = 1
 /* The dial: a quarter of it to each format, and the one it is turned to
    lit in the brand's red, with its name held up beside it. */
 function SkillPicture() {
+  const t = useTranslations("home.library.pictures.formats")
   const { cx, cy, outer, inner } = DIAL
   const span = 180 / formats.length
   const mid = (outer + inner) / 2
@@ -168,7 +181,7 @@ function SkillPicture() {
           const [x, y] = at(cx, cy, mid, (a0 + a1) / 2)
           const on = index === TURNED_TO
           return (
-            <g key={format.name}>
+            <g key={format.id}>
               <path
                 d={wedge(cx, cy, outer, inner, a0, a1)}
                 fill={on ? "url(#skill-dial)" : "currentColor"}
@@ -189,7 +202,7 @@ function SkillPicture() {
         className="absolute flex h-8 -translate-x-1/2 -translate-y-full items-center rounded-md border bg-stage-card px-2.5 text-xs font-medium whitespace-nowrap"
         style={{ left: `${(nameX / 360) * 100}%`, top: `${(nameY / 240) * 100}%` }}
       >
-        {formats[TURNED_TO].name}
+        {t(formats[TURNED_TO].id)}
       </span>
     </Bleed>
   )
@@ -198,6 +211,7 @@ function SkillPicture() {
 /* The comment pin: the number is the citation's, and the thread it opens is
    the verse itself, with a field to ask it something. */
 function CitationPicture() {
+  const t = useTranslations("home.library.pictures.citation")
   return (
     <div className="relative w-full max-w-72 pt-4 pl-4 text-xs">
       <span className="absolute top-0 left-0 flex size-8 items-center justify-center bg-primary text-sm font-semibold text-primary-foreground">
@@ -216,7 +230,7 @@ function CitationPicture() {
           </div>
           <p className="text-sm leading-normal">Whatever joy there is in this world comes from wishing others to be happy.</p>
           <div className="flex h-9 items-center gap-2 rounded-md border p-0.5 pl-2.5">
-            <span className="truncate text-muted-foreground">Ask about this verse</span>
+            <span className="truncate text-muted-foreground">{t("ask")}</span>
             <span className="ml-auto flex h-full w-8 shrink-0 rounded-sm items-center justify-center bg-primary/60 text-primary-foreground">
               <ArrowUpIcon className="size-3.5" />
             </span>
@@ -241,8 +255,11 @@ const quotes = [
    the empty place under them is waiting for a real one.
 
    One drawing in one coordinate space, so the arrows still land on their
-   boxes when the cell is narrow and the whole picture is smaller. */
+   boxes when the cell is narrow and the whole picture is smaller. The
+   first note is two lines of handwriting: its message says where the line
+   turns, and there is room for about a dozen Latin letters on each. */
 function CheckPicture() {
+  const t = useTranslations("home.library.pictures.check")
   return (
     <svg viewBox="0 0 304 192" className="w-full max-w-80 text-xs">
       {quotes.map((quote, index) => (
@@ -255,15 +272,16 @@ function CheckPicture() {
       ))}
       <rect x={0.5} y={160.5} width={150} height={31} strokeDasharray="5 4" className="fill-none stroke-muted-foreground/60" />
 
-      <g className={cn(pen.className, "fill-primary text-[1.375rem]")} textAnchor="middle">
-        <text x={246} y={18}>
-          Buddha never
-        </text>
-        <text x={246} y={40}>
-          said this
-        </text>
+      <g className="fill-primary text-[1.375rem]" style={penStyle} textAnchor="middle">
+        {t("neverSaid")
+          .split("\n")
+          .map((line, index) => (
+            <text key={line} x={246} y={18 + index * 22}>
+              {line}
+            </text>
+          ))}
         <text x={244} y={120}>
-          Add the source
+          {t("addSource")}
         </text>
       </g>
       <g fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="stroke-primary">
@@ -279,6 +297,7 @@ function CheckPicture() {
 /* The pasted page: the folio the verse was taken from, framed like a
    screenshot, with the cited couplet marked and two things to do with it. */
 function OriginalPicture() {
+  const t = useTranslations("home.library.pictures.original")
   return (
     <div className="flex w-full max-w-72 flex-col items-center gap-3 text-xs">
       <div className="w-full rounded-lg border bg-stage-card p-1.5">
@@ -304,79 +323,54 @@ function OriginalPicture() {
       <div className="flex items-center gap-2 text-muted-foreground">
         <span className="flex h-8 items-center gap-1.5 rounded-md border bg-stage-card px-2.5">
           <BookOpenIcon className="size-3.5" />
-          Open text
+          {t("open")}
         </span>
         <span className="flex h-8 items-center gap-1.5 rounded-md border bg-stage-card px-2.5">
           <CopyIcon className="size-3.5" />
-          Copy citation
+          {t("copy")}
         </span>
       </div>
     </div>
   )
 }
 
+/* `id` is the cell's name in the messages (home.library.cells), where its
+   name and its sentence are. */
 type Cell = {
-  title: string
-  body: string
+  id: "ask" | "scenes" | "skill" | "citations" | "check" | "original"
   picture: ReactNode
 }
 
+/* `id` is also the row's name in the messages (home.library.rows), where
+   its heading and the line beside it are. */
 const rows: {
-  id: string
-  heading: string
-  lede: string
+  id: "stories" | "grounding"
   /** The cells' pictures stand on the floor and run off its foot, in place of sitting in the middle. */
   bleed?: boolean
   cells: Cell[]
 }[] = [
   {
     id: "stories",
-    heading: "A story for whoever is listening",
-    lede: "Say what it is about and who it is for: a child, a beginner, a sangha. The story comes back as a script to speak, scene by scene, at the length you choose.",
     bleed: true,
     cells: [
-      {
-        title: "Ask for a story",
-        body: "One sentence is enough. The message, the characters and the scenes are written from it, in the language you ask in.",
-        picture: <AskPicture />,
-      },
-      {
-        title: "Scene by scene",
-        body: "Each paragraph is one scene, with a note of what is on screen while it is spoken, so the script can go to a video tool as it is.",
-        picture: <ScenesPicture />,
-      },
-      {
-        title: "Start from a skill",
-        body: "A children's story, a verse explainer, a guided meditation: a format made for Buddhist content sets the shape, and you add the idea.",
-        picture: <SkillPicture />,
-      },
+      { id: "ask", picture: <AskPicture /> },
+      { id: "scenes", picture: <ScenesPicture /> },
+      { id: "skill", picture: <SkillPicture /> },
     ],
   },
   {
     id: "grounding",
-    heading: "Grounded in the texts, not in guesswork",
-    lede: "A general assistant tells a Buddhist story from memory. WeBuddhist Create tells it from the WeBuddhist library, so every line a story quotes can be checked against its source.",
     cells: [
-      {
-        title: "Citations",
-        body: "Where a story quotes a text, a numbered source stays beside it, with the passage it came from.",
-        picture: <CitationPicture />,
-      },
-      {
-        title: "Source check",
-        body: "A saying with no text behind it is marked before it reaches your audience, however often it is repeated.",
-        picture: <CheckPicture />,
-      },
-      {
-        title: "Original text",
-        body: "Open any passage in the Tibetan it was translated from, with the lines around it.",
-        picture: <OriginalPicture />,
-      },
+      { id: "citations", picture: <CitationPicture /> },
+      { id: "check", picture: <CheckPicture /> },
+      { id: "original", picture: <OriginalPicture /> },
     ],
   },
 ]
 
 export function Library() {
+  const t = useTranslations("home.library")
+
   return (
     <div className="border-t">
       <div className="mx-auto flex max-w-6xl flex-col gap-20 px-5 py-20 sm:gap-28 sm:px-8 sm:py-28">
@@ -387,9 +381,11 @@ export function Library() {
                 id={`${row.id}-heading`}
                 className="text-2xl leading-[1.2] font-heading font-semibold tracking-tight text-balance sm:text-3xl lg:shrink-0"
               >
-                {row.heading}
+                {t(`rows.${row.id}.heading`)}
               </h2>
-              <p className="max-w-lg text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg lg:text-right">{row.lede}</p>
+              <p className="max-w-lg text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg lg:text-right">
+                {t(`rows.${row.id}.lede`)}
+              </p>
             </div>
 
             {/* Each cell is the studio floor itself, with the picture's
@@ -397,10 +393,10 @@ export function Library() {
                 grey used on the page: that grey is under 4.5:1 on the floor. */}
             <ul className="mt-10 grid grid-cols-1 gap-4 sm:mt-14 lg:grid-cols-3">
               {row.cells.map((cell) => (
-                <li key={cell.title} className="flex min-w-0 flex-col bg-stage">
+                <li key={cell.id} className="flex min-w-0 flex-col bg-stage">
                   <div className="flex flex-col gap-1.5 px-6 pt-6">
-                    <h3 className="text-base font-heading font-semibold tracking-tight">{cell.title}</h3>
-                    <p className="text-sm leading-relaxed text-pretty text-foreground/70">{cell.body}</p>
+                    <h3 className="text-base font-heading font-semibold tracking-tight">{t(`cells.${cell.id}.title`)}</h3>
+                    <p className="text-sm leading-relaxed text-pretty text-foreground/70">{t(`cells.${cell.id}.body`)}</p>
                   </div>
                   <div
                     aria-hidden="true"

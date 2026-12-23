@@ -2,9 +2,11 @@
    one save at a time, and never an older copy after a newer one. What was
    changed while a save was going on is saved next. A save that did not get
    through leaves its copy to be saved again, with the next change or when
-   asked. Knows nothing of React or of what is saved. */
+   asked. Knows nothing of React, of what is saved, or of the language the
+   page is in: a failure that came with no words of its own has none here,
+   and the page says so in its own. */
 
-export type SaveState = { status: "saved" | "waiting" | "saving" } | { status: "failed"; message: string }
+export type SaveState = { status: "saved" | "waiting" | "saving" } | { status: "failed"; message: string | null }
 
 export type Autosave<T> = {
   /** Told the copy there is now. One it was told of last is no change. */
@@ -40,7 +42,7 @@ export function autosave<T>({
       } catch (error) {
         // A newer copy, if there is one, holds this one's changes too.
         unsaved ??= next
-        onState({ status: "failed", message: error instanceof Error ? error.message : "The storybook could not be saved." })
+        onState({ status: "failed", message: error instanceof Error ? error.message : null })
         return false
       }
     }

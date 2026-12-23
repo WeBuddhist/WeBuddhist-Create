@@ -1,0 +1,60 @@
+---
+title: 连接 Bluesky
+description: Bluesky 通过应用密码连接，这是你专门为工作室创建的独立密码，可以随时收回。
+---
+
+<Fits>
+  <Fit title="你的主密码" status="绝不使用">工作室会拒绝它。Bluesky 之外的任何地方都不应该持有它。</Fit>
+  <Fit ok title="应用密码" status="你要粘贴的">为单个应用创建。它可以代你发帖，但不能更改你的账号；删除它，工作室的访问权限就此结束。</Fit>
+</Fits>
+
+## 创建应用密码 [#make-an-app-password]
+
+<Steps>
+  <Step title="在 Bluesky 中打开 App passwords（应用密码）">
+    在 Bluesky 应用或 bsky.app 中打开，或者直接前往 [bsky.app/settings/app-passwords](https://bsky.app/settings/app-passwords)。
+
+    <Path steps="Settings > Privacy and security > App passwords" />
+  </Step>
+  <Step title="为工作室添加一个">
+    选择 **Add App Password**（添加应用密码），给它起一个你以后认得出的名称，例如 `webuddhist-create`。
+
+    不要勾选 **Allow access to your direct messages**（允许访问你的私信）。工作室只负责发帖。
+  </Step>
+  <Step title="现在就复制">
+    Bluesky 只显示一次密码。它看起来像 `xxxx-xxxx-xxxx-xxxx`。关闭窗口之前请先复制；如果弄丢了，就删除它，再创建一个。
+  </Step>
+</Steps>
+
+## 连接 [#connect-it]
+
+<Flow network="bluesky" on="Bluesky" caption="这是唯一需要你自己带东西回来的平台。">
+  <Hop at="Bluesky" title="创建应用密码">在 Settings 中的 Privacy and security 下。复制它。</Hop>
+  <Hop at="studio" title="输入你的用户识别符">在“账号”页面上，Bluesky 的卡片里。例如 you.bsky.social。</Hop>
+  <Hop at="studio" title="粘贴应用密码">然后点按“连接”。</Hop>
+  <Hop at="studio" title="账号出现">出现在 Bluesky 的卡片上，带有名称和头像。</Hop>
+</Flow>
+
+你的**用户识别符**（handle）是个人主页上 @ 后面的名称。输入时带不带 @ 都可以。如果你的用户识别符以 .bsky.social 结尾，这一部分可以省略；如果你用自己的域名作为用户识别符，请输入完整的域名。
+
+## 如果连接不上 [#if-it-does-not-connect]
+
+<Message>That is not an app password. Create one in Bluesky's settings (it looks like xxxx-xxxx-xxxx-xxxx) and paste it here; do not use your main password.（这不是应用密码。请在 Bluesky 的设置中创建一个应用密码，它看起来像 xxxx-xxxx-xxxx-xxxx，然后粘贴到这里；不要使用你的主密码。）</Message>
+
+你粘贴的内容不符合应用密码的格式。通常是因为粘贴的是主密码，或者复制时漏掉了应用密码的一部分。请确认四组字符和三个连字符都在。
+
+<Message>Bluesky did not accept that handle and app password. Check both and try again.（Bluesky 没有接受这组用户识别符和应用密码。请检查两者后重试。）</Message>
+
+格式没有问题，但 Bluesky 拒绝了这一组信息。请检查用户识别符有没有输错，并确认这个应用密码仍在 Bluesky 的列表中。一个应用密码只属于一个账号：它不能与另一个用户识别符一起使用。
+
+## 不再有效时 [#when-it-stops-working]
+
+如果你在 Bluesky 中删除了应用密码，工作室就无法再向那里发帖，下一次工作室尝试时，账号会被标为**需要重新连接**。请创建一个新的应用密码，并在“账号”页面上该账号下方出现的表单中输入它。
+
+## 可以发布什么 [#what-you-can-post]
+
+<Limits network="bluesky" />
+
+<Callout title="视频需要已确认的邮箱">
+Bluesky 只接受邮箱地址已确认的账号发布视频。请在 Bluesky 的 **Settings** 下的 **Account** 中确认你的邮箱。文字和图片不需要这一步。
+</Callout>

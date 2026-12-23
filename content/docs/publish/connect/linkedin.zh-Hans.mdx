@@ -1,0 +1,36 @@
+---
+title: 连接 LinkedIn
+description: 工作室会发布到你自己的 LinkedIn 个人主页。LinkedIn 大约每两个月会要求你重新授权一次。
+---
+
+<Fits>
+  <Fit ok title="你自己的个人主页">帖子会显示为你本人发布，就像你自己在 LinkedIn 上写的一样。</Fit>
+  <Fit title="公司主页" status="未提供">LinkedIn 只允许它另行批准的应用发布到公司主页。工作室没有这项许可。</Fit>
+</Fits>
+
+## 连接 [#connect-it]
+
+<Flow network="linkedin" on="LinkedIn" caption="在 LinkedIn 上只有一个界面，然后直接返回。">
+  <Hop at="studio" title="点按“连接 LinkedIn”">在“账号”页面上，LinkedIn 的卡片里。</Hop>
+  <Hop at="LinkedIn" title="登录并授权">LinkedIn 会显示工作室申请的权限：你的姓名和头像，以及代你创建帖子。</Hop>
+  <Hop at="studio" title="你的个人主页出现">出现在 LinkedIn 的卡片上，带有你的姓名和头像。</Hop>
+</Flow>
+
+## 每两个月重新授权一次 [#every-two-months-allow-it-again]
+
+LinkedIn 的授权有效期为 60 天，而且 LinkedIn 不为工作室这样的应用提供代你续期的途径。授权到期后：
+
+- 你的个人主页会在“账号”页面上标为**需要重新连接**。
+- 为 LinkedIn 定时的帖子不会发出，直到你重新连接。
+
+在“账号”页面上点按**重新连接**。流程与连接时的往返相同，通常只需点一下。
+
+<Callout title="要提前很久定时发布？">
+定时在 60 天到期之后发布的帖子，会等你重新连接后才发出。如果你要提前几周安排，请在离开之前重新连接一次：这样会重新开始计算 60 天。
+</Callout>
+
+## 可以发布什么 [#what-you-can-post]
+
+<Limits network="linkedin" />
+
+- 视频至少要有 3 秒长。

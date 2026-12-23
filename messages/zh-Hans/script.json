@@ -1,0 +1,832 @@
+{
+  "duration": {
+    "minutes": "{minutes, number} 分钟",
+    "seconds": "{seconds, number} 秒",
+    "minutesSeconds": "{minutes, number} 分 {seconds, number} 秒"
+  },
+  "skills": {
+    "story": {
+      "name": "故事",
+      "summary": "主角有所转变的故事",
+      "question": "你想讲什么故事？",
+      "placeholder": "一个关于安忍的故事，讲给受了朋友委屈的孩子听",
+      "another": "再写一个故事",
+      "fields": {
+        "meaning": {
+          "label": "寓意",
+          "hint": "一句话。故事里的一切都为它服务。"
+        },
+        "character": {
+          "label": "主角是谁",
+          "hint": "主角，以及主角想要什么。"
+        },
+        "setting": {
+          "label": "发生在哪里"
+        }
+      },
+      "beats": {
+        "hook": {
+          "label": "开场",
+          "hint": "最先看到或听到的内容，让听众愿意留下来。"
+        },
+        "conflict": {
+          "label": "冲突",
+          "hint": "角色遇到了什么麻烦，或者想要什么却得不到。"
+        },
+        "journey": {
+          "label": "历程",
+          "hint": "他们做了哪些尝试，又为此付出了什么。"
+        },
+        "turningPoint": {
+          "label": "转折",
+          "hint": "换了一种眼光看待事情的那一刻。"
+        },
+        "transformation": {
+          "label": "转变",
+          "hint": "角色有了怎样的改变，用行动表现出来。"
+        },
+        "lesson": {
+          "label": "启示",
+          "hint": "听众带走的东西，只说一次，轻轻带过。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "给孩子讲安忍",
+          "prompt": "一个关于安忍的故事，讲给受了朋友委屈的孩子听"
+        },
+        "2": {
+          "label": "佛陀怎样谈愤怒",
+          "prompt": "佛陀关于愤怒的教导，以及下次怒气升起时可以试着做的一件事"
+        },
+        "3": {
+          "label": "慈心入门",
+          "prompt": "给从未尝试过的人介绍慈心禅修"
+        },
+        "4": {
+          "label": "无常与四季",
+          "prompt": "借四季的更替，把无常讲成一个故事"
+        }
+      }
+    },
+    "jataka": {
+      "name": "本生故事",
+      "summary": "佛陀的一段前世，讲给孩子听",
+      "detail": "选一则故事，或者布施、安忍这样的一种品质，它会按故事的六个节拍规划好，可以直接画成绘本。",
+      "question": "你想讲哪一则本生故事？",
+      "placeholder": "兔子舍身供养饥饿旅人的本生故事",
+      "another": "再写一个本生故事",
+      "fields": {
+        "meaning": {
+          "label": "寓意",
+          "hint": "用一句话说出故事所体现的波罗蜜。"
+        },
+        "character": {
+          "label": "菩萨是谁",
+          "hint": "这一世的身份，比如动物、国王、商人，以及想要什么。"
+        },
+        "setting": {
+          "label": "发生在哪里"
+        }
+      },
+      "beats": {
+        "hook": {
+          "label": "开场",
+          "hint": "用一幅画面交代菩萨这一世是谁。"
+        },
+        "conflict": {
+          "label": "冲突",
+          "hint": "摆在面前的危险或抉择。"
+        },
+        "journey": {
+          "label": "历程",
+          "hint": "他们做了什么，又为此付出了什么。"
+        },
+        "turningPoint": {
+          "label": "转折",
+          "hint": "整个故事所要讲的那个布施、安忍或智慧之举。"
+        },
+        "transformation": {
+          "label": "转变",
+          "hint": "故事里其他人因此发生的变化。"
+        },
+        "lesson": {
+          "label": "启示",
+          "hint": "故事所体现的波罗蜜，用孩子的话说一次。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "猴王",
+          "prompt": "猴王用自己的身体为猴群搭桥的本生故事"
+        },
+        "2": {
+          "label": "月亮里的兔子",
+          "prompt": "兔子舍身供养饥饿旅人的本生故事"
+        },
+        "3": {
+          "label": "一则安忍的故事",
+          "prompt": "一则体现安忍的本生故事，讲给六到九岁的孩子听"
+        }
+      }
+    },
+    "verse-explainer": {
+      "name": "偈颂讲解",
+      "summary": "一首偈颂，用平常的话来讲",
+      "detail": "从 WeBuddhist 文库带来一首偈颂，或者说出一个主题，由它找出一首。先念诵，再用日常的话说一遍，用平常生活中的一个片刻来呈现，最后再念一遍。",
+      "question": "哪一首偈颂，或者什么主题？",
+      "placeholder": "《法句经》中一首关于愤怒的偈颂，讲给在工作中容易发脾气的人",
+      "another": "再写一篇偈颂讲解",
+      "fields": {
+        "meaning": {
+          "label": "偈颂说了什么",
+          "hint": "用一句日常的话来说。"
+        },
+        "character": {
+          "label": "画面中的人物",
+          "hint": "图片所跟随的人，以及这个人正在经历的事。"
+        },
+        "setting": {
+          "label": "画面在哪里",
+          "hint": "图片中的地点。"
+        }
+      },
+      "beats": {
+        "verse": {
+          "label": "偈颂",
+          "hint": "完整念诵偈颂，依 WeBuddhist 文库中的原文。"
+        },
+        "plainWords": {
+          "label": "白话",
+          "hint": "用一两句日常的话说出它的意思。"
+        },
+        "example": {
+          "label": "例子",
+          "hint": "平常生活中印证它的一个片刻。"
+        },
+        "return": {
+          "label": "回到偈颂",
+          "hint": "再念一遍偈颂，或其中最关键的一句，这时听来已有不同。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "愤怒与《法句经》",
+          "prompt": "《法句经》中一首关于愤怒的偈颂，讲给在工作中容易发脾气的人"
+        },
+        "2": {
+          "label": "清晨的一首偈颂",
+          "prompt": "一首用来开启一天的短偈，讲给忙碌的父母"
+        },
+        "3": {
+          "label": "寂天论安忍",
+          "prompt": "《入菩萨行论》中一首关于安忍的偈颂"
+        }
+      }
+    },
+    "one-word": {
+      "name": "一词讲解",
+      "summary": "一个佛教词语，不到一分钟讲清",
+      "detail": "说出一个词，比如苦（dukkha）、菩提心或自他交换（tonglen），就会得到它的含义、一个让人记得住的画面，以及今天可以在哪里留意到它。适合做成系列。",
+      "question": "你想讲解哪个词？",
+      "placeholder": "苦（dukkha），讲给以为佛教说人生就是受苦的人",
+      "another": "再写一篇一词讲解",
+      "fields": {
+        "meaning": {
+          "label": "这个词的含义",
+          "hint": "用一句话说出它在教法中的用法。"
+        },
+        "character": {
+          "label": "画面中的人物",
+          "hint": "图片所跟随的人。"
+        },
+        "setting": {
+          "label": "画面在哪里",
+          "hint": "图片中的地点。"
+        }
+      },
+      "beats": {
+        "word": {
+          "label": "这个词",
+          "hint": "这个词怎么念，以及人们通常以为它是什么意思。"
+        },
+        "meaning": {
+          "label": "它的含义",
+          "hint": "用一句话说出它在教法中的含义。"
+        },
+        "image": {
+          "label": "一个意象",
+          "hint": "一个让人记得住的画面或比喻。"
+        },
+        "tryIt": {
+          "label": "试一试",
+          "hint": "今天可以在哪里留意到它。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "苦（dukkha）",
+          "prompt": "苦（dukkha），讲给以为佛教说人生就是受苦的人"
+        },
+        "2": {
+          "label": "菩提心",
+          "prompt": "菩提心，讲给刚接触藏传佛教的人"
+        },
+        "3": {
+          "label": "自他交换（tonglen）",
+          "prompt": "自他交换（tonglen），以及它为什么不是把别人的痛苦揽过来自己受"
+        }
+      }
+    },
+    "everyday-problem": {
+      "name": "日常烦恼",
+      "summary": "对治愤怒、悲伤、失眠或忧虑的教法",
+      "detail": "说出一件让人困扰的事，就会得到 WeBuddhist 文库中对此有帮助的教法，以及一件不到一分钟就能试试的事。",
+      "question": "人们正在为什么而困扰？",
+      "placeholder": "对抢走自己功劳的同事感到愤怒",
+      "another": "再写一个日常烦恼",
+      "fields": {
+        "meaning": {
+          "label": "什么有帮助",
+          "hint": "用一句话说出那个有帮助的道理。"
+        },
+        "character": {
+          "label": "画面中的人物",
+          "hint": "有这个烦恼的人，以及他们所处的那一刻。"
+        },
+        "setting": {
+          "label": "画面在哪里",
+          "hint": "图片中的地点。"
+        }
+      },
+      "beats": {
+        "problem": {
+          "label": "烦恼",
+          "hint": "观众熟悉的那一刻，用他们自己的话说出来。"
+        },
+        "underneath": {
+          "label": "为什么难受",
+          "hint": "教法怎么解释这背后发生的事。"
+        },
+        "teaching": {
+          "label": "教法",
+          "hint": "那个有帮助的道理，连同它的出处。"
+        },
+        "practice": {
+          "label": "可以试的一件事",
+          "hint": "一个不到一分钟就能完成的练习。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "工作中的愤怒",
+          "prompt": "对抢走自己功劳的同事感到愤怒"
+        },
+        "2": {
+          "label": "睡不着",
+          "prompt": "夜里躺着睡不着，脑子停不下来"
+        },
+        "3": {
+          "label": "和别人比较",
+          "prompt": "在社交媒体上拿自己和别人比较"
+        }
+      }
+    },
+    "guided-meditation": {
+      "name": "引导禅修",
+      "summary": "节奏舒缓的脚本，留出修习的时间",
+      "detail": "选一种修习，比如观呼吸、慈心或身体扫描，就会得到一份慢慢念的脚本，其中写好了静默的停顿，图片少而舒缓。",
+      "question": "你想引导哪一种修习？",
+      "placeholder": "五分钟观呼吸，讲给从未禅修过的人",
+      "another": "再写一段引导禅修",
+      "fields": {
+        "meaning": {
+          "label": "这是什么修习",
+          "hint": "用一句话说出这种修习，以及它培养什么。"
+        },
+        "character": {
+          "label": "画面中的人物",
+          "hint": "图片停留其上的人物或景象，如果有的话。"
+        },
+        "setting": {
+          "label": "画面在哪里",
+          "hint": "图片始终所在的一处安静的地方。"
+        }
+      },
+      "beats": {
+        "settling": {
+          "label": "安住",
+          "hint": "调整姿势，安顿在此时此地。"
+        },
+        "breath": {
+          "label": "呼吸",
+          "hint": "把注意力带到呼吸上。"
+        },
+        "practice": {
+          "label": "修习",
+          "hint": "禅修本身，连同其中的静默。"
+        },
+        "comingBack": {
+          "label": "回来",
+          "hint": "睁开眼睛，回到这一天的生活中。"
+        },
+        "dedication": {
+          "label": "回向",
+          "hint": "用一句话把利益回向给他人。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "初学者观呼吸",
+          "prompt": "五分钟观呼吸，讲给从未禅修过的人"
+        },
+        "2": {
+          "label": "慈心",
+          "prompt": "慈心，从自己开始，逐渐扩展到所有人"
+        },
+        "3": {
+          "label": "睡前",
+          "prompt": "一段轻柔的身体扫描，伴人入睡"
+        }
+      }
+    },
+    "holy-day": {
+      "name": "殊胜日",
+      "summary": "藏历新年（洛萨）、萨嘎达瓦、卫塞节等",
+      "detail": "说出一个殊胜日，就会得到它是什么、纪念什么、人们怎样过，以及观众当天可以做的一件事。",
+      "question": "哪一个殊胜日？",
+      "placeholder": "萨嘎达瓦，讲给藏传传统之外的人",
+      "another": "再写一个殊胜日",
+      "fields": {
+        "meaning": {
+          "label": "这是什么日子",
+          "hint": "用一句话说明。"
+        },
+        "character": {
+          "label": "画面中的人物",
+          "hint": "图片所跟随的人：一家人、一位僧人、一位朝圣者。"
+        },
+        "setting": {
+          "label": "画面在哪里",
+          "hint": "一座寺院、一个家、一段朝圣之路。"
+        }
+      },
+      "beats": {
+        "day": {
+          "label": "这一天",
+          "hint": "它的名称，以及在哪一天：日期由你提供，而不是由 AI 提供。"
+        },
+        "remembers": {
+          "label": "纪念什么",
+          "hint": "它所纪念的佛陀生平或传统中的事件。"
+        },
+        "kept": {
+          "label": "怎样过",
+          "hint": "人们做些什么：供养、修行、集会。"
+        },
+        "invitation": {
+          "label": "一个邀请",
+          "hint": "观众当天可以做的一件事。"
+        }
+      },
+      "ideas": {
+        "1": {
+          "label": "萨嘎达瓦",
+          "prompt": "萨嘎达瓦，讲给藏传传统之外的人"
+        },
+        "2": {
+          "label": "藏历新年（洛萨）",
+          "prompt": "洛萨，也就是藏历新年，以及家家户户怎样过"
+        },
+        "3": {
+          "label": "卫塞节",
+          "prompt": "卫塞节，以及它纪念什么"
+        }
+      }
+    }
+  },
+  "writePage": {
+    "metaTitle": "新脚本",
+    "loading": "正在加载页面"
+  },
+  "myScriptsPage": {
+    "metaTitle": "我的脚本",
+    "title": "我的脚本",
+    "empty": {
+      "title": "还没有脚本",
+      "body": "说出脚本要讲什么、要多长。你写的每一个脚本都保存在这里。",
+      "write": "写一个脚本"
+    }
+  },
+  "scriptPage": {
+    "metaTitle": "脚本",
+    "loading": "正在加载脚本"
+  },
+  "scriptNotFound": {
+    "title": "这里没有这个脚本",
+    "body": "它可能已被删除，作者可能已停止分享，或者链接不完整。",
+    "back": "前往我的脚本"
+  },
+  "directoryPage": {
+    "metaTitle": "脚本共享目录",
+    "title": "共享目录",
+    "intro": "其他创作者分享的脚本。打开一个，可以连同出处一起阅读，也可以把它作为你自己脚本的起点。",
+    "empty": {
+      "title": "还没有分享的脚本",
+      "body": "创作者分享脚本后，它就会出现在这里。第一个可以是你的：打开你的一个脚本，选择“分享”。",
+      "write": "写一个脚本"
+    },
+    "tags": "标签",
+    "all": "全部",
+    "tagCount": "{count, number}<hidden> {count, plural, other {个脚本}}</hidden>",
+    "noneTagged": {
+      "title": "没有已分享的脚本带有“{tag}”标签",
+      "body": "它可能已从共享目录中撤出，或者标签有了变动。",
+      "all": "查看所有已分享的脚本"
+    }
+  },
+  "actions": {
+    "notUnderstood": "未能理解这个请求。请重新加载页面后再试。"
+  },
+  "promptInput": {
+    "label": "故事要讲什么",
+    "send": "撰写故事",
+    "busy": "正在撰写故事",
+    "length": "时长",
+    "lengthText": "{duration}，约 {words, number} 字",
+    "lengthShown": "{duration}<note> · 约 {words, number} 字</note>"
+  },
+  "skillPicker": {
+    "change": "格式：{name}。更换格式",
+    "skills": "技能"
+  },
+  "briefCard": {
+    "plan": "故事大纲",
+    "beats": "节拍",
+    "teaching": "背后的教法",
+    "write": "撰写脚本",
+    "another": "换一个故事试试"
+  },
+  "scriptChat": {
+    "title": "新脚本",
+    "intro": "说出它要讲什么，以及其他要紧的事：讲给谁听、哪个传统、什么语气、有哪些角色。故事会按你选的时长写成脚本，一个场景接一个场景；凡是取材于 WeBuddhist 文库中某部文本的地方，相应的段落都会留在旁边。",
+    "noModel": {
+      "title": "这里暂时还不能写脚本",
+      "body": "此部署尚未设置 AI 模型。你的账号没有任何问题。"
+    },
+    "noLibrary": {
+      "title": "这里尚未连接 WeBuddhist 文库",
+      "body": "连接之前，写出的脚本不会带有文本中的段落。"
+    },
+    "passageMissing": {
+      "title": "未能找到这个段落",
+      "body": "WeBuddhist 文库没有给出你选的段落。可以不用它来写故事，或者返回重试。"
+    },
+    "helpEmpty": "按 Enter 发送，按 Shift+Enter 换行。想让故事用哪种语言，就用哪种语言来写。",
+    "helpThread": "每条消息都会规划一个新故事。要改动某个脚本，可以附上你的意见来修改它，或者打开它自己编辑。",
+    "ideas": "可以从这些故事开始",
+    "titleAndReference": "{title}，{reference}",
+    "writingFrom": "<muted>写作依据：</muted><strong>{name}</strong>",
+    "withoutPassage": "不用这个段落来写",
+    "askedScript": "按这份大纲撰写脚本。",
+    "askedLength": "{duration} · 约 {words, number} 字",
+    "askedLengthSkill": "{skill} · {duration} · 约 {words, number} 字",
+    "away": {
+      "unread": "连接已中断，此页面无法读取脚本。脚本仍在撰写中：请到“我的脚本”中查看。",
+      "waiting": "连接已中断，但脚本仍在撰写中。写好后会显示在这里，也会出现在“我的脚本”中。"
+    },
+    "failed": {
+      "plan": "故事未能规划",
+      "script": "脚本未能写出"
+    },
+    "again": "再次使用这个请求",
+    "open": "打开脚本",
+    "revise": "修改",
+    "copyText": "复制文字",
+    "run": {
+      "reading": "正在阅读你的请求",
+      "read": "已读完你的请求",
+      "planning": "正在规划故事",
+      "writing": "正在撰写脚本",
+      "planned": "已规划故事",
+      "searched": "已检索 WeBuddhist 文库",
+      "passages": "{count, plural, other {# 个段落}}",
+      "nothing": "没有可读的内容"
+    },
+    "written": {
+      "citesNone": "未引用 WeBuddhist 文库中的任何段落",
+      "cites": "引用了 WeBuddhist 文库中的 {count, plural, other {# 个段落}}",
+      "length": "{words, number} 字，念完约需 {duration}"
+    },
+    "copied": "脚本已作为纯文本复制到剪贴板，不含出处标记。",
+    "copyFailed": {
+      "title": "未能复制",
+      "body": "浏览器不允许复制。请选中文字，手动复制。"
+    }
+  },
+  "useGenerate": {
+    "connection": "还没开始，连接就中断了。请确认网络正常，然后重试。",
+    "notStarted": "脚本未能开始撰写（{status}）。"
+  },
+  "reviseForm": {
+    "label": "需要改什么？",
+    "placeholder": "把结尾写得更安静一些，启示只说一次",
+    "help": "脚本会按同一份大纲，结合你的意见重新写一遍。现在这一份仍留在“我的脚本”中。",
+    "submit": "修改脚本"
+  },
+  "scriptReader": {
+    "generating": {
+      "planTitle": "正在规划你的故事",
+      "scriptTitle": "正在撰写你的脚本",
+      "planBody": "这可能需要几分钟。大纲一准备好就会显示在页面上，你不必在这里等：它会出现在“我的脚本”中。",
+      "scriptBody": "这可能需要几分钟。脚本一准备好就会显示在页面上，你不必在这里等：它会出现在“我的脚本”中。"
+    },
+    "briefed": {
+      "title": "你的故事已规划好，尚未写出",
+      "plan": "大纲",
+      "goOn": "继续写这个故事"
+    },
+    "failed": {
+      "scriptTitle": "这个脚本未能写出",
+      "planTitle": "这个故事未能规划",
+      "alert": "这次运行没有完成"
+    },
+    "by": "作者：{author}",
+    "writtenFor": "按 {duration} 撰写",
+    "length": "{words, number} 字，念完约需 {duration}",
+    "tags": "标签",
+    "error": "操作未成功",
+    "revisions": {
+      "from": "由较早的脚本修改而来",
+      "into": "已修改成较新的脚本",
+      "numbered": "修订版 {number, number}"
+    },
+    "asked": {
+      "title": "你的请求",
+      "length": "时长：{duration}"
+    },
+    "editor": {
+      "title": "标题",
+      "script": "脚本",
+      "help": "[[p1]] 这样的标记，把它前面的文字与一个出处关联起来。删掉一个标记，它的出处就不再列出。段落前的 [Visual: ...]、[Audio: ...] 和 [Text: ...] 这几行是该场景的备注：画面上有什么、话语之下能听到什么、画面上写着什么。它们不会被念出来。{counted, select, yes {<count>现在是 {words, number} 字，念完约需 {spoken}；按 {written} 撰写。</count>} other {}}"
+    },
+    "startFrom": "用作起点",
+    "delete": {
+      "title": "删除这个脚本？",
+      "body": "脚本及其出处列表将被永久删除。如果它已分享，会从共享目录中撤出；其他创作者据它复制的副本仍归他们所有。你用它制作的绘本也会保留，但会失去它的配音。",
+      "keep": "保留"
+    }
+  },
+  "scriptText": {
+    "mark": "<hidden>出处 </hidden>{number, number}",
+    "label": "出处 {number, number}"
+  },
+  "scriptWithSources": {
+    "title": "出处"
+  },
+  "sources": {
+    "none": "这个脚本没有引用 WeBuddhist 文库中的任何段落，因此其中凡是谈到某部文本的内容，都是它自己的说法。发布之前请先核对。",
+    "read": "在 WeBuddhist 上阅读",
+    "less": "收起<hidden>出处 {number, number}</hidden>",
+    "more": "展开<hidden>出处 {number, number}</hidden>"
+  },
+  "board": {
+    "label": "故事的各个阶段",
+    "stages": {
+      "story": "故事",
+      "script": "脚本",
+      "characters": "角色",
+      "storyboard": "分镜"
+    },
+    "noPlan": "这个脚本是直接按请求写的，没有大纲。"
+  },
+  "scenes": {
+    "summary": {
+      "untimed": "<figures>{count, plural, other {# 个场景}}。</figures>要等每个场景都录制之后，才能为文字计时。",
+      "recorded": "<figures>{count, plural, other {# 个场景}}，录音时长 {duration}。</figures>时间是每个场景在已录制的配音中开始和结束的位置。",
+      "read": "<figures>{count, plural, other {# 个场景}}，念完约需 {duration}。</figures>时间是以从容的语速念脚本时，每个场景开始和结束的位置。"
+    },
+    "times": "{start} 至 {end}",
+    "visual": "画面指示",
+    "noVisual": "没有画面备注",
+    "onScreen": "画面文字",
+    "heard": "配音与音频",
+    "noAudio": "没有音频备注"
+  },
+  "sceneFrame": {
+    "alt": "场景 {scene, number} 的分镜图",
+    "stale": "按之前的画面指示绘制：“{cue}”",
+    "draw": "绘制分镜图",
+    "redraw": "重新绘制",
+    "drawAgain": "再画一次",
+    "prompt": "绘制时所用的提示词",
+    "earlier": "{count, plural, other {# 张较早的分镜图}}",
+    "earlierAlt": "场景 {scene, number} 较早的分镜图 {number, number}",
+    "gone": {
+      "title": "脚本中已不存在的场景的分镜图",
+      "body": "脚本现在的场景比绘制这些图时少。它们会一直保留，直到你移除。",
+      "alt": "场景 {scene, number}，当时的样子",
+      "scene": "场景 {scene, number}"
+    },
+    "status": {
+      "drawing": "正在绘制",
+      "drawn": "已绘制",
+      "stale": "按之前的画面指示绘制",
+      "failed": "未画成"
+    },
+    "removeLabel": "移除场景 {scene, number} 的分镜图"
+  },
+  "sceneClip": {
+    "label": "场景 {scene, number} 的录音",
+    "stale": "按之前的文字录制：“{words}”",
+    "record": "录制这个场景",
+    "recordNew": "录制新的文字",
+    "recordAgain": "再录一次",
+    "earlier": "{count, plural, other {# 段较早的录音}}",
+    "earlierLabel": "场景 {scene, number} 较早的录音 {number, number}",
+    "gone": {
+      "title": "脚本中已不存在的场景的录音",
+      "body": "脚本现在的场景比录制这些录音时少。它们会一直保留，直到你移除。",
+      "scene": "场景 {scene, number}，当时的样子",
+      "label": "场景 {scene, number} 的录音，当时的样子"
+    },
+    "readBy": "由 {voice} 朗读",
+    "save": "保存录音",
+    "status": {
+      "recording": "正在录制",
+      "recorded": "已录制",
+      "stale": "按之前的文字录制",
+      "failed": "未录成"
+    },
+    "removeLabel": "移除场景 {scene, number} 的录音"
+  },
+  "storyboardColumn": {
+    "voiceNotSaved": "声音未能保存。请重试。",
+    "failed": "操作未成功。请重试。",
+    "noPictures": "此部署无法生成图片。",
+    "noVoice": "此部署无法录制配音。",
+    "noScenes": "这个脚本还没有场景。",
+    "approveFirst": "分镜图按画风绘制，每条提示词旁都会附上角色表的设定图。请先确认画风。{recordable, select, yes {配音不必等它，现在就可以录制。} other {}}",
+    "cannotDraw": "此部署无法绘制图片。",
+    "unsheeted": {
+      "title": "各个场景中的角色形象会不一致",
+      "body": "{names}{count, plural, other {还没有设定图}}，所以每张分镜图都只能凭文字重新画出它们。请先在“角色”下绘制设定图，再绘制分镜图。{drawn, select, yes {已经画好的分镜图会保持原样：等设定图有了，再重新画一次。} other {}}"
+    },
+    "drawAll": "绘制全部场景",
+    "drawMissing": "{count, plural, other {绘制缺少的 # 个场景}}",
+    "recordAll": "录制全部场景",
+    "recordMissing": "{count, plural, other {录制缺少的 # 个场景}}",
+    "voice": "声音：{voice}",
+    "scene": "场景 {scene, number}"
+  },
+  "lookColumn": {
+    "formats": {
+      "wide": "横版（16:9）",
+      "tall": "竖版（9:16）",
+      "square": "方形（1:1）"
+    },
+    "noPictures": "此部署无法生成图片。",
+    "failed": "操作未成功。请重试。",
+    "title": "画风",
+    "reopen": "重新编辑",
+    "style": "风格",
+    "palette": "配色",
+    "shape": "画幅",
+    "approved": "已确认。设定图按这种风格绘制{drawn, select, yes {，而且已有一张画好，风格就此固定} other {}}。",
+    "approve": "确认画风",
+    "proposeAgain": "重新提议",
+    "intro": "图片要怎么画，画里有谁。工作室会阅读大纲和脚本，提议一种风格、一套配色和一份角色表；你可以随意修改，确认之后才会开始绘制。",
+    "propose": "提议画风",
+    "proposing": "大约需要一分钟。",
+    "noPlan": "这个脚本没有大纲可供提议。请在下方手动添加角色表。",
+    "cannotDraw": "此部署无法绘制图片。角色表及其文字说明照样会保留。",
+    "noCast": "还没有角色表。",
+    "add": "加入角色表",
+    "form": {
+      "label": "编辑画风",
+      "styleHelp": "画材及其质感、线条、光线。请描述笔触，而不是只说一个流派的名称。",
+      "shape": "图片画幅",
+      "shapeHelp": "视频的画幅。故事的每一张图片都按它绘制。"
+    }
+  },
+  "characterCard": {
+    "roles": {
+      "character": "角色",
+      "prop": "道具",
+      "place": "地点"
+    },
+    "sheetAlt": "{name} 的设定图",
+    "features": "<label>每张图片中都相同：</label>{features}",
+    "earlier": "{count, plural, other {# 张较早的设定图}}",
+    "earlierAlt": "{name} 较早的设定图 {number, number}",
+    "draw": "绘制设定图",
+    "drawAgain": "再画一次",
+    "removeLabel": "移除 {name}",
+    "status": {
+      "drawing": "正在绘制",
+      "drawn": "已绘制",
+      "failed": "未画成"
+    },
+    "form": {
+      "edit": "编辑 {name}",
+      "add": "加入角色表",
+      "name": "名称",
+      "kind": "类型",
+      "looks": "外观",
+      "looksHelp": "只写看得见的：年龄、体型、面容、头发、衣着及其颜色。写有什么，不写没有什么。",
+      "same": "每张图片中都相同",
+      "sameHelp": "三到六样东西，各自写明位置：左腕上的念珠，右膝上的补丁。",
+      "addButton": "添加"
+    }
+  },
+  "voiceChoice": {
+    "failed": "试听未能播放。请重试。",
+    "legend": "声音",
+    "help": "先试听，再选一个声音。此后故事都用它朗读。已经录制的场景保留原来的声音。",
+    "gender": "，{gender, select, female {女声} other {男声}}，",
+    "notes": {
+      "Kore": "坚定平稳",
+      "Sulafat": "温暖",
+      "Aoede": "轻松自在",
+      "Leda": "年轻",
+      "Puck": "欢快",
+      "Charon": "清晰达意",
+      "Orus": "坚定低沉",
+      "Enceladus": "带气声"
+    },
+    "listen": "试听 {voice}",
+    "stop": "停止播放 {voice}"
+  },
+  "soundPlayer": {
+    "play": "播放",
+    "pause": "暂停",
+    "place": "播放位置",
+    "times": "{at} / {total}",
+    "failed": "声音无法播放。请重试，或重新加载页面。"
+  },
+  "scriptList": {
+    "by": "作者：{author}",
+    "status": {
+      "generating": "正在撰写",
+      "briefed": "已规划，尚未写出",
+      "failed": "未写成",
+      "shared": "已分享",
+      "private": "私密"
+    },
+    "loading": "正在加载脚本"
+  },
+  "shareDialog": {
+    "share": "分享",
+    "shared": "已分享",
+    "toast": {
+      "tagsSaved": "标签已保存",
+      "shared": {
+        "title": "已分享",
+        "body": "脚本已进入共享目录，其他创作者可以看到。"
+      },
+      "unshared": {
+        "title": "已停止分享",
+        "body": "脚本已从共享目录中撤出。已经复制的副本仍会保留。"
+      }
+    },
+    "noTags": "请至少添加一个标签，这样别人才能找到这个脚本。",
+    "title": {
+      "share": "分享这个脚本",
+      "shared": "这个脚本已分享"
+    },
+    "body": "每位已登录的创作者都可以在共享目录中阅读它，连同它的出处和你的名字（{author}），也可以复制它作为起点。你的请求仍保持私密。",
+    "tags": "标签",
+    "chosen": "已选标签",
+    "removeTag": "移除 {tag}",
+    "placeholder": "安忍",
+    "add": "添加",
+    "full": "一个脚本最多只能带这么多标签（{max, number} 个）。移除一个才能再添加。",
+    "help": "创作者会用来查找的词：主题、文本、格式。最多 {max, number} 个。",
+    "stop": "停止分享",
+    "saveTags": "保存标签"
+  },
+  "copyMenu": {
+    "failedTitle": "未能复制",
+    "text": {
+      "name": "文字",
+      "what": "标题和正文，纯文本格式",
+      "copied": "脚本已作为纯文本复制到剪贴板，不含出处标记。",
+      "refused": "浏览器不允许复制。请选中文字，手动复制。"
+    },
+    "scenes": {
+      "name": "场景",
+      "what": "一张表格，每个场景一行",
+      "copied": "场景已作为表格复制到剪贴板：场景、开始、结束、画面、音频、画面文字、正文。可以粘贴到电子表格或视频工具中。",
+      "refused": "浏览器不允许复制。请打开分镜，手动复制。"
+    },
+    "storyboard": {
+      "name": "分镜",
+      "what": "场景表格，附图片和录音的链接",
+      "notReady": "有场景画好或录好之后即可使用",
+      "copiedBoth": "分镜已作为表格复制到剪贴板：场景、开始、结束、画面、音频、画面文字、正文，以及每张图片和每段录音的链接。链接一小时内有效；想保留的内容请及时保存。",
+      "copiedSounds": "分镜已作为表格复制到剪贴板：场景、开始、结束、画面、音频、画面文字、正文，以及每段录音的链接。链接一小时内有效；想保留的录音请及时保存。",
+      "copiedPictures": "分镜已作为表格复制到剪贴板：场景、开始、结束、画面、音频、画面文字、正文，以及每张图片的链接。链接一小时内有效；想保留的图片请及时保存。",
+      "refused": "浏览器不允许复制。请手动保存图片和录音。"
+    }
+  }
+}

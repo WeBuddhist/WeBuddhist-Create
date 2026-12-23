@@ -1,0 +1,96 @@
+{
+  "page": {
+    "metaTitle": "文庫",
+    "loading": "頁面載入中"
+  },
+  "search": {
+    "title": "你想找什麼？",
+    "intro": "用自己的話來問：一段教法、一個主題、一句只記得一半的話。你會得到 WeBuddhist 文庫中的段落，每段都附有出處，可以直接引用，也可以據此寫一個故事。",
+    "noModel": {
+      "title": "這裡暫時還不能搜尋 WeBuddhist 文庫",
+      "body": "此部署尚未設定 AI 模型。你的帳號沒有任何問題。"
+    },
+    "noLibrary": {
+      "title": "這裡尚未連上 WeBuddhist 文庫",
+      "body": "連上之後就能尋找段落。你的帳號沒有任何問題。"
+    },
+    "label": "你想找的內容",
+    "send": "搜尋 WeBuddhist 文庫",
+    "busy": "正在搜尋 WeBuddhist 文庫",
+    "placeholder": "關於憤怒，佛陀說過什麼？",
+    "help": "按 Enter 搜尋，按 Shift+Enter 換行。段落為英文；可以用任何語言提問。",
+    "suggestionsLabel": "可以找找這些",
+    "suggestions": {
+      "anger": {
+        "label": "佛陀怎麼談憤怒",
+        "question": "關於憤怒，佛陀說過什麼？"
+      },
+      "impermanence": {
+        "label": "關於無常的偈頌",
+        "question": "關於無常的簡短偈頌，可以在影片結尾念誦"
+      },
+      "kindness": {
+        "label": "慈心",
+        "question": "關於對傷害過我們的人修慈心的教法"
+      },
+      "patience": {
+        "label": "安忍",
+        "question": "關於安忍的段落，用來講給孩子們聽"
+      }
+    },
+    "results": "找到的段落",
+    "failed": "搜尋沒有完成",
+    "nothing": "WeBuddhist 文庫中沒有與此相應的內容。換些詞語再試試。",
+    "connectionLost": "搜尋還沒完成，連線就中斷了。請確認網路正常，然後再試一次。",
+    "notStarted": "搜尋未能開始（{status}）。",
+    "steps": {
+      "readQuestion": "已讀完你的問題",
+      "choosingSearch": "正在決定搜尋什麼",
+      "choosingPassages": "正在挑選能回答問題的段落",
+      "searched": "已搜尋 WeBuddhist 文庫",
+      "passages": "{count, plural, other {# 個段落}}"
+    }
+  },
+  "passage": {
+    "read": "在 WeBuddhist 上閱讀",
+    "showMore": "展開<hidden>第 {number} 段</hidden>",
+    "showLess": "收合<hidden>第 {number} 段</hidden>",
+    "copy": "複製引用",
+    "write": "據此寫一個故事",
+    "copied": {
+      "title": "已複製",
+      "body": "段落已複製到剪貼簿，附有出處和閱讀連結。"
+    },
+    "copyFailed": {
+      "title": "無法複製",
+      "body": "瀏覽器不允許複製。請選取段落，手動複製。"
+    }
+  },
+  "trace": {
+    "noAnswer": "WeBuddhist 文庫沒有回應",
+    "searched": "已搜尋 WeBuddhist 文庫",
+    "searching": "正在搜尋 WeBuddhist 文庫",
+    "unreachable": "無法連上 WeBuddhist 文庫",
+    "stoppedSearching": "已停止搜尋 WeBuddhist 文庫",
+    "phrases": "{count, plural, other {# 個搜尋詞}}",
+    "phraseUnanswered": "<phrase>{query}</phrase>：WeBuddhist 文庫沒有回應",
+    "phraseNothing": "<phrase>{query}</phrase>：沒有文本包含這些詞",
+    "phraseList": "搜尋詞：{phrases}",
+    "separator": "、",
+    "notKept": "搜尋所用的詞沒有保留下來。",
+    "chose": "從 {texts, plural, other {# 部文本}}中選出 {passages, plural, other {# 個段落}}",
+    "foundNone": "沒有找到可讀的段落",
+    "choosing": "正在挑選段落",
+    "stoppedChoosing": "已停止挑選段落",
+    "chosePlain": "已挑選段落",
+    "noMatch": "沒有搜尋詞找到內容",
+    "read": "已閱讀 {count, plural, other {# 個段落}}",
+    "reading": "正在閱讀 {count, plural, other {# 個段落}}",
+    "stoppedReading": "已停止閱讀段落",
+    "nothingNew": "沒有新的",
+    "new": "{count, number} 個新的",
+    "foundBy": "<text>{source}</text>，由「{query}」找到",
+    "foundByEarlier": "<text>{source}</text>，由「{query}」找到，在先前的搜尋中出現過",
+    "requests": "{count, plural, other {# 次請求}} · {seconds, number, ::.0} 秒"
+  }
+}

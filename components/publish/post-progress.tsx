@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import { useMutation } from "@tanstack/react-query"
 
 import {
@@ -28,7 +29,7 @@ import {
   retryTargetAction,
   unschedulePostAction,
   type ActionResult,
-} from "@/app/studio/publish/actions"
+} from "@/app/[locale]/studio/publish/actions"
 import type { PostView, TargetView } from "@/lib/posts"
 import { getRules, networkName } from "@/lib/publish/registry"
 import { cn } from "@/lib/utils"
@@ -54,6 +55,7 @@ function useAction<T>(action: (input: T) => Promise<ActionResult>, onError: (mes
    to a draft to edit. A sent one is kept current while anything is still
    moving. */
 export function PostProgress({ post: initial, workerOn: initialWorkerOn }: Props) {
+  const t = useTranslations("publish.postProgress")
   const { post, workerOn } = usePostStatus(initial, initialWorkerOn)
   const [error, setError] = useState<string | null>(null)
   const moving = post.status === "publishing"
@@ -66,30 +68,19 @@ export function PostProgress({ post: initial, workerOn: initialWorkerOn }: Props
       <div className="flex flex-wrap items-center gap-3">
         <PostStatusBadge status={post.status} />
         <span className="text-xs text-muted-foreground">
-          {scheduled && post.scheduledAt ? (
-            <>
-              Goes out <LocalTime iso={post.scheduledAt} />
-            </>
-          ) : post.publishedAt ? (
-            <>
-              Finished <LocalTime iso={post.publishedAt} />
-            </>
-          ) : (
-            <>
-              Updated <LocalTime iso={post.updatedAt} />
-            </>
-          )}
+          {scheduled && post.scheduledAt
+            ? t.rich("goesOut", { time: () => <LocalTime iso={post.scheduledAt!} /> })
+            : post.publishedAt
+              ? t.rich("finished", { time: () => <LocalTime iso={post.publishedAt!} /> })
+              : t.rich("updated", { time: () => <LocalTime iso={post.updatedAt} /> })}
         </span>
       </div>
 
       {(moving || scheduled) && !workerOn ? (
         <Alert>
           <WarningCircleIcon />
-          <AlertTitle>Nothing is sending posts on this machine</AlertTitle>
-          <AlertDescription>
-            The publish worker is off, so this post will wait. Set <code className="font-mono">PUBLISH_WORKER=on</code> in{" "}
-            <code className="font-mono">.env.local</code> and restart the server.
-          </AlertDescription>
+          <AlertTitle>{t("workerOff.title")}</AlertTitle>
+          <AlertDescription>{t.rich("workerOff.body", { code: (chunks) => <code className="font-mono">{chunks}</code> })}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -99,18 +90,18 @@ export function PostProgress({ post: initial, workerOn: initialWorkerOn }: Props
             trigger={
               <Button variant="outline">
                 <CalendarBlankIcon data-icon="inline-start" />
-                Change the time
+                {t("changeTime")}
               </Button>
             }
-            title="Move this post"
-            confirmLabel="Move"
+            title={t("moveTitle")}
+            confirmLabel={t("move")}
             current={post.scheduledAt}
             pending={reschedule.isPending}
             onConfirm={(when) => reschedule.mutate(when)}
           />
           <Button variant="outline" disabled={unschedule.isPending} onClick={() => unschedule.mutate(undefined)}>
             {unschedule.isPending ? <Spinner data-icon="inline-start" /> : <PencilSimpleIcon data-icon="inline-start" />}
-            Edit (takes it off the schedule)
+            {t("edit")}
           </Button>
         </div>
       ) : null}
@@ -138,23 +129,19 @@ export function PostProgress({ post: initial, workerOn: initialWorkerOn }: Props
       {error ? (
         <Alert variant="destructive" role="alert">
           <WarningCircleIcon />
-          <AlertTitle>That did not work</AlertTitle>
+          <AlertTitle>{t("failed")}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" render={<Link href="/studio/publish/gallery" />} nativeButton={false}>
-          Back to gallery
+          {t("back")}
         </Button>
         <div className="ml-auto">
           <DeletePostButton
             postId={post.id}
-            description={
-              scheduled
-                ? "The post will not go out, and it will be gone from the studio."
-                : "This removes the post from the studio. Anything already published stays on the network it went to."
-            }
+            description={scheduled ? t("deleteScheduled") : t("deleteSent")}
             disabled={moving}
             onError={setError}
           />
@@ -172,6 +159,8 @@ export function PostProgress({ post: initial, workerOn: initialWorkerOn }: Props
    account's. Elsewhere the account is only signed out and the post still
    linked, so it keeps its colour. */
 function TargetRow({ target, scheduled, onError }: { target: TargetView; scheduled: boolean; onError: (message: string | null) => void }) {
+  const t = useTranslations("publish.postProgress")
+  const tActions = useTranslations("common.actions")
   const retry = useAction(() => retryTargetAction(target.id), onError)
   const confirm = useAction(() => markTargetPublishedAction(target.id), onError)
   const canRetry = target.status === "failed" || target.status === "uncertain"
@@ -180,8 +169,8 @@ function TargetRow({ target, scheduled, onError }: { target: TargetView; schedul
   const gone = !target.accountConnected
   const forgotten = gone && getRules(target.network)?.forgetsOnDisconnect === true
   const about = forgotten
-    ? ["Account disconnected"]
-    : [network, target.accountHandle ? `@${target.accountHandle}` : null, gone ? "Disconnected" : null].filter(Boolean)
+    ? [t("accountDisconnected")]
+    : [network, target.accountHandle ? `@${target.accountHandle}` : null, gone ? t("disconnected") : null].filter(Boolean)
 
   return (
     <li className="flex flex-col gap-2 border-b p-4 last:border-b-0">
@@ -207,20 +196,20 @@ function TargetRow({ target, scheduled, onError }: { target: TargetView; schedul
               render={<a href={target.externalUrl} target="_blank" rel="noreferrer" />}
               nativeButton={false}
             >
-              View
+              {t("view")}
               <ArrowSquareOutIcon data-icon="inline-end" />
             </Button>
           ) : null}
           {target.status === "uncertain" ? (
             <Button variant="outline" size="sm" disabled={busy} onClick={() => confirm.mutate(undefined)}>
               {confirm.isPending ? <Spinner data-icon="inline-start" /> : <CheckIcon data-icon="inline-start" />}
-              It did go out
+              {t("didGoOut")}
             </Button>
           ) : null}
           {canRetry ? (
             <Button variant="outline" size="sm" disabled={busy} onClick={() => retry.mutate(undefined)}>
               {retry.isPending ? <Spinner data-icon="inline-start" /> : <ArrowClockwiseIcon data-icon="inline-start" />}
-              Try again
+              {tActions("tryAgain")}
             </Button>
           ) : null}
         </div>
@@ -235,18 +224,24 @@ function TargetRow({ target, scheduled, onError }: { target: TargetView; schedul
 
 /** The line under an account that says why, or what happens next. */
 function TargetNote({ target }: { target: TargetView }) {
+  const t = useTranslations("publish.postProgress")
   if (target.status === "failed" || target.status === "uncertain") {
-    return <p className="text-xs text-destructive">{target.errorMessage ?? "No reason was given."}</p>
+    return <p className="text-xs text-destructive">{target.errorMessage ?? t("noReason")}</p>
   }
   if (target.status === "queued" && target.errorMessage && target.runAt) {
+    const runAt = target.runAt
     return (
       <p className="text-xs text-muted-foreground">
-        {target.errorMessage} Trying again at <LocalTime iso={target.runAt} /> (attempt {target.attemptCount + 1}).
+        {t.rich("retrying", {
+          reason: target.errorMessage,
+          time: () => <LocalTime iso={runAt} />,
+          attempt: target.attemptCount + 1,
+        })}
       </p>
     )
   }
   if (target.status === "processing") {
-    return <p className="text-xs text-muted-foreground">The network has the post and is still working on it.</p>
+    return <p className="text-xs text-muted-foreground">{t("processing")}</p>
   }
   return null
 }

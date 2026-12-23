@@ -1,0 +1,196 @@
+{
+  "listPage": {
+    "metaTitle": "繪本",
+    "title": "繪本",
+    "empty": {
+      "title": "還沒有繪本",
+      "description": "繪本是由每個場景都已有圖片的故事製作而成。開啟你的一份腳本，前往它的「分鏡」，把它製作成繪本。",
+      "myScripts": "我的腳本"
+    },
+    "loading": "正在載入繪本"
+  },
+  "editorPage": {
+    "metaTitle": "繪本",
+    "loading": "正在載入繪本"
+  },
+  "readPage": {
+    "metaTitle": "閱讀繪本",
+    "loading": "正在載入繪本"
+  },
+  "actions": {
+    "notUnderstood": "無法理解這項請求。請重新載入頁面後再試一次。"
+  },
+  "list": {
+    "pages": "{count, plural, other {# 頁}}"
+  },
+  "maker": {
+    "title": "繪本",
+    "ready": "這個故事的繪本：一邊是文字，一邊是圖片。",
+    "missing": "每個場景都有圖片後，就可以為這個故事製作繪本。還需繪製：{count, plural, other {場景 {scenes}}}。",
+    "readyOutdated": "這個故事的繪本：一邊是文字，一邊是圖片。{count, plural, other {場景 {scenes} 的圖片是依先前的畫面指示繪製的，會原樣放進繪本。}}",
+    "open": "開啟繪本",
+    "make": "製作成繪本",
+    "made": "由這個故事製作的繪本"
+  },
+  "editor": {
+    "backToStory": "這本繪本的原故事",
+    "untitled": "未命名繪本",
+    "read": "閱讀",
+    "undo": "復原",
+    "saving": {
+      "saved": "已儲存",
+      "waiting": "正在儲存…",
+      "saving": "正在儲存…",
+      "failed": "未儲存"
+    },
+    "problem": {
+      "title": "操作未成功",
+      "unsavedTitle": "你最近的變更尚未儲存",
+      "couldNotSave": "繪本未能儲存。"
+    },
+    "pageSection": "書頁",
+    "position": {
+      "page": "第 {page, number} 頁，共 {pages, number} 頁",
+      "pageFitted": "第 {page, number} 頁，共 {pages, number} 頁 · 文字已縮小，以便放得下",
+      "cover": "封面 · 拖曳文字來擺放位置",
+      "coverFitted": "封面 · 書名已縮小，以便放得下"
+    },
+    "moveEarlier": "往前移",
+    "moveLater": "往後移",
+    "addPage": "在後面加一頁",
+    "tabs": {
+      "page": "本頁",
+      "cover": "封面",
+      "book": "整本書"
+    },
+    "thumbnails": {
+      "label": "繪本的各頁",
+      "cover": "封面",
+      "page": "第 {number, number} 頁"
+    },
+    "opening": {
+      "layout": "版面配置",
+      "words": "文字",
+      "ownLook": "為本頁單獨設定外觀",
+      "useBookLook": "使用整本書的外觀"
+    },
+    "cover": {
+      "newPicture": "為封面畫一張新圖片",
+      "notesPlaceholder": "日出時分，白瑪在老樹下",
+      "notesHelp": "說說圖片要畫什麼，也可以留空。它會依你故事的畫風繪製，並加入上方的圖片。",
+      "beingDrawn": "正在繪製",
+      "draw": "畫一張新封面",
+      "drawFailed": "操作未成功。請再試一次。"
+    },
+    "line": {
+      "legend": "變更哪一行的外觀",
+      "title": "書名",
+      "subtitle": "副標題",
+      "author": "作者",
+      "size": "大小",
+      "width": "寬度",
+      "colour": "顏色",
+      "anotherColour": "其他顏色",
+      "shadow": "陰影",
+      "strength": "強度",
+      "blur": "模糊"
+    },
+    "delete": {
+      "confirmTitle": "要刪除這本繪本嗎？",
+      "confirmBody": "繪本將永久刪除。它所依據的故事會保持原樣。",
+      "keep": "保留"
+    }
+  },
+  "reader": {
+    "untitled": "未命名繪本",
+    "play": "讀給我聽",
+    "pause": "暫停",
+    "turn": "翻頁",
+    "before": "上一頁",
+    "next": "下一頁",
+    "cover": "封面",
+    "end": "全書完",
+    "page": "第 {page, number} 頁，共 {pages, number} 頁",
+    "voice": "聲音",
+    "fullScreen": "全螢幕",
+    "leaveFullScreen": "離開全螢幕",
+    "voiceFailed": "聲音無法播放。請再試一次，或重新載入頁面。",
+    "noVoice": "這本書還沒有配音。<link>為故事錄製配音</link>，就可以朗讀出來。"
+  },
+  "coverPlacer": {
+    "move": {
+      "title": "移動書名",
+      "subtitle": "移動副標題",
+      "author": "移動作者名"
+    },
+    "help": "拖曳即可擺放，也可以使用方向鍵。按住 Shift 可以移得更遠。"
+  },
+  "pictureFields": {
+    "legend": "圖片",
+    "picture": "圖片 {number, number}",
+    "none": "無",
+    "shown": "圖片顯示的部分",
+    "leftToRight": "由左至右",
+    "topToBottom": "由上至下"
+  },
+  "styleFields": {
+    "font": "字型",
+    "size": "大小",
+    "align": {
+      "legend": "文字",
+      "start": "靠邊對齊",
+      "center": "置中"
+    },
+    "colours": "顏色",
+    "swatchLetter": "文",
+    "paper": "紙張",
+    "ink": "文字",
+    "hardToRead": "這些文字在這種紙上不容易看清楚。請換一種更深或更淺的紙。"
+  },
+  "saveAsPdf": {
+    "label": "儲存為 PDF",
+    "fileName": "繪本"
+  },
+  "fonts": {
+    "lora": "書籍常用的襯線體",
+    "andika": "為初學閱讀者設計",
+    "baloo": "圓潤活潑",
+    "patrick": "手寫體",
+    "playfair": "經典，粗細對比強",
+    "jomolhari": "用於藏文"
+  },
+  "sizes": {
+    "small": "小",
+    "medium": "中",
+    "large": "大",
+    "huge": "特大"
+  },
+  "colours": {
+    "cream": "奶油色",
+    "white": "白色",
+    "saffron": "番紅花色",
+    "rose": "玫瑰色",
+    "sky": "天藍色",
+    "night": "夜色"
+  },
+  "layouts": {
+    "wordsFirst": "先文字，後圖片",
+    "pictureFirst": "先圖片，後文字",
+    "words": "只有文字",
+    "picture": "只有圖片"
+  },
+  "coverLines": {
+    "title": "書名",
+    "subtitle": "副標題",
+    "author": "作者"
+  },
+  "coverColours": {
+    "white": "白色",
+    "ink": "墨色",
+    "butter": "奶油黃",
+    "saffron": "番紅花色",
+    "maroon": "絳紅色",
+    "leaf": "葉綠色",
+    "night": "夜色"
+  }
+}

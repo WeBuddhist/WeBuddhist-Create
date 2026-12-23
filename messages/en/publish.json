@@ -1,0 +1,350 @@
+{
+  "newPostPage": {
+    "metaTitle": "New post",
+    "title": "New post",
+    "loading": "Loading the composer"
+  },
+  "postPage": {
+    "metaTitle": "Post",
+    "title": "Post",
+    "draftTitle": "Draft",
+    "loading": "Loading the post"
+  },
+  "postNotFound": {
+    "title": "This post is not here",
+    "body": "It may have been deleted, or the link may not be complete. Posts that still exist are in the gallery.",
+    "toGallery": "Go to the gallery"
+  },
+  "accountsPage": {
+    "metaTitle": "Accounts",
+    "title": "Accounts",
+    "intro": "The social accounts the studio can publish to for you. Their sign-ins are stored encrypted. <link>What each network needs</link>",
+    "notConnected": "Not connected",
+    "loading": "Loading your accounts"
+  },
+  "galleryLayout": {
+    "title": "Gallery"
+  },
+  "galleryPage": {
+    "metaTitle": "Gallery",
+    "filtersLabel": "Which posts",
+    "filters": {
+      "all": {
+        "label": "All",
+        "noneTitle": "No posts yet",
+        "none": "Write a post once and send it to every account you choose."
+      },
+      "drafts": {
+        "label": "Drafts",
+        "noneTitle": "No drafts posts",
+        "none": "Nothing is waiting to be finished."
+      },
+      "scheduled": {
+        "label": "Scheduled",
+        "noneTitle": "No scheduled posts",
+        "none": "Nothing is on the schedule."
+      },
+      "published": {
+        "label": "Published",
+        "noneTitle": "No published posts",
+        "none": "Nothing has gone out yet."
+      },
+      "failed": {
+        "label": "Needs attention",
+        "noneTitle": "No needs attention posts",
+        "none": "Nothing has failed. Posts that did not reach every account show up here."
+      }
+    },
+    "start": {
+      "title": "Connect an account to get started",
+      "body": "The studio publishes to your own social accounts. Connect one, then write a post once and send it to every account you choose.",
+      "connect": "Connect an account"
+    },
+    "loading": "Loading your posts"
+  },
+  "calendarPage": {
+    "metaTitle": "Calendar",
+    "loading": "Loading the calendar",
+    "previous": "Previous month",
+    "current": "This month",
+    "next": "Next month",
+    "note": "Times are shown in your own time zone. Open a scheduled post to move or cancel it."
+  },
+  "actions": {
+    "notUnderstood": "That request was not understood. Reload the page and try again.",
+    "noEncryptionKey": "The studio is missing its encryption key (TOKEN_ENCRYPTION_KEY), so it cannot keep an account's sign-in safely."
+  },
+  "newPostButton": {
+    "label": "New post"
+  },
+  "connectedToast": {
+    "title": "{name} is connected",
+    "description": "You can choose it when you write a post."
+  },
+  "status": {
+    "post": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "publishing": "Publishing",
+      "published": "Published",
+      "partial": "Partly published",
+      "failed": "Failed"
+    },
+    "target": {
+      "pending": "Not started",
+      "queued": "Waiting",
+      "publishing": "Sending",
+      "processing": "Processing",
+      "published": "Published",
+      "failed": "Failed",
+      "uncertain": "Unknown"
+    }
+  },
+  "galleryViews": {
+    "label": "Show the gallery as",
+    "grid": "Grid",
+    "calendar": "Calendar"
+  },
+  "deletePostButton": {
+    "title": "Delete this post?",
+    "keep": "Keep it"
+  },
+  "galleryPager": {
+    "label": "Pages",
+    "range": "{first, number}–{last, number} of {total, number} {total, plural, one {post} other {posts}}",
+    "previous": "Previous",
+    "next": "Next",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "page": "Page {page, number} of {pageCount, number}"
+  },
+  "mediaUploads": {
+    "failed": "The upload did not finish. Remove it and try again."
+  },
+  "accountPicker": {
+    "legend": "Publish to",
+    "empty": {
+      "title": "Connect an account to get started",
+      "body": "The studio publishes to your own social accounts. Connect one and it appears here to choose. What you write is saved as a draft meanwhile."
+    },
+    "connect": "Connect an account",
+    "needsReconnecting": "needs reconnecting",
+    "alsoOn": "Also on {networks}? <link>Connect an account</link>"
+  },
+  "networkTabs": {
+    "label": "How it will look on each network",
+    "emptyChoose": "Choose an account and its network appears here: a preview, its own wording if it needs one, and anything it will not accept.",
+    "emptyConnect": "Once an account is connected and chosen its network appears here: a preview, its own wording if it needs one, and anything it will not accept.",
+    "problem": "has a problem"
+  },
+  "scheduleDialog": {
+    "description": "The post goes out by itself at this time. You can move or cancel it until then.",
+    "label": "Date and time",
+    "yourTime": "Your time.",
+    "yourTimeZone": "Your time ({zone}).",
+    "past": "Choose a time that has not passed yet."
+  },
+  "mediaTray": {
+    "remove": "Remove {name}",
+    "uploading": "Uploading {name}",
+    "describe": "Describe the image",
+    "description": "Description of {name}, for people who cannot see it",
+    "progress": "Uploading {percent, number}%",
+    "add": "Add images or video",
+    "noStorage": "Uploads are not set up on this deployment yet (it needs its storage bucket).",
+    "full": "A post can have up to {max, number} files.",
+    "limits": "JPEG, PNG, WebP or GIF up to 20 MB; MP4 or MOV up to 1,000 MB."
+  },
+  "postGrid": {
+    "noText": "No text",
+    "emptyDraft": "Empty draft",
+    "files": "{count, number}<hidden>files</hidden>",
+    "goesOut": "Goes out <time></time>",
+    "target": {
+      "gone": "{name}<hidden> (disconnected)</hidden>",
+      "settled": "{name}<hidden>: {status}</hidden>",
+      "goneSettled": "{name}<hidden> (disconnected): {status}</hidden>"
+    }
+  },
+  "networkPanel": {
+    "goesTo": "Goes to {accounts}.",
+    "required": "{label}<note>(required)</note>",
+    "ownText": "Use different text on {name}",
+    "textFor": "Text for {name}",
+    "count": "{count, number} / {max, number}{over, plural, =0 {} other { (# over)}}{empty, select, yes {. Left empty, the post's own text is used.} other {}}",
+    "refused": "{name} will not take this yet",
+    "advice": "Worth a look"
+  },
+  "postProgress": {
+    "goesOut": "Goes out <time></time>",
+    "finished": "Finished <time></time>",
+    "updated": "Updated <time></time>",
+    "workerOff": {
+      "title": "Nothing is sending posts on this machine",
+      "body": "The publish worker is off, so this post will wait. Set <code>PUBLISH_WORKER=on</code> in <code>.env.local</code> and restart the server."
+    },
+    "changeTime": "Change the time",
+    "moveTitle": "Move this post",
+    "move": "Move",
+    "edit": "Edit (takes it off the schedule)",
+    "failed": "That did not work",
+    "back": "Back to gallery",
+    "deleteScheduled": "The post will not go out, and it will be gone from the studio.",
+    "deleteSent": "This removes the post from the studio. Anything already published stays on the network it went to.",
+    "accountDisconnected": "Account disconnected",
+    "disconnected": "Disconnected",
+    "view": "View",
+    "didGoOut": "It did go out",
+    "noReason": "No reason was given.",
+    "retrying": "{reason} Trying again at <time></time> (attempt {attempt, number}).",
+    "processing": "The network has the post and is still working on it."
+  },
+  "accountsManager": {
+    "connectedOn": "Connected on {name}",
+    "connect": "Connect {name}",
+    "notOpen": "Not open here yet: {networks}.",
+    "needsReconnecting": "Needs reconnecting",
+    "view": "View",
+    "reconnect": "Reconnect",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect {name}?",
+    "disconnectForgets": "The studio forgets this account: its sign-in, its name and the links to what it published there. Published posts stay in the studio, shown as disconnected. Drafts and scheduled posts going only to this account are deleted; those also going elsewhere stay, without it. Everything already on {network} stays.",
+    "disconnectSignOut": "The studio forgets this account's sign-in. Posts scheduled for it will not go out to it. Posts already published stay where they are.",
+    "keep": "Keep it",
+    "noLongerAccepted": "The network no longer accepts this sign-in.",
+    "connectAgainBelow": "{reason} Connect it again below with a new app password.",
+    "notConnected": "Not connected",
+    "submit": "Connect"
+  },
+  "calendarGrid": {
+    "more": "and {count, number} more<hidden>, open {day}</hidden>",
+    "loading": "Loading the month",
+    "today": "Today",
+    "posts": "{count, plural, one {# post} other {# posts}}",
+    "dayToday": "{day}, today",
+    "status": ", {status}",
+    "statusSpelled": "· {status}",
+    "mediaPost": "Media post",
+    "noText": "No text",
+    "nothing": "Nothing is scheduled for this month, and nothing went out in it."
+  },
+  "networkPreview": {
+    "caption": "How it looks on {name}",
+    "nothing": "Nothing to show yet.",
+    "now": "now",
+    "nowCapital": "Now",
+    "justNow": "Just now",
+    "like": "Like",
+    "comment": "Comment",
+    "repost": "Repost",
+    "send": "Send",
+    "share": "Share",
+    "visibility": {
+      "public": "Public",
+      "unlisted": "Unlisted",
+      "private": "Private"
+    },
+    "noVideo": "No video yet",
+    "untitled": "Untitled",
+    "needsPicture": "Instagram needs a picture or a video"
+  },
+  "composer": {
+    "uploading": "Waiting for the uploads to finish.",
+    "connectFirst": "Connect an account to publish this.",
+    "chooseAccount": "Choose at least one account.",
+    "writeSomething": "Write something or add a file.",
+    "fixFirst": "Fix what is marked for each network first.",
+    "label": "Post",
+    "placeholder": "What do you want to share?",
+    "failed": "That did not work",
+    "publishNow": "Publish now",
+    "schedule": "Schedule",
+    "scheduleTitle": "Schedule this post",
+    "back": "Back to gallery",
+    "deleteDraft": "The draft and what you have written in it will be gone.",
+    "saving": "Saving the draft…",
+    "notSaved": "The draft could not be saved: {reason}",
+    "saved": "Draft saved",
+    "savedToGallery": "Saved as a draft in your gallery",
+    "characters": "{count, number} characters.",
+    "charactersChoose": "{count, number} characters. Choose an account to see its limit.",
+    "ownText": "{name}: own text",
+    "count": "{name} {count, number} / {max, number}{over, plural, =0 {} other { (# over)}}"
+  },
+  "issues": {
+    "empty": "{name} needs some text or media.",
+    "text_required": "{name} needs some text.",
+    "media_required": "{name} only takes posts with {kind, select, video {a video} other {an image or video}}.",
+    "too_long": "{name} allows {max, number} characters; this is {count, number}.",
+    "no_images": "{name} does not take images.",
+    "too_many_images": "{name} allows {max, number} images in a post.",
+    "no_video": "{name} does not take video.",
+    "too_many_videos": "{name} allows {max, number} video in a post.",
+    "mixed_media": "{name} cannot mix images and video in one post.",
+    "video_length": "{name} allows video up to {minutes, number} minutes long.",
+    "option_title": "{name} needs a title.",
+    "option_title_long": "{name} allows {max, number} characters in the title.",
+    "hashtags": "{name} allows 30 hashtags in a caption.",
+    "mentions": "{name} allows 20 mentions in a caption.",
+    "aspect": "{name} takes images between 4:5 and 1.91:1. One here is outside that and may be refused.",
+    "video_short": "{name} needs a video of at least 3 seconds.",
+    "links": "{name} allows 5 different links in a post.",
+    "title_brackets": "A {name} title cannot contain '<' or >.",
+    "description_brackets": "A {name} description cannot contain '<' or >."
+  },
+  "connectProblems": {
+    "unavailable": "That network cannot be connected here.",
+    "declined": "You left the network's sign-in page without allowing the studio, so nothing was connected.",
+    "expired": "The sign-in took too long, or was started in another window. Try again.",
+    "failed": "The network did not complete the sign-in. Try again.",
+    "no_ongoing_access": "Google did not grant ongoing access. Remove the studio under your Google account's third-party access, then connect again.",
+    "permission_missing": "The studio needs permission to upload videos. Connect again and leave that box ticked.",
+    "no_channel": "That Google account has no YouTube channel. Create one on YouTube, then connect again.",
+    "no_pages": "No Facebook Page was shared with the studio. Connect again and choose at least one Page you can post to.",
+    "no_instagram": "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator); a personal account can be switched in Instagram's settings."
+  },
+  "networks": {
+    "instagram": {
+      "intro": "You will be sent to Meta, where you sign in with Instagram or Facebook, pick a Meta business portfolio (or make one there) and choose the account to share. The account must be a professional one (Business or Creator); a personal account can be switched in Instagram's settings."
+    },
+    "facebook": {
+      "intro": "You will be sent to Facebook to choose which of your Pages the studio may publish to. Facebook only lets apps post to Pages, not to personal profiles."
+    },
+    "threads": {
+      "intro": "You will be sent to Threads to allow the studio to publish for you."
+    },
+    "youtube": {
+      "intro": "You will be sent to Google to choose the channel and allow the studio to upload videos to it.",
+      "options": {
+        "title": {
+          "label": "Title",
+          "placeholder": "What the video is called on YouTube"
+        },
+        "privacy": {
+          "label": "Who can see it",
+          "choices": {
+            "public": "Public",
+            "unlisted": "Unlisted (anyone with the link)",
+            "private": "Private"
+          }
+        }
+      }
+    },
+    "linkedin": {
+      "intro": "You will be sent to LinkedIn to allow the studio to post to your own profile. LinkedIn asks you to allow it again about every two months."
+    },
+    "bluesky": {
+      "intro": "Bluesky connects with an app password: a separate password you create for the studio, which you can revoke at any time. Your main password is never needed.",
+      "fields": {
+        "handle": {
+          "label": "Handle"
+        },
+        "appPassword": {
+          "label": "App password",
+          "help": "In Bluesky: Settings, Privacy and security, App passwords, Add app password."
+        }
+      },
+      "helpUrl": "Create an app password"
+    }
+  }
+}

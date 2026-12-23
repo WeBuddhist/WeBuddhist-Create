@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useFormatter, useTranslations } from "next-intl"
 import { useMutation } from "@tanstack/react-query"
 
 import { ArrowSquareOutIcon, PlugsIcon, WarningCircleIcon } from "@/components/icons"
@@ -24,8 +25,9 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { connectedMessage } from "@/components/publish/connected-toast"
+import { messageOr } from "@/components/publish/message-or"
 import { NetworkIcon } from "@/components/publish/network-icon"
-import { connectWithCredentialsAction, disconnectAccountAction } from "@/app/studio/publish/accounts/actions"
+import { connectWithCredentialsAction, disconnectAccountAction } from "@/app/[locale]/studio/publish/accounts/actions"
 import { getRules, networkName } from "@/lib/publish/registry"
 import type { ConnectInfo } from "@/lib/publish/types"
 import type { AccountView } from "@/lib/social-accounts"
@@ -47,8 +49,16 @@ const startHref = (network: string) => `/api/connect/${network}/start`
 /* One card per network. A network with an account shows the account where
    its way in would be, so a card never offers to connect what is already
    connected. The way in comes back beside an account only where that
-   account can be mended no other way (a new app password). */
+   account can be mended no other way (a new app password).
+
+   What a network says about connecting (its ConnectInfo: the explanation,
+   a field's label and help) is English in lib/publish. It is looked up in
+   the page's language by the network's id (publish.networks.<id>), and
+   shown as the network wrote it where there is no such message. */
 export function AccountsManager({ accounts, networks, comingSoon }: Props) {
+  const t = useTranslations("publish.accountsManager")
+  const words = useTranslations("publish")
+  const format = useFormatter()
   // An account whose network is no longer open here still gets a card, so it can be disconnected.
   const closed = [...new Set(accounts.map((account) => account.network))].filter((id) => !networks.some((network) => network.id === id))
   const cards: { id: string; name: string; connect: ConnectInfo | null }[] = [
@@ -69,10 +79,14 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
                   <NetworkIcon network={id} />
                   {name}
                 </h2>
-                {connect ? <p className="max-w-prose text-sm text-pretty text-muted-foreground">{connect.intro}</p> : null}
+                {connect ? (
+                  <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+                    {messageOr(words, `networks.${id}.intro`, connect.intro)}
+                  </p>
+                ) : null}
               </div>
               {own.length > 0 ? (
-                <ul aria-label={`Connected on ${name}`} className="flex flex-col gap-2">
+                <ul aria-label={t("connectedOn", { name })} className="flex flex-col gap-2">
                   {own.map((account) => (
                     <AccountRow key={account.id} account={account} connect={connect} />
                   ))}
@@ -84,7 +98,7 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
                 <div>
                   <Button render={<a href={startHref(id)} />} nativeButton={false}>
                     <PlugsIcon data-icon="inline-start" />
-                    Connect {name}
+                    {t("connect", { name })}
                   </Button>
                 </div>
               )}
@@ -92,13 +106,18 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
           )
         })}
       </ul>
-      {comingSoon.length > 0 ? <p className="text-xs text-muted-foreground">Not open here yet: {comingSoon.join(", ")}.</p> : null}
+      {comingSoon.length > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {t("notOpen", { networks: format.list(comingSoon, { type: "conjunction", style: "narrow" }) })}
+        </p>
+      ) : null}
     </div>
   )
 }
 
 /** A connected account, inside its network's card: the card has already said which network. */
 function AccountRow({ account, connect }: { account: AccountView; connect: ConnectInfo | null }) {
+  const t = useTranslations("publish.accountsManager")
   const [error, setError] = useState<string | null>(null)
   const disconnect = useMutation({
     mutationFn: async () => {
@@ -108,6 +127,8 @@ function AccountRow({ account, connect }: { account: AccountView; connect: Conne
     onError: (failure) => setError(failure.message),
   })
   const broken = account.status === "needs_reauth"
+  // Why the network turned the sign-in away is the network's own answer, kept as it was stored.
+  const reason = account.statusReason ?? t("noLongerAccepted")
 
   return (
     <li className="flex flex-col gap-2 bg-muted/50 p-3">
@@ -119,7 +140,7 @@ function AccountRow({ account, connect }: { account: AccountView; connect: Conne
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
             <span className="truncate">{account.displayName}</span>
-            {broken ? <Badge variant="destructive">Needs reconnecting</Badge> : null}
+            {broken ? <Badge variant="destructive">{t("needsReconnecting")}</Badge> : null}
           </span>
           {account.handle ? <span className="truncate text-xs text-muted-foreground">@{account.handle}</span> : null}
         </div>
@@ -131,33 +152,33 @@ function AccountRow({ account, connect }: { account: AccountView; connect: Conne
               render={<a href={account.profileUrl} target="_blank" rel="noreferrer" />}
               nativeButton={false}
             >
-              View
+              {t("view")}
               <ArrowSquareOutIcon data-icon="inline-end" />
             </Button>
           ) : null}
           {broken && connect?.kind === "oauth" ? (
             <Button size="sm" render={<a href={startHref(account.network)} />} nativeButton={false}>
-              Reconnect
+              {t("reconnect")}
             </Button>
           ) : null}
           <AlertDialog>
             <AlertDialogTrigger render={<Button variant="outline" size="sm" disabled={disconnect.isPending} />}>
               {disconnect.isPending ? <Spinner data-icon="inline-start" /> : null}
-              Disconnect
+              {t("disconnect")}
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Disconnect {account.displayName}?</AlertDialogTitle>
+                <AlertDialogTitle>{t("disconnectTitle", { name: account.displayName })}</AlertDialogTitle>
                 <AlertDialogDescription>
                   {getRules(account.network)?.forgetsOnDisconnect
-                    ? `The studio forgets this account: its sign-in, its name and the links to what it published there. Published posts stay in the studio, shown as disconnected. Drafts and scheduled posts going only to this account are deleted; those also going elsewhere stay, without it. Everything already on ${networkName(account.network)} stays.`
-                    : "The studio forgets this account's sign-in. Posts scheduled for it will not go out to it. Posts already published stay where they are."}
+                    ? t("disconnectForgets", { network: networkName(account.network) })
+                    : t("disconnectSignOut")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Keep it</AlertDialogCancel>
+                <AlertDialogCancel>{t("keep")}</AlertDialogCancel>
                 <AlertDialogAction variant="destructive" onClick={() => disconnect.mutate()}>
-                  Disconnect
+                  {t("disconnect")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -165,10 +186,7 @@ function AccountRow({ account, connect }: { account: AccountView; connect: Conne
         </div>
       </div>
       {broken ? (
-        <p className="text-xs text-destructive">
-          {account.statusReason ?? "The network no longer accepts this sign-in."}
-          {connect?.kind === "credentials" ? " Connect it again below with a new app password." : ""}
-        </p>
+        <p className="text-xs text-destructive">{connect?.kind === "credentials" ? t("connectAgainBelow", { reason }) : reason}</p>
       ) : null}
       {error ? (
         <p role="alert" className="text-xs text-destructive">
@@ -180,6 +198,9 @@ function AccountRow({ account, connect }: { account: AccountView; connect: Conne
 }
 
 function CredentialsForm({ network, connect }: { network: string; connect: Extract<ConnectInfo, { kind: "credentials" }> }) {
+  const t = useTranslations("publish.accountsManager")
+  const words = useTranslations("publish")
+  const connected = useTranslations("publish.connectedToast")
   const [values, setValues] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const submit = useMutation({
@@ -192,7 +213,7 @@ function CredentialsForm({ network, connect }: { network: string; connect: Extra
     onSuccess: () => {
       // The password has done its work; do not keep it on the page.
       setValues({})
-      toast.add(connectedMessage(networkName(network)))
+      toast.add(connectedMessage(connected, networkName(network)))
     },
   })
 
@@ -209,7 +230,7 @@ function CredentialsForm({ network, connect }: { network: string; connect: Extra
           const id = `${network}-${field.name}`
           return (
             <Field key={field.name}>
-              <FieldLabel htmlFor={id}>{field.label}</FieldLabel>
+              <FieldLabel htmlFor={id}>{messageOr(words, `networks.${network}.fields.${field.name}.label`, field.label)}</FieldLabel>
               <Input
                 id={id}
                 name={field.name}
@@ -225,7 +246,11 @@ function CredentialsForm({ network, connect }: { network: string; connect: Extra
                 autoComplete={field.type === "password" ? "off" : "username"}
                 aria-describedby={field.help ? `${id}-help` : undefined}
               />
-              {field.help ? <FieldDescription id={`${id}-help`}>{field.help}</FieldDescription> : null}
+              {field.help ? (
+                <FieldDescription id={`${id}-help`}>
+                  {messageOr(words, `networks.${network}.fields.${field.name}.help`, field.help)}
+                </FieldDescription>
+              ) : null}
             </Field>
           )
         })}
@@ -233,14 +258,14 @@ function CredentialsForm({ network, connect }: { network: string; connect: Extra
       {error ? (
         <Alert variant="destructive" role="alert">
           <WarningCircleIcon />
-          <AlertTitle>Not connected</AlertTitle>
+          <AlertTitle>{t("notConnected")}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={submit.isPending}>
           {submit.isPending ? <Spinner data-icon="inline-start" /> : <PlugsIcon data-icon="inline-start" />}
-          Connect
+          {t("submit")}
         </Button>
         {connect.helpUrl ? (
           <a
@@ -249,7 +274,7 @@ function CredentialsForm({ network, connect }: { network: string; connect: Extra
             rel="noreferrer"
             className="flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 outline-offset-4 outline-primary hover:underline focus-visible:outline-2"
           >
-            {connect.helpUrl.label}
+            {messageOr(words, `networks.${network}.helpUrl`, connect.helpUrl.label)}
             <ArrowSquareOutIcon className="size-4" />
           </a>
         ) : null}

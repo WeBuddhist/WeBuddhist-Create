@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
 import { CheckIcon, PencilSimpleIcon, XIcon } from "@/components/icons"
@@ -20,8 +21,8 @@ export function EditableTitle({
   onSave,
 }: {
   title: string
-  /** What is being named, for the labels: "video" or "clip". */
-  what: string
+  /** What is being named, for the labels. */
+  what: "video" | "clip"
   as?: "h1" | "h3"
   className?: string
   /** The title cannot be changed yet: the pencil is there and does nothing. */
@@ -31,6 +32,7 @@ export function EditableTitle({
 }) {
   const [naming, setNaming] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const t = useTranslations("clipper.editableTitle")
 
   if (naming === null) {
     return (
@@ -40,7 +42,7 @@ export function EditableTitle({
           variant="ghost"
           size="icon-xs"
           className="mt-0.5 shrink-0"
-          aria-label={`Rename ${title}`}
+          aria-label={t("rename", { title })}
           disabled={disabled}
           onClick={() => setNaming(title)}
         >
@@ -72,14 +74,14 @@ export function EditableTitle({
           if (event.key === "Escape") setNaming(null)
         }}
         maxLength={MAX_TITLE_LENGTH}
-        aria-label={`The ${what}'s title`}
+        aria-label={t(`titleOf.${what}`)}
         autoFocus
         disabled={saving}
       />
-      <Button type="submit" size="icon-sm" aria-label="Keep this title" disabled={saving || !naming.trim()}>
+      <Button type="submit" size="icon-sm" aria-label={t("keep")} disabled={saving || !naming.trim()}>
         <CheckIcon />
       </Button>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Leave the title as it was" onClick={() => setNaming(null)}>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={t("leave")} onClick={() => setNaming(null)}>
         <XIcon />
       </Button>
     </form>

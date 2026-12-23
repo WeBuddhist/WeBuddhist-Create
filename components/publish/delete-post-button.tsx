@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useMutation } from "@tanstack/react-query"
 
 import { TrashIcon } from "@/components/icons"
@@ -17,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { unwrap } from "@/components/publish/unwrap"
-import { deletePostAction } from "@/app/studio/publish/actions"
+import { deletePostAction } from "@/app/[locale]/studio/publish/actions"
 
 type Props = {
   postId: string
@@ -30,6 +31,8 @@ type Props = {
 }
 
 export function DeletePostButton({ postId, description, disabled, onDeleted, onError }: Props) {
+  const t = useTranslations("publish.deletePostButton")
+  const tActions = useTranslations("common.actions")
   const remove = useMutation({
     mutationFn: () => unwrap(deletePostAction(postId)),
     onSuccess: onDeleted,
@@ -41,17 +44,17 @@ export function DeletePostButton({ postId, description, disabled, onDeleted, onE
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="ghost" disabled={disabled || removing} />}>
         {removing ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
-        Delete
+        {tActions("delete")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete this post?</AlertDialogTitle>
+          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogCancel>{t("keep")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
-            Delete
+            {tActions("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

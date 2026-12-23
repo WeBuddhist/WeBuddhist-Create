@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 
 import { ArrowCounterClockwiseIcon, BooksIcon, ChatTextIcon, MagnifyingGlassIcon, WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -15,7 +16,7 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace"
-import { count, searchLines, TraceSteps, type TraceStep } from "@/components/library/search-trace"
+import { searchLines, TraceSteps, type TraceStep } from "@/components/library/search-trace"
 import { PassageCard } from "@/components/library/passage-card"
 import { PromptInput } from "@/components/script/prompt-input"
 import { isOver, readLines, takeSearch, type Search } from "@/components/script/use-generate"
@@ -31,13 +32,9 @@ type Props = {
   libraryReady: boolean
 }
 
-/* Things to look for: the short one is the button, the long one is what it puts in the box. */
-const suggestions = [
-  { label: "What the Buddha said about anger", question: "What did the Buddha say about anger?" },
-  { label: "Verses on impermanence", question: "Short verses on impermanence I could read at the end of a video" },
-  { label: "Loving-kindness", question: "Teachings on loving-kindness toward people who have hurt us" },
-  { label: "Patience", question: "Passages on patience, for a talk to children" },
-]
+/* Things to look for. Each has two lines in the messages ("search.suggestions"):
+   the short one is the button, the long one is what it puts in the box. */
+const suggestions = ["anger", "impermanence", "kindness", "patience"] as const
 
 const HELP = "library-question-help"
 
@@ -51,8 +48,6 @@ type Found = {
   message: string | null
 }
 
-const CONNECTION = "The connection was lost before the search finished. Check that you are online and try again."
-
 /* The Library tool: ask in your own words, get passages of the WeBuddhist
    library to quote. The question and the box to answer it in stand at the
    top of the page, before a search and after. Before, a few things to
@@ -64,6 +59,7 @@ const CONNECTION = "The connection was lost before the search finished. Check th
    A search lives on this page only. Asking again replaces it, and leaving
    the page stops it. */
 export function LibrarySearch({ modelReady, libraryReady }: Props) {
+  const t = useTranslations("library.search")
   const [question, setQuestion] = useState("")
   const [found, setFound] = useState<Found | null>(null)
   const listening = useRef<AbortController | null>(null)
@@ -93,7 +89,7 @@ export function LibrarySearch({ modelReady, libraryReady }: Props) {
       })
       if (!response.ok || !response.body) {
         const refusal = (await response.json().catch(() => null)) as { message?: string } | null
-        return show({ ...now, phase: "failed", message: refusal?.message ?? `The search could not be started (${response.status}).` })
+        return show({ ...now, phase: "failed", message: refusal?.message ?? t("notStarted", { status: response.status }) })
       }
       const ended = await readLines<FindLine>(response.body, (line) => {
         if (line.type === "done") show({ ...now, phase: "done", passages: line.passages, note: line.note })
@@ -101,9 +97,9 @@ export function LibrarySearch({ modelReady, libraryReady }: Props) {
         else if (line.type !== "text") show({ ...now, searches: takeSearch(now.searches, line) })
         return line.type === "done" || line.type === "failed"
       })
-      if (!ended) show({ ...now, phase: "failed", message: CONNECTION })
+      if (!ended) show({ ...now, phase: "failed", message: t("connectionLost") })
     } catch {
-      if (!abort.signal.aborted) show({ ...now, phase: "failed", message: CONNECTION })
+      if (!abort.signal.aborted) show({ ...now, phase: "failed", message: t("connectionLost") })
     } finally {
       // A search takes a credit as it starts, and gives it back if it fails.
       creditsChanged()
@@ -123,56 +119,51 @@ export function LibrarySearch({ modelReady, libraryReady }: Props) {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">What are you looking for?</h1>
-        {found ? null : (
-          <p className="max-w-prose text-sm text-pretty text-muted-foreground">
-            Ask in your own words: a teaching, a theme, a saying you half remember. You get passages from the WeBuddhist library, each with
-            its source, ready to quote or to build a story on.
-          </p>
-        )}
+        <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">{t("title")}</h1>
+        {found ? null : <p className="max-w-prose text-sm text-pretty text-muted-foreground">{t("intro")}</p>}
       </div>
 
       <div className="flex flex-col gap-2">
         {!modelReady ? (
           <Alert>
             <WarningCircleIcon />
-            <AlertTitle>The WeBuddhist library cannot be searched here yet</AlertTitle>
-            <AlertDescription>This deployment has no AI model set up. Nothing is wrong with your account.</AlertDescription>
+            <AlertTitle>{t("noModel.title")}</AlertTitle>
+            <AlertDescription>{t("noModel.body")}</AlertDescription>
           </Alert>
         ) : !libraryReady ? (
           <Alert>
             <BooksIcon />
-            <AlertTitle>The WeBuddhist library is not connected here</AlertTitle>
-            <AlertDescription>Passages can be found once it is. Nothing is wrong with your account.</AlertDescription>
+            <AlertTitle>{t("noLibrary.title")}</AlertTitle>
+            <AlertDescription>{t("noLibrary.body")}</AlertDescription>
           </Alert>
         ) : null}
         <PromptInput
           id="library-question"
-          label="What you are looking for"
-          sendLabel="Search the WeBuddhist library"
-          busyLabel="Searching the WeBuddhist library"
+          label={t("label")}
+          sendLabel={t("send")}
+          busyLabel={t("busy")}
           prompt={question}
           onPrompt={setQuestion}
           onSend={send}
           busy={busy}
           unavailable={unavailable}
-          placeholder="What did the Buddha say about anger?"
+          placeholder={t("placeholder")}
           describedBy={HELP}
           textareaRef={box}
         />
         <p id={HELP} className="text-xs text-pretty text-muted-foreground">
-          Enter searches, Shift+Enter starts a new line. Passages are in English; ask in any language.
+          {t("help")}
         </p>
       </div>
 
       {found ? (
         <Results found={found} onAgain={() => void search(found.question)} />
       ) : (
-        <ul aria-label="Things to look for" className="flex flex-wrap gap-2">
+        <ul aria-label={t("suggestionsLabel")} className="flex flex-wrap gap-2">
           {suggestions.map((suggestion) => (
-            <li key={suggestion.label}>
-              <Button variant="outline" size="sm" disabled={unavailable} onClick={() => offer(suggestion.question)}>
-                {suggestion.label}
+            <li key={suggestion}>
+              <Button variant="outline" size="sm" disabled={unavailable} onClick={() => offer(t(`suggestions.${suggestion}.question`))}>
+                {t(`suggestions.${suggestion}.label`)}
               </Button>
             </li>
           ))}
@@ -184,28 +175,30 @@ export function LibrarySearch({ modelReady, libraryReady }: Props) {
 
 /** What came of a search: what it did, then the passages, or why there are none. */
 function Results({ found, onAgain }: { found: Found; onAgain: () => void }) {
+  const t = useTranslations("library.search")
+  const tActions = useTranslations("common.actions")
   const running = found.phase === "searching"
   return (
-    <section aria-label="Passages found" aria-busy={running} className="flex flex-col gap-4">
+    <section aria-label={t("results")} aria-busy={running} className="flex flex-col gap-4">
       <Run found={found} />
 
       {found.phase === "failed" ? (
         <>
           <Alert variant="destructive">
             <WarningCircleIcon />
-            <AlertTitle>The search did not finish</AlertTitle>
+            <AlertTitle>{t("failed")}</AlertTitle>
             <AlertDescription>{found.message}</AlertDescription>
           </Alert>
           <div>
             <Button variant="outline" size="sm" onClick={onAgain}>
               <ArrowCounterClockwiseIcon data-icon="inline-start" />
-              Try again
+              {tActions("tryAgain")}
             </Button>
           </div>
         </>
       ) : found.phase === "done" && found.passages.length === 0 ? (
         <p role="status" className="text-sm text-pretty text-muted-foreground">
-          {found.note ?? "Nothing in the WeBuddhist library speaks to that. Try other words."}
+          {found.note ?? t("nothing")}
         </p>
       ) : found.passages.length > 0 ? (
         <ol className="flex max-w-3xl flex-col divide-y">
@@ -221,16 +214,17 @@ function Results({ found, onAgain }: { found: Found; onAgain: () => void }) {
 /* What the search did, as one line with its steps behind a caret: while it
    runs, the step it is at; once over, what it came to. */
 function Run({ found }: { found: Found }) {
+  const t = useTranslations("library.search.steps")
   const running = found.phase === "searching"
   const steps: TraceStep[] = [
-    { icon: <ChatTextIcon />, title: "Read your question" },
+    { icon: <ChatTextIcon />, title: t("readQuestion") },
     ...found.searches.flatMap((search) => searchLines(search, running)),
   ]
   if (running && found.searches.every(isOver)) {
     steps.push({
       icon: <BooksIcon />,
       status: "running",
-      title: found.searches.length === 0 ? "Choosing what to search for" : "Choosing the passages that answer",
+      title: found.searches.length === 0 ? t("choosingSearch") : t("choosingPassages"),
     })
   }
   const last = steps[steps.length - 1]
@@ -242,8 +236,8 @@ function Run({ found }: { found: Found }) {
         ? halted
         : {
             icon: <MagnifyingGlassIcon />,
-            title: "Searched the WeBuddhist library",
-            description: found.phase === "done" ? count(found.passages.length, "passage") : null,
+            title: t("searched"),
+            description: found.phase === "done" ? t("passages", { count: found.passages.length }) : null,
           }
 
   return (

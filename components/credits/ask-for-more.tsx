@@ -1,8 +1,9 @@
 "use client"
 
 import { useId, useState } from "react"
+import { useTranslations } from "next-intl"
 
-import { askForMoreAction } from "@/app/studio/credits/actions"
+import { askForMoreAction } from "@/app/[locale]/studio/credits/actions"
 import { PaperPlaneTiltIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -14,6 +15,7 @@ import { MAX_REASON_LENGTH } from "@/lib/credits/rules"
    the reason the team decides on. Once it is sent the page is rendered
    again and shows the request waiting in this form's place. */
 export function AskForMore() {
+  const t = useTranslations("credits.askForMore")
   const id = useId()
   const [reason, setReason] = useState("")
   const [sending, setSending] = useState(false)
@@ -22,10 +24,7 @@ export function AskForMore() {
   async function send() {
     setSending(true)
     setRefusal(null)
-    const result = await askForMoreAction(reason).catch(() => ({
-      ok: false as const,
-      message: "The request could not be sent. Try again.",
-    }))
+    const result = await askForMoreAction(reason).catch(() => ({ ok: false as const, message: t("failed") }))
     setSending(false)
     if (!result.ok) setRefusal(result.message)
   }
@@ -39,7 +38,7 @@ export function AskForMore() {
       }}
     >
       <Field data-invalid={refusal ? true : undefined}>
-        <FieldLabel htmlFor={id}>What are you making, and who for?</FieldLabel>
+        <FieldLabel htmlFor={id}>{t("label")}</FieldLabel>
         <Textarea
           id={id}
           value={reason}
@@ -47,25 +46,22 @@ export function AskForMore() {
           maxLength={MAX_REASON_LENGTH}
           rows={4}
           className="min-h-24"
-          placeholder="I teach at … and I am making a series of short stories for …"
+          placeholder={t("placeholder")}
           aria-invalid={refusal ? true : undefined}
           aria-describedby={`${id}-about`}
           disabled={sending}
           required
         />
-        <FieldDescription id={`${id}-about`}>
-          The team reads every request and answers here. Say who you are, the monastery, centre or organisation you work with, and what you
-          want to make next.
-        </FieldDescription>
+        <FieldDescription id={`${id}-about`}>{t("help")}</FieldDescription>
         <FieldError>{refusal}</FieldError>
       </Field>
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={sending || !reason.trim()}>
           {sending ? <Spinner data-icon="inline-start" /> : <PaperPlaneTiltIcon data-icon="inline-start" />}
-          Ask for more credits
+          {t("submit")}
         </Button>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {reason.length.toLocaleString("en")} / {MAX_REASON_LENGTH.toLocaleString("en")}
+          {t("length", { used: reason.length, most: MAX_REASON_LENGTH })}
         </span>
       </div>
     </form>

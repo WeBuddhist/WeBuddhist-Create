@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { useTranslations } from "next-intl"
 
 import { FilePdfIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -46,6 +47,7 @@ export function SaveAsPdf({
   before?: () => Promise<unknown>
   variant?: "outline" | "default"
 }) {
+  const t = useTranslations("storybook.saveAsPdf")
   const [printing, setPrinting] = useState(false)
   return (
     <>
@@ -58,7 +60,7 @@ export function SaveAsPdf({
         }}
       >
         {printing ? <Spinner data-icon="inline-start" /> : <FilePdfIcon data-icon="inline-start" />}
-        Save as PDF
+        {t("label")}
       </Button>
       {printing ? createPortal(<PrintedBook book={book} pictureOf={pictureOf} onDone={() => setPrinting(false)} />, document.body) : null}
     </>
@@ -69,9 +71,10 @@ const settled = (image: HTMLImageElement) => image.decode().catch(() => undefine
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
 function PrintedBook({ book, pictureOf, onDone }: { book: Book; pictureOf: (id: string | null) => MediaView | null; onDone: () => void }) {
+  const t = useTranslations("storybook.saveAsPdf")
   const root = useRef<HTMLDivElement>(null)
   // The props of the render it opened with: a later render must not open the window again.
-  const [opened] = useState({ title: book.cover.title.trim() || "Storybook", onDone })
+  const [opened] = useState({ title: book.cover.title.trim() || t("fileName"), onDone })
 
   useEffect(() => {
     let gone = false

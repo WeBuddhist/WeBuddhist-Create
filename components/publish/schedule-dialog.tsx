@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type ReactElement } from "react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -16,7 +17,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import type { WhenPayload } from "@/app/studio/publish/actions"
+import type { WhenPayload } from "@/app/[locale]/studio/publish/actions"
 
 /** A moment as <input type="datetime-local"> wants it: local time, no zone. */
 function toLocalInput(date: Date) {
@@ -54,6 +55,8 @@ export function ScheduleDialog({ trigger, title, confirmLabel, current, pending,
 }
 
 function ScheduleForm({ title, confirmLabel, current, pending, onConfirm }: Omit<Props, "trigger">) {
+  const t = useTranslations("publish.scheduleDialog")
+  const tActions = useTranslations("common.actions")
   const [now] = useState(() => new Date())
   const [value, setValue] = useState(() => {
     if (current && new Date(current) > now) return toLocalInput(new Date(current))
@@ -76,10 +79,10 @@ function ScheduleForm({ title, confirmLabel, current, pending, onConfirm }: Omit
     >
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>The post goes out by itself at this time. You can move or cancel it until then.</DialogDescription>
+        <DialogDescription>{t("description")}</DialogDescription>
       </DialogHeader>
       <Field data-invalid={!valid || undefined}>
-        <FieldLabel htmlFor="schedule-at">Date and time</FieldLabel>
+        <FieldLabel htmlFor="schedule-at">{t("label")}</FieldLabel>
         <Input
           id="schedule-at"
           type="datetime-local"
@@ -91,11 +94,11 @@ function ScheduleForm({ title, confirmLabel, current, pending, onConfirm }: Omit
           aria-describedby="schedule-at-help"
         />
         <FieldDescription id="schedule-at-help">
-          {valid ? `Your time${timezone ? ` (${timezone.replaceAll("_", " ")})` : ""}.` : "Choose a time that has not passed yet."}
+          {!valid ? t("past") : timezone ? t("yourTimeZone", { zone: timezone.replaceAll("_", " ") }) : t("yourTime")}
         </FieldDescription>
       </Field>
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{tActions("cancel")}</DialogClose>
         <Button type="submit" disabled={!valid || pending}>
           {pending ? <Spinner data-icon="inline-start" /> : null}
           {confirmLabel}

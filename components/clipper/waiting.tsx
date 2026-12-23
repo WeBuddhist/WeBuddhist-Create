@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
 import { WaitingScene } from "@/components/clipper/waiting-scene"
@@ -16,10 +17,11 @@ import { CheckIcon, FilmSlateIcon, NotePencilIcon, ScissorsIcon, type Icon } fro
    place and its size while it does, so nothing on the page moves; the
    desk then takes the sheet's place in one step. */
 
-const STEPS: { name: string; icon: Icon }[] = [
-  { name: "The talk is taken from the video", icon: FilmSlateIcon },
-  { name: "It is written down", icon: NotePencilIcon },
-  { name: "Clips are proposed", icon: ScissorsIcon },
+/* The three steps, in order; what each is called is in the messages (clipper.waiting.steps). */
+const STEPS: { id: "taken" | "written" | "proposed"; icon: Icon }[] = [
+  { id: "taken", icon: FilmSlateIcon },
+  { id: "written", icon: NotePencilIcon },
+  { id: "proposed", icon: ScissorsIcon },
 ]
 
 /** Where a video stands on its way to its clips, for the sheet to show. */
@@ -34,11 +36,12 @@ export type Wait = {
 }
 
 export function Waiting({ at, title, note, progress }: Wait) {
+  const t = useTranslations("clipper.waiting")
   return (
     <section
       // On a wide screen the sheet is the rest of the screen, as the desk will be (components/studio/studio-shell.tsx).
       data-fill-screen="wide"
-      aria-label="Where this video stands"
+      aria-label={t("label")}
       className="@container flex min-h-128 flex-col items-center justify-center gap-6 rounded-lg border border-dashed border-muted-foreground/40 px-5 py-10 lg:min-h-0 lg:flex-1"
     >
       <WaitingScene at={at} className="w-full max-w-64" />
@@ -64,7 +67,7 @@ export function Waiting({ at, title, note, progress }: Wait) {
           const StepIcon = step.icon
           return (
             <li
-              key={step.name}
+              key={step.id}
               aria-current={current ? "step" : undefined}
               className={cn("flex items-center gap-2.5 text-xs", current ? "font-medium" : "text-muted-foreground")}
             >
@@ -78,8 +81,8 @@ export function Waiting({ at, title, note, progress }: Wait) {
                 {current ? <Ring progress={progress} /> : null}
               </span>
               <span className="min-w-0">
-                {step.name}
-                <span className="sr-only">{done ? " (done)" : current ? " (now)" : " (still to come)"}</span>
+                {t(`steps.${step.id}`)}
+                <span className="sr-only"> {done ? t("done") : current ? t("now") : t("toCome")}</span>
               </span>
               {/* The line to the next step, where the steps sit in a row. */}
               {index < STEPS.length - 1 ? <span aria-hidden className="hidden h-px w-8 bg-border @2xl:block" /> : null}

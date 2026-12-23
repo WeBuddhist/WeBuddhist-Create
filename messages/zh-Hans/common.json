@@ -1,0 +1,62 @@
+{
+  "skipToContent": "跳到正文",
+  "site": {
+    "tagline": "从原典到每一块屏幕",
+    "description": "为佛法教学打造的创作工作室。检索 WeBuddhist 文库，写出有典可依的佛教故事，并在同一张画布上发布到各个平台。",
+    "home": "{site} 首页"
+  },
+  "language": {
+    "label": "语言",
+    "choose": "选择语言"
+  },
+  "appearance": {
+    "label": "外观",
+    "system": "跟随系统",
+    "light": "浅色",
+    "dark": "深色"
+  },
+  "nav": {
+    "home": "首页",
+    "docs": "文档",
+    "openStudio": "打开工作室",
+    "legal": "法律信息"
+  },
+  "legal": {
+    "privacy": "隐私政策",
+    "terms": "服务条款",
+    "dataDeletion": "数据删除"
+  },
+  "actions": {
+    "cancel": "取消",
+    "close": "关闭",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "done": "完成",
+    "back": "返回",
+    "continue": "继续",
+    "tryAgain": "重试",
+    "copy": "复制",
+    "copied": "已复制",
+    "remove": "移除",
+    "download": "下载"
+  },
+  "error": {
+    "title": "此页面未能加载",
+    "body": "准备页面时出了问题。通常重试一次就好；如果一再出现，请告诉团队你当时在做什么。",
+    "reference": "供团队查询的编号：<code>{digest}</code>",
+    "goHome": "前往首页",
+    "studioHome": "工作室首页"
+  },
+  "notFound": {
+    "metaTitle": "找不到页面",
+    "title": "此页面不存在",
+    "body": "地址可能输错了，或者页面已经移走。下面两个入口仍然可用。",
+    "goHome": "前往首页",
+    "openStudio": "打开工作室"
+  },
+  "status": {
+    "loading": "加载中",
+    "closeNotice": "关闭此提示"
+  }
+}

@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl"
+
 import type { PostStatus, PostTargetStatus } from "@/lib/db/schema"
 
 /* How each status reads to a creator: the words alone, with nothing drawn,
@@ -8,7 +10,12 @@ import type { PostStatus, PostTargetStatus } from "@/lib/db/schema"
    mark), so it never rests on colour. Colour marks only what needs the
    creator: a post that failed or only partly went. The brand's red is for
    the one action on a page and for nothing that merely went well, so a
-   published post stands on the page's own greys. */
+   published post stands on the page's own greys.
+
+   The words are here twice. `label` below is the English, kept for
+   whoever still reads it. What a page shows comes from the messages
+   (publish.status in messages/), through useStatusLabels: the same words
+   in the page's language. status-labels.test.ts holds the two together. */
 
 export type StatusLook = {
   label: string
@@ -43,4 +50,19 @@ export function postStatusLabel(status: PostStatus) {
 
 export function targetStatusLabel(status: PostTargetStatus) {
   return targetLooks[status].label
+}
+
+/**
+ * The same words in the page's language.
+ *
+ * A hook, for a Client Component or a Server Component that is not async.
+ * An async one asks for the same messages itself:
+ * `(await getTranslations("publish.status"))(`post.${status}`)`.
+ */
+export function useStatusLabels() {
+  const t = useTranslations("publish.status")
+  return {
+    post: (status: PostStatus) => t(`post.${status}`),
+    target: (status: PostTargetStatus) => t(`target.${status}`),
+  }
 }

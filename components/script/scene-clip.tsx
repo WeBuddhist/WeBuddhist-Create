@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
+import { useTranslations } from "next-intl"
 
 import { ArrowClockwiseIcon, DownloadSimpleIcon, MicrophoneIcon, TrashIcon, WarningCircleIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
@@ -10,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { unwrap } from "@/components/publish/unwrap"
 import { SceneHeard } from "@/components/script/scenes"
 import { SoundPlayer } from "@/components/script/sound-player"
-import { removeClipAction } from "@/app/studio/script/actions"
+import { removeClipAction } from "@/app/[locale]/studio/script/actions"
 import type { ScriptView } from "@/lib/scripts"
 import type { Scene } from "@/lib/script/rules"
 import type { ClipView } from "@/lib/voice"
@@ -48,17 +49,18 @@ export function SceneClip({
   onRecord: () => void
   onError: (message: string | null) => void
 }) {
+  const t = useTranslations("script.sceneClip")
   const clip = currentClip(clips)
   const busy = asking || clip?.status === "recording"
   const earlier = clips.filter((other) => other !== clip && other.status === "recorded" && other.sound?.url)
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {clip?.status === "recorded" ? <Player scriptId={script.id} clip={clip} label={`Recording of scene ${scene.index}`} /> : null}
+      {clip?.status === "recorded" ? <Player scriptId={script.id} clip={clip} label={t("label", { scene: scene.index })} /> : null}
       {clip?.status === "recorded" && clip.stale ? (
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <WarningCircleIcon className="mt-0.5 shrink-0" />
-          <span>Recorded for earlier words: &ldquo;{shortened(clip.narration)}&rdquo;</span>
+          <span>{t("stale", { words: shortened(clip.narration) })}</span>
         </p>
       ) : null}
       {clip?.status === "failed" && clip.errorMessage ? (
@@ -81,7 +83,7 @@ export function SceneClip({
               ) : (
                 <MicrophoneIcon data-icon="inline-start" />
               )}
-              {clip?.status === "recorded" ? (clip.stale ? "Record the new words" : "Record again") : "Record the scene"}
+              {clip?.status === "recorded" ? (clip.stale ? t("recordNew") : t("recordAgain")) : t("record")}
             </Button>
           ) : null}
           {clip && clip.status !== "recording" ? <RemoveClip scriptId={script.id} clip={clip} onError={onError} disabled={busy} /> : null}
@@ -90,13 +92,11 @@ export function SceneClip({
 
       {earlier.length > 0 ? (
         <details className="text-xs text-muted-foreground">
-          <summary className="cursor-pointer">
-            {earlier.length === 1 ? "One earlier recording" : `${earlier.length} earlier recordings`}
-          </summary>
+          <summary className="cursor-pointer">{t("earlier", { count: earlier.length })}</summary>
           <ul className="mt-2 flex flex-col gap-4">
             {earlier.map((other, index) => (
               <li key={other.id}>
-                <Player scriptId={script.id} clip={other} label={`Earlier recording ${index + 1} of scene ${scene.index}`}>
+                <Player scriptId={script.id} clip={other} label={t("earlierLabel", { number: index + 1, scene: scene.index })}>
                   {script.mine ? <RemoveClip scriptId={script.id} clip={other} onError={onError} /> : null}
                 </Player>
               </li>
@@ -118,20 +118,19 @@ export function GoneClips({
   clips: ClipView[]
   onError: (message: string | null) => void
 }) {
+  const t = useTranslations("script.sceneClip")
   if (clips.length === 0) return null
   return (
     <section aria-labelledby="gone-clips-heading" className="flex flex-col gap-2 border-t pt-4 text-sm">
       <h3 id="gone-clips-heading" className="font-heading font-medium">
-        Recordings of scenes no longer in the script
+        {t("gone.title")}
       </h3>
-      <p className="text-xs text-pretty text-muted-foreground">
-        The script has fewer scenes than when these were recorded. They are kept until you remove them.
-      </p>
+      <p className="text-xs text-pretty text-muted-foreground">{t("gone.body")}</p>
       <ul className="grid gap-4 sm:grid-cols-2">
         {clips.map((clip) => (
           <li key={clip.id} className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Scene {clip.sceneIndex}, as it was</span>
-            <Player scriptId={script.id} clip={clip} label={`Recording of scene ${clip.sceneIndex}, as it was`}>
+            <span className="text-xs text-muted-foreground">{t("gone.scene", { scene: clip.sceneIndex })}</span>
+            <Player scriptId={script.id} clip={clip} label={t("gone.label", { scene: clip.sceneIndex })}>
               {script.mine ? <RemoveClip scriptId={script.id} clip={clip} onError={onError} /> : null}
             </Player>
           </li>
@@ -146,6 +145,7 @@ const shortened = (text: string) => (text.length > 90 ? `${text.slice(0, 90).tri
 
 /** A clip's sound, played here or saved: a signed link to the creator's own bucket, good for an hour. What else can be done with it goes last in the line under it. */
 function Player({ scriptId, clip, label, children }: { scriptId: string; clip: ClipView; label: string; children?: ReactNode }) {
+  const t = useTranslations("script.sceneClip")
   if (!clip.sound?.url) return null
   return (
     <div className="flex w-full min-w-0 flex-col gap-1">
@@ -156,13 +156,13 @@ function Player({ scriptId, clip, label, children }: { scriptId: string; clip: C
         label={label}
       />
       <div className="flex min-h-7 flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-        <span>Read by {clip.voice}</span>
+        <span>{t("readBy", { voice: clip.voice })}</span>
         <a
           href={clip.sound.url}
           download={clip.sound.filename}
           className="inline-flex min-h-6 items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
         >
-          <DownloadSimpleIcon className="size-3.5" /> Save the sound
+          <DownloadSimpleIcon className="size-3.5" /> {t("save")}
         </a>
         {children}
       </div>
@@ -171,23 +171,24 @@ function Player({ scriptId, clip, label, children }: { scriptId: string; clip: C
 }
 
 export function ClipStatus({ clip }: { clip: ClipView | null }) {
+  const t = useTranslations("script.sceneClip")
   switch (clip?.status) {
     case "recording":
       return (
         <Badge variant="secondary" className="font-normal">
-          <Spinner className="size-3" /> Being recorded
+          <Spinner className="size-3" /> {t("status.recording")}
         </Badge>
       )
     case "recorded":
       return (
         <Badge variant={clip.stale ? "outline" : "secondary"} className="font-normal">
-          {clip.stale ? "Recorded for earlier words" : "Recorded"}
+          {clip.stale ? t("status.stale") : t("status.recorded")}
         </Badge>
       )
     case "failed":
       return (
         <Badge variant="destructive" className="font-normal">
-          Not recorded
+          {t("status.failed")}
         </Badge>
       )
     default:
@@ -206,6 +207,8 @@ function RemoveClip({
   onError: (message: string | null) => void
   disabled?: boolean
 }) {
+  const t = useTranslations("script.sceneClip")
+  const actions = useTranslations("common.actions")
   const remove = useMutation({
     mutationFn: () => unwrap(removeClipAction(scriptId, clip.id)),
     onMutate: () => onError(null),
@@ -217,10 +220,10 @@ function RemoveClip({
       variant="ghost"
       disabled={disabled || remove.isPending}
       onClick={() => remove.mutate()}
-      aria-label={`Remove the recording of scene ${clip.sceneIndex}`}
+      aria-label={t("removeLabel", { scene: clip.sceneIndex })}
     >
       {remove.isPending ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
-      Remove
+      {actions("remove")}
     </Button>
   )
 }

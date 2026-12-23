@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { CaretDownIcon, CopyIcon, FilmStripIcon, TableIcon, TextAlignLeftIcon, type Icon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,28 +21,57 @@ import { measuredDurations, plainText, scenes, scenesAsText } from "@/lib/script
    what it puts on the clipboard. The storyboard is always listed, and can
    be chosen once a scene of the script has a picture or a clip: until
    then it would be the scenes table over again. */
+type Words = ReturnType<typeof useTranslations<"script.copyMenu">>
+
 export function CopyMenu({ script }: { script: ScriptView }) {
+  const t = useTranslations("script.copyMenu")
+  const actions = useTranslations("common.actions")
+  /** Puts `text` on the clipboard, and says whether it got there. */
+  const put = async (text: string, said: { copied: string; refused: string }) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.add({ type: "success", title: actions("copied"), description: said.copied })
+    } catch {
+      toast.add({ type: "error", title: t("failedTitle"), description: said.refused })
+    }
+  }
   const { pictures, sounds } = storyboardLinks(script)
   const linked = Boolean(pictures || sounds)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" />}>
         <CopyIcon data-icon="inline-start" />
-        Copy
+        {actions("copy")}
         <CaretDownIcon
           data-icon="inline-end"
           className="transition-transform group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72 max-w-(--available-width)">
-        <Choice icon={TextAlignLeftIcon} name="Text" what="The title and the words, as plain text" onCopy={() => copyText(script)} />
-        <Choice icon={TableIcon} name="Scenes" what="A table with a line for each scene" onCopy={() => copyScenes(script)} />
+        <Choice
+          icon={TextAlignLeftIcon}
+          name={t("text.name")}
+          what={t("text.what")}
+          onCopy={() => put(`${script.title}\n\n${plainText(script.body)}`, { copied: t("text.copied"), refused: t("text.refused") })}
+        />
+        <Choice
+          icon={TableIcon}
+          name={t("scenes.name")}
+          what={t("scenes.what")}
+          onCopy={() => put(scenesAsText(script.title, timedScenes(script)), { copied: t("scenes.copied"), refused: t("scenes.refused") })}
+        />
         <Choice
           icon={FilmStripIcon}
-          name="Storyboard"
-          what={linked ? "The scenes table, with links to the pictures and recordings" : "Ready once a scene is drawn or recorded"}
+          name={t("storyboard.name")}
+          what={linked ? t("storyboard.what") : t("storyboard.notReady")}
           disabled={!linked}
-          onCopy={() => copyStoryboard(script)}
+          onCopy={() => {
+            const links = storyboardLinks(script)
+            return put(scenesAsText(script.title, timedScenes(script), links), {
+              copied: storyboardCopied(t, links),
+              refused: t("storyboard.refused"),
+            })
+          }}
         />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -88,39 +119,6 @@ export function storyboardLinks(script: ScriptView): { pictures?: (string | null
 /** The scenes, timed by their recordings once every one has its own. */
 const timedScenes = (script: ScriptView) => scenes(script.body, measuredDurations(script.audio, scenes(script.body).length))
 
-const copyText = (script: ScriptView) =>
-  put(`${script.title}\n\n${plainText(script.body)}`, {
-    copied: "The script is on your clipboard as plain text, without its source marks.",
-    refused: "The browser did not allow it. Select the text and copy it by hand.",
-  })
-
-const copyScenes = (script: ScriptView) =>
-  put(scenesAsText(script.title, timedScenes(script)), {
-    copied:
-      "The scenes are on your clipboard as a table: scene, start, end, visual, audio, text, words. Paste it into a spreadsheet or a video tool.",
-    refused: "The browser did not allow it. Open the storyboard and copy them by hand.",
-  })
-
-function copyStoryboard(script: ScriptView) {
-  const links = storyboardLinks(script)
-  const [linked, keep] =
-    links.pictures && links.sounds
-      ? ["a link to each picture and to each recording", "what"]
-      : links.sounds
-        ? ["and a link to each recording", "the sounds"]
-        : ["and a link to each picture", "the pictures"]
-  return put(scenesAsText(script.title, timedScenes(script), links), {
-    copied: `The storyboard is on your clipboard as a table: scene, start, end, visual, audio, text, words, ${linked}. The links work for an hour; save ${keep} you want to keep.`,
-    refused: "The browser did not allow it. Save the pictures and the sounds by hand.",
-  })
-}
-
-/** Puts `text` on the clipboard, and says whether it got there. */
-async function put(text: string, said: { copied: string; refused: string }) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.add({ type: "success", title: "Copied", description: said.copied })
-  } catch {
-    toast.add({ type: "error", title: "Could not copy", description: said.refused })
-  }
-}
+/** What the storyboard's copy says it holds: the links it has, pictures, recordings or both. */
+const storyboardCopied = (t: Words, links: ReturnType<typeof storyboardLinks>) =>
+  links.pictures && links.sounds ? t("storyboard.copiedBoth") : links.sounds ? t("storyboard.copiedSounds") : t("storyboard.copiedPictures")

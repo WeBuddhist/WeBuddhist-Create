@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 import { cn } from "cn"
 
 import { ArrowSquareOutIcon, CopyIcon, PenNibIcon } from "@/components/icons"
@@ -20,6 +21,7 @@ const FIRST_LINES = 3
    the rest when there is more. Under it what can be done with it: copy it
    as a citation, or write a story from it. */
 export function PassageCard({ passage, number }: { passage: FoundPassage; number: number }) {
+  const t = useTranslations("library.passage")
   const text = useRef<HTMLParagraphElement>(null)
   const [open, setOpen] = useState(false)
   const [long, setLong] = useState(false)
@@ -35,6 +37,15 @@ export function PassageCard({ passage, number }: { passage: FoundPassage; number
     observer.observe(words)
     return () => observer.disconnect()
   }, [])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(citationText(passage))
+      toast.add({ type: "success", title: t("copied.title"), description: t("copied.body") })
+    } catch {
+      toast.add({ type: "error", title: t("copyFailed.title"), description: t("copyFailed.body") })
+    }
+  }
 
   return (
     <li className="flex gap-2 px-2 py-4 text-sm">
@@ -54,7 +65,7 @@ export function PassageCard({ passage, number }: { passage: FoundPassage; number
             rel="noreferrer"
             className="inline-flex items-center gap-1 py-1 text-primary underline-offset-2 outline-primary hover:underline focus-visible:outline-2"
           >
-            Read on WeBuddhist
+            {t("read")}
             <ArrowSquareOutIcon aria-hidden className="size-3.5" />
           </a>
         </p>
@@ -77,13 +88,12 @@ export function PassageCard({ passage, number }: { passage: FoundPassage; number
             !long && "invisible",
           )}
         >
-          {open ? "Show less" : "Show more"}
-          <span className="sr-only"> of passage {number}</span>
+          {t.rich(open ? "showLess" : "showMore", { number, hidden: (chunks) => <span className="sr-only">{chunks}</span> })}
         </button>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => void copy(passage)}>
+          <Button variant="outline" size="sm" onClick={() => void copy()}>
             <CopyIcon data-icon="inline-start" />
-            Copy citation
+            {t("copy")}
           </Button>
           <Button
             variant="ghost"
@@ -92,23 +102,10 @@ export function PassageCard({ passage, number }: { passage: FoundPassage; number
             nativeButton={false}
           >
             <PenNibIcon data-icon="inline-start" />
-            Write a story from this
+            {t("write")}
           </Button>
         </div>
       </div>
     </li>
   )
-}
-
-async function copy(passage: FoundPassage) {
-  try {
-    await navigator.clipboard.writeText(citationText(passage))
-    toast.add({ type: "success", title: "Copied", description: "The passage is on your clipboard, with its source and a link to read it." })
-  } catch {
-    toast.add({
-      type: "error",
-      title: "Could not copy",
-      description: "The browser did not allow it. Select the passage and copy it by hand.",
-    })
-  }
 }

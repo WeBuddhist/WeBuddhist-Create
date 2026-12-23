@@ -1,0 +1,192 @@
+{
+  "metaTitle": "स्टूडियो",
+  "home": {
+    "welcome": "स्वागत है",
+    "welcomeName": "स्वागत है, {name}",
+    "intro": "WeBuddhist लाइब्रेरी में कोई अंश खोजें, उससे एक कहानी लिखें, और उसे हर नेटवर्क पर प्रकाशित करें।",
+    "tools": "टूल",
+    "stories": "कहानियाँ",
+    "suggest": {
+      "subject": "{site}: एक फ़ीचर जो मुझे चाहिए",
+      "body": "वह टूल जिसकी कमी मुझे बार-बार महसूस होती है:\n\nइससे मेरी क्या बचत होगी:\n\n"
+    }
+  },
+  "tools": {
+    "library": {
+      "name": "लाइब्रेरी",
+      "title": "उद्धरण सुझाव",
+      "description": "सरल भाषा में पूछें, और WeBuddhist लाइब्रेरी से अंश उनके स्रोतों के साथ पाएँ।",
+      "places": {
+        "find": {
+          "name": "अंश खोजें",
+          "description": "पूछें, और उद्धृत करने लायक अंश पाएँ"
+        }
+      }
+    },
+    "script": {
+      "name": "स्क्रिप्ट",
+      "title": "बौद्ध कहानी लिखें",
+      "description": "बताएँ कि कहानी किस बारे में है, और वह दृश्य-दर-दृश्य लिखी जाती है, WeBuddhist लाइब्रेरी के उसके अंश साथ में रहते हैं।",
+      "places": {
+        "write": {
+          "name": "लिखें",
+          "description": "कहानी की योजना बनाएँ और उसे लिखवाएँ"
+        },
+        "scripts": {
+          "name": "मेरी स्क्रिप्ट",
+          "description": "हर कहानी जो आपने शुरू की है"
+        },
+        "storybooks": {
+          "name": "स्टोरीबुक",
+          "description": "आपकी कहानियों से बनी चित्र-पुस्तकें"
+        },
+        "directory": {
+          "name": "डायरेक्टरी",
+          "description": "दूसरे क्रिएटरों की साझा की हुई स्क्रिप्ट"
+        }
+      }
+    },
+    "publish": {
+      "name": "पब्लिश",
+      "title": "हर जगह प्रकाशित करें",
+      "description": "एक पोस्ट, हर नेटवर्क के अनुसार ढली हुई, अभी या तय समय पर भेजी जाती है।",
+      "places": {
+        "post": {
+          "name": "पोस्ट",
+          "description": "पोस्ट लिखें और भेजें"
+        },
+        "gallery": {
+          "name": "गैलरी",
+          "description": "आपका लिखा सब कुछ, सूची या कैलेंडर के रूप में"
+        },
+        "accounts": {
+          "name": "खाते",
+          "description": "वे नेटवर्क जहाँ पोस्ट जा सकती है"
+        }
+      }
+    },
+    "clipper": {
+      "name": "क्लिपर",
+      "title": "लंबे वीडियो से क्लिप बनाएँ",
+      "description": "कोई लंबी वार्ता लाएँ, और उसके जो क्षण अपने आप में पूरे हैं, वे क्लिप के रूप में सुझाए जाते हैं।",
+      "places": {
+        "clip": {
+          "name": "वीडियो से क्लिप बनाएँ",
+          "description": "वार्ता लाएँ और उसकी क्लिप चुनें"
+        }
+      }
+    }
+  },
+  "badges": {
+    "new": "<hidden>, </hidden>नया"
+  },
+  "sidebar": {
+    "label": "स्टूडियो",
+    "comingSoon": "जल्द आ रहा है",
+    "coming": "<hidden>, जल्द आ रहा है</hidden><badge>जल्द</badge>"
+  },
+  "drawer": {
+    "open": "मेन्यू खोलें",
+    "title": "मेन्यू"
+  },
+  "account": {
+    "label": "खाता: {name}",
+    "signOut": "साइन आउट"
+  },
+  "credits": {
+    "requests": "क्रेडिट अनुरोध",
+    "waiting": "<hidden>, </hidden>{count, number}<hidden> प्रतीक्षा में</hidden>",
+    "label": "क्रेडिट",
+    "left": "<hidden>: </hidden>{count, number} बाकी",
+    "unlimited": "<hidden>: </hidden>अप्रमेय<hidden> (कोई सीमा नहीं)</hidden>"
+  },
+  "attention": {
+    "label": "{count, plural, one {# पोस्ट पर ध्यान देना ज़रूरी है} other {# पोस्ट पर ध्यान देना ज़रूरी है}}",
+    "button": "ध्यान देना ज़रूरी",
+    "heading": "{count, plural, one {# पोस्ट हर खाते तक नहीं पहुँची} other {# पोस्ट हर खाते तक नहीं पहुँचीं}}",
+    "seeAll": "{more, plural, =0 {सभी देखें} other {सभी देखें, और # अन्य}}",
+    "noText": "कोई टेक्स्ट नहीं",
+    "emptyDraft": "खाली ड्राफ़्ट"
+  },
+  "publishStatus": {
+    "connect": {
+      "networks": "नेटवर्क जिन्हें आप कनेक्ट कर सकते हैं",
+      "title": "एक सोशल खाता कनेक्ट करें",
+      "body": "स्टूडियो आपके अपने खातों पर प्रकाशित करता है। एक खाता कनेक्ट करें, और पब्लिश आपकी पहली पोस्ट के लिए तैयार है।",
+      "action": "खाता कनेक्ट करें"
+    },
+    "accounts": "कनेक्ट किए गए खाते",
+    "accountOn": "{network} पर {name}",
+    "more": "+{count, number}<hidden> और</hidden>",
+    "title": "{count, plural, one {# खाते पर प्रकाशन} other {# खातों पर प्रकाशन}}",
+    "nothingScheduled": "शेड्यूल पर कुछ नहीं है।",
+    "next": "<link>अगली पोस्ट</link> <time></time> को जाएगी{more, plural, =0 {।} one {, और # और शेड्यूल है।} other {, और # और शेड्यूल हैं।}}",
+    "needsReconnecting": "{network} पर {name} को फिर से कनेक्ट करना ज़रूरी है।",
+    "needReconnecting": "{count, number} खातों को फिर से कनेक्ट करना ज़रूरी है।",
+    "manage": "खाते प्रबंधित करें",
+    "loading": "आपके खाते लोड हो रहे हैं"
+  },
+  "toolCards": {
+    "comingSoon": "जल्द आ रहा है",
+    "open": "खोलें",
+    "suggest": {
+      "title": "पाँचवाँ टूल क्या होना चाहिए?",
+      "body": "कोई चरण जो अब भी बहुत समय लेता है, कोई नेटवर्क जो हमारे पास नहीं है: हमें बताएँ।",
+      "action": "फ़ीचर सुझाएँ"
+    }
+  },
+  "howItWorks": {
+    "step": "<hidden>चरण </hidden>{number, number}. {title}"
+  },
+  "publishDesk": {
+    "shown": "{count, number}<hidden> दिखाई गईं</hidden>",
+    "scheduled": {
+      "title": "आगे आने वाली",
+      "more": "कैलेंडर खोलें",
+      "emptyTitle": "कोई शेड्यूल की गई पोस्ट नहीं",
+      "emptyText": "शेड्यूल पर कुछ नहीं है।",
+      "emptyAction": "पोस्ट शेड्यूल करें",
+      "when": "<time></time> को जाएगी"
+    },
+    "drafts": {
+      "title": "ड्राफ़्ट",
+      "more": "सभी ड्राफ़्ट",
+      "emptyTitle": "कोई ड्राफ़्ट नहीं",
+      "emptyText": "पूरा होने की प्रतीक्षा में कुछ नहीं है।",
+      "emptyAction": "पोस्ट लिखें",
+      "when": "<time></time> को संपादित"
+    },
+    "noText": "कोई टेक्स्ट नहीं",
+    "emptyDraft": "खाली ड्राफ़्ट",
+    "files": "{count, number}<hidden> फ़ाइलें</hidden>",
+    "loading": "आपकी पोस्ट लोड हो रही हैं"
+  },
+  "storyDesk": {
+    "scripts": {
+      "title": "मेरी स्क्रिप्ट",
+      "more": "सभी स्क्रिप्ट",
+      "emptyTitle": "अभी कोई स्क्रिप्ट नहीं",
+      "emptyText": "आपकी लिखी हर कहानी यहाँ रखी जाती है।",
+      "emptyAction": "कहानी लिखें"
+    },
+    "storybooks": {
+      "title": "स्टोरीबुक",
+      "more": "सभी स्टोरीबुक",
+      "emptyTitle": "अभी कोई स्टोरीबुक नहीं",
+      "emptyText": "जब किसी कहानी के स्टोरीबोर्ड के हर दृश्य का चित्र बन जाए, तब उसे चित्र-पुस्तक में बदलें।",
+      "emptyAction": "कहानी चुनें"
+    },
+    "directory": {
+      "title": "डायरेक्टरी से",
+      "more": "डायरेक्टरी खोलें",
+      "by": "{name} द्वारा"
+    },
+    "standing": {
+      "generating": "लिखी जा रही है",
+      "briefed": "योजना बनी, लिखी नहीं गई",
+      "failed": "लिखी नहीं गई",
+      "shared": "साझा की गई"
+    },
+    "loading": "आपकी कहानियाँ लोड हो रही हैं"
+  }
+}

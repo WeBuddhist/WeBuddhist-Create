@@ -3,6 +3,7 @@ import { join, relative } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { DOCS_CONNECT_PATH, connects } from "@/components/docs/networks"
+import { defaultLocale, locales } from "@/i18n/locales"
 import { connectProblems } from "@/lib/publish/connect-problems"
 import { allRules } from "@/lib/publish/registry"
 import { site } from "@/lib/site"
@@ -11,7 +12,12 @@ import { site } from "@/lib/site"
    build does that. What can go wrong without the build noticing is checked
    here, from the files as text: a network or a message the docs do not
    cover, a page its folder's menu leaves out, and a link to a page or a
-   heading that is not there. */
+   heading that is not there.
+
+   A page is written in English, and its translation is a file beside it
+   with the language before the ending: facebook.mdx and facebook.hi.mdx
+   (lib/docs.ts). The English pages are checked as before; a translation
+   is checked against its English page. */
 
 const root = join(process.cwd(), "content/docs")
 
@@ -23,7 +29,15 @@ function files(dir = root): string[] {
   })
 }
 
-const pages = files().filter((file) => file.endsWith(".mdx"))
+const others = locales.filter((locale) => locale !== defaultLocale)
+const translated = new RegExp(`\\.(${others.join("|")})\\.(mdx|json)$`)
+/** The language a file is a translation into, or null for an English file. */
+const languageOf = (file: string) => file.match(translated)?.[1] ?? null
+/** The English file a translation is of. */
+const original = (file: string) => file.replace(translated, ".$2")
+
+const pages = files().filter((file) => file.endsWith(".mdx") && !languageOf(file))
+const translations = files().filter((file) => languageOf(file))
 const read = (file: string) => readFileSync(join(root, file), "utf8")
 
 /** A page's address: publish/connect/index.mdx is /docs/publish/connect. */
@@ -40,7 +54,12 @@ const slug = (heading: string) =>
     .trim()
     .replace(/\s/g, "-")
 
-const headings = (file: string) => [...read(file).matchAll(/^#{2,4} (.+)$/gm)].map((match) => slug(match[1]))
+/** The ids of a page's headings. A heading can name its own, "## Title [#id]": a translation does, to keep the English one. */
+const headings = (file: string) =>
+  [...read(file).matchAll(/^#{2,4} (.+)$/gm)].map((match) => match[1].match(/\[#([^\]]+)\]\s*$/)?.[1] ?? slug(match[1]))
+
+/** The addresses a page links to. */
+const linksOf = (file: string) => [...read(file).matchAll(/(?:\]\(|href=")(\/docs[^)"\s]*)/g)].map((match) => match[1])
 
 describe("the docs about connecting", () => {
   it("have a page and a line for every network", () => {
@@ -72,13 +91,14 @@ describe("the docs about connecting", () => {
 
 describe("the docs' menus", () => {
   const folders = files().filter((file) => file.endsWith("meta.json"))
+  const english = (name: string) => !languageOf(name)
 
   it("list every page in its folder, and nothing that is not there", () => {
     for (const meta of folders) {
       const folder = meta.replace(/\/?meta\.json$/, "")
       const listed = JSON.parse(read(meta)).pages as string[]
       const present = readdirSync(join(root, folder))
-        .filter((name) => name !== "meta.json")
+        .filter((name) => name !== "meta.json" && english(name))
         .map((name) => name.replace(/\.mdx$/, ""))
       expect(listed.toSorted(), `content/docs/${meta}`).toEqual(present.toSorted())
     }
@@ -97,8 +117,7 @@ describe("links in the docs", () => {
 
   it("lead to pages and headings that exist", () => {
     for (const page of pages) {
-      const links = [...read(page).matchAll(/(?:\]\(|href=")(\/docs[^)"\s]*)/g)].map((match) => match[1])
-      for (const link of links) {
+      for (const link of linksOf(page)) {
         const [path, anchor] = link.split("#")
         const target = byAddress.get(path)
         expect(target, `${page} links to ${link}`).toBeDefined()
@@ -112,6 +131,40 @@ describe("links in the docs", () => {
       const front = read(page).match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ""
       expect(front, `${page} has no title`).toMatch(/^title: .+$/m)
       expect(front, `${page} has no description`).toMatch(/^description: .+$/m)
+    }
+  })
+})
+
+describe("the docs in other languages", () => {
+  it("are translations of a page or a menu that exists", () => {
+    for (const file of translations) expect(existsSync(join(root, original(file))), `content/docs/${file}`).toBe(true)
+  })
+
+  it("keep every heading's id, so that a link to a heading works in each language", () => {
+    for (const file of translations.filter((file) => file.endsWith(".mdx"))) {
+      expect(headings(file), `content/docs/${file}`).toEqual(headings(original(file)))
+    }
+  })
+
+  it("link to the same pages and draw the same messages as the English page", () => {
+    const messages = (file: string) => [...read(file).matchAll(/<Message code="([^"]+)"/g)].map((match) => match[1])
+    for (const file of translations.filter((file) => file.endsWith(".mdx"))) {
+      expect(linksOf(file).toSorted(), `content/docs/${file}`).toEqual(linksOf(original(file)).toSorted())
+      expect(messages(file), `content/docs/${file}`).toEqual(messages(original(file)))
+    }
+  })
+
+  it("have a title and a description", () => {
+    for (const file of translations.filter((file) => file.endsWith(".mdx"))) {
+      const front = read(file).match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ""
+      expect(front, `${file} has no title`).toMatch(/^title: .+$/m)
+      expect(front, `${file} has no description`).toMatch(/^description: .+$/m)
+    }
+  })
+
+  it("list the same pages in a folder's menu", () => {
+    for (const file of translations.filter((file) => file.endsWith(".json"))) {
+      expect(JSON.parse(read(file)).pages, `content/docs/${file}`).toEqual(JSON.parse(read(original(file))).pages)
     }
   })
 })

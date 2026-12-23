@@ -1,0 +1,15 @@
+{
+  "englishOnly": "本页面为英文，以英文文本为准。",
+  "page": {
+    "lastUpdated": "最后更新：{date}"
+  },
+  "privacy": {
+    "metaDescription": "{site} 保存哪些与你有关的信息、为什么保存，以及如何要求删除。"
+  },
+  "terms": {
+    "metaDescription": "使用 {site} 时你所同意的条款。"
+  },
+  "dataDeletion": {
+    "metaDescription": "如何删除 {site} 保存的与你有关的信息，以及如何取消它对你社交账号的访问权限。"
+  }
+}

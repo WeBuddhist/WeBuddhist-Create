@@ -1,11 +1,12 @@
 "use client"
 
 import { useId, useRef, type KeyboardEvent, type PointerEvent } from "react"
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
 import { CoverView, placed, type Whole } from "@/components/storybook/opening"
 import type { MediaView } from "@/lib/media-rules"
-import { COVER_LINES, type Cover, type CoverLine, type Place } from "@/lib/storybook/rules"
+import type { Cover, CoverLine, Place } from "@/lib/storybook/rules"
 
 type Point = Pick<Place, "x" | "y">
 type Drag = { line: CoverLine; pointer: number; from: { x: number; y: number }; start: Point; room: Point; now: Point }
@@ -40,6 +41,7 @@ export function CoverPlacer({
   onPlace: (line: CoverLine, point: Point, field: string | null) => void
   onFit: (fit: number) => void
 }) {
+  const t = useTranslations("storybook.coverPlacer")
   const help = useId()
   const drag = useRef<Drag | null>(null)
   const middleX = useRef<HTMLDivElement>(null)
@@ -115,7 +117,7 @@ export function CoverPlacer({
         handle={(line) => ({
           role: "button",
           tabIndex: 0,
-          "aria-label": `Move the ${COVER_LINES.find(({ key }) => key === line)!.name}`,
+          "aria-label": t(`move.${line}`),
           "aria-describedby": help,
           "aria-pressed": chosen === line,
           onFocus: () => onChoose(line),
@@ -135,7 +137,7 @@ export function CoverPlacer({
       <div ref={middleX} hidden aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-primary" />
       <div ref={middleY} hidden aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-primary" />
       <p id={help} hidden>
-        Drag to place it, or use the arrow keys. With Shift it moves further.
+        {t("help")}
       </p>
     </div>
   )

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 
 import { WarningCircleIcon } from "@/components/icons"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -42,19 +43,19 @@ type Props = {
    padding is the "Post" label's line (text-xs, leading-snug) and the gap
    under it (Field's gap-2). */
 export function NetworkTabs({ networks, chosen, body, media, hasAccounts, onOverride, onOption }: Props) {
+  const t = useTranslations("publish.networkTabs")
   const [tab, setTab] = useState<string | null>(null)
   // The tab last picked, while its network is still chosen; otherwise the first.
   const active = networks.some((network) => network.id === tab) ? tab : networks[0]?.id
 
   return (
     <aside
-      aria-label="How it will look on each network"
+      aria-label={t("label")}
       className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:pt-[calc(var(--text-xs)*var(--leading-snug)+var(--spacing)*2)]"
     >
       {networks.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          {hasAccounts ? "Choose an account and" : "Once an account is connected and chosen"} its network appears here: a preview, its own
-          wording if it needs one, and anything it will not accept.
+          {t(hasAccounts ? "emptyChoose" : "emptyConnect")}
         </p>
       ) : (
         <Tabs value={active} onValueChange={(value) => setTab(String(value))}>
@@ -66,7 +67,7 @@ export function NetworkTabs({ networks, chosen, body, media, hasAccounts, onOver
                 {blocked ? (
                   <>
                     <WarningCircleIcon aria-hidden className="size-3.5 text-destructive" />
-                    <span className="sr-only">has a problem</span>
+                    <span className="sr-only">{t("problem")}</span>
                   </>
                 ) : null}
               </TabsTrigger>

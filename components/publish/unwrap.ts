@@ -1,6 +1,6 @@
 import { isRedirectError } from "next/dist/client/components/redirect-error"
 
-import type { ActionResult } from "@/app/studio/publish/actions"
+import type { ActionResult } from "@/app/[locale]/studio/publish/actions"
 
 /* What a mutation makes of an action's answer. A refusal becomes an error
    carrying the action's own words, for the page to show.

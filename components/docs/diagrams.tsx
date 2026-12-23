@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { LogoMark } from "@/components/home/logo"
 import { ArrowRightIcon, CheckCircleIcon, XCircleIcon } from "@/components/icons"
@@ -7,6 +8,7 @@ import { NetworkMark } from "@/components/publish/network-mark"
 import { DOCS_CONNECT_PATH, connects } from "@/components/docs/networks"
 import { allRules } from "@/lib/publish/registry"
 import { cn } from "@/lib/utils"
+import type { Messages } from "@/messages"
 
 /* The pictures the docs draw. They are markup, not images: the words in
    them are read, selected and translated like any others, they follow the
@@ -40,17 +42,19 @@ const LANES = "sm:grid sm:grid-cols-[minmax(0,1fr)_1.75rem_minmax(0,1fr)]"
  * (Instagram's is Meta, YouTube's is Google).
  */
 export function Flow({ network, on, caption, children }: { network: string; on: string; caption?: ReactNode; children: ReactNode }) {
+  const t = useTranslations("docs.diagrams")
+
   return (
     <Figure caption={caption}>
       <div aria-hidden className={cn("hidden border-b text-xs font-medium text-muted-foreground", LANES)}>
         <div className="flex items-center gap-2 px-4 py-2.5">
           <LogoMark className="size-4" />
-          In the studio
+          {t("inStudio")}
         </div>
         <div />
         <div className="flex items-center gap-2 px-4 py-2.5">
           <NetworkMark network={network} className="size-4" />
-          On {on}
+          {t("onNetwork", { name: on })}
         </div>
       </div>
       <ol
@@ -69,7 +73,9 @@ export function Flow({ network, on, caption, children }: { network: string; on: 
 
 /** One step of a Flow. `at` is "studio", or the name of the other side as its Flow gives it (`on`). */
 export function Hop({ at, title, children }: { at: string; title: string; children?: ReactNode }) {
+  const t = useTranslations("docs.diagrams")
   const studio = at === "studio"
+
   return (
     <li className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 [counter-increment:hop] sm:col-span-3 sm:grid-cols-subgrid sm:gap-x-0">
       <span
@@ -86,7 +92,7 @@ export function Hop({ at, title, children }: { at: string; title: string; childr
       >
         {/* Where the step happens. Beside each other the lanes say it; a
             screen reader and a phone are told in words. */}
-        <p className="text-xs text-muted-foreground sm:sr-only">{studio ? "In the studio" : `On ${at}`}</p>
+        <p className="text-xs text-muted-foreground sm:sr-only">{studio ? t("inStudio") : t("onNetwork", { name: at })}</p>
         <p className="text-sm font-medium">{title}</p>
         {children ? (
           <div className="mt-1 text-sm leading-normal text-pretty text-muted-foreground [&_p]:mt-0 [&_p]:text-sm">{children}</div>
@@ -105,13 +111,15 @@ export function Fits({ children }: { children: ReactNode }) {
 
 /** One tile of Fits. `ok` marks what works; the rest is drawn as set aside. `status` replaces the words beside the mark. */
 export function Fit({ ok = false, status, title, children }: { ok?: boolean; status?: string; title: string; children?: ReactNode }) {
+  const t = useTranslations("docs.diagrams")
   const Mark = ok ? CheckCircleIcon : XCircleIcon
+
   return (
     <li className={cn("flex flex-col gap-1 rounded-lg border p-4", ok ? "bg-card" : "border-dashed bg-muted/40")}>
       {/* The mark and the words say the same thing: neither colour nor shape is left to say it alone. */}
       <p className={cn("flex items-center gap-1.5 text-xs font-medium", ok ? "text-foreground" : "text-muted-foreground")}>
         <Mark aria-hidden className="size-4 shrink-0" />
-        {status ?? (ok ? "Can be connected" : "Cannot be connected")}
+        {status ?? (ok ? t("canConnect") : t("cannotConnect"))}
       </p>
       <p className={cn("mt-1 font-medium", !ok && "text-muted-foreground")}>{title}</p>
       {children ? (
@@ -133,16 +141,23 @@ const GAP = 8 // between rows (gap-2)
  * The networks are the studio's own list, so a new one appears here.
  */
 export function Networks({ caption }: { caption?: ReactNode }) {
+  const t = useTranslations("docs")
   const height = allRules.length * ROW + (allRules.length - 1) * GAP
   const middle = height / 2
+  // What the studio connects to on a network, in the page's language. A
+  // network the messages do not have yet keeps its English line.
+  const connectsTo = (id: string) => {
+    const key = `networks.${id as keyof Messages["docs"]["networks"]}` as const
+    return t.has(key) ? t(key) : connects[id]
+  }
 
   return (
     <Figure caption={caption} className="p-4 sm:grid sm:grid-cols-[minmax(0,13rem)_3.5rem_minmax(0,1fr)] sm:items-center sm:p-6">
       <div className="flex items-center gap-3 rounded-lg border bg-stage-card p-3 max-sm:mb-3">
         <LogoMark className="size-8" />
         <p className="text-sm leading-snug">
-          <span className="block font-medium">One post</span>
-          <span className="block text-muted-foreground">written in the studio</span>
+          <span className="block font-medium">{t("diagrams.onePost")}</span>
+          <span className="block text-muted-foreground">{t("diagrams.writtenInStudio")}</span>
         </p>
       </div>
 
@@ -162,27 +177,28 @@ export function Networks({ caption }: { caption?: ReactNode }) {
       </svg>
 
       <ul className="flex flex-col gap-2">
-        {allRules.map((rules) => (
-          <li key={rules.id}>
-            <Link
-              prefetch
-              href={`${DOCS_CONNECT_PATH}/${rules.id}`}
-              className="group flex min-h-14 items-center gap-3 rounded-lg border bg-stage-card px-3 py-2 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-background focus-visible:outline-2 sm:h-14 sm:py-0"
-            >
-              <NetworkMark network={rules.id} className="size-5" />
-              <span className="flex min-w-0 flex-1 flex-col text-sm leading-snug">
-                <span className="font-medium">{rules.name}</span>
-                {connects[rules.id] ? (
-                  <span className="text-xs leading-tight text-pretty text-muted-foreground sm:line-clamp-2">{connects[rules.id]}</span>
-                ) : null}
-              </span>
-              <ArrowRightIcon
-                aria-hidden
-                className="size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground"
-              />
-            </Link>
-          </li>
-        ))}
+        {allRules.map((rules) => {
+          const line = connectsTo(rules.id)
+          return (
+            <li key={rules.id}>
+              <Link
+                prefetch
+                href={`${DOCS_CONNECT_PATH}/${rules.id}`}
+                className="group flex min-h-14 items-center gap-3 rounded-lg border bg-stage-card px-3 py-2 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-background focus-visible:outline-2 sm:h-14 sm:py-0"
+              >
+                <NetworkMark network={rules.id} className="size-5" />
+                <span className="flex min-w-0 flex-1 flex-col text-sm leading-snug">
+                  <span className="font-medium">{rules.name}</span>
+                  {line ? <span className="text-xs leading-tight text-pretty text-muted-foreground sm:line-clamp-2">{line}</span> : null}
+                </span>
+                <ArrowRightIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground"
+                />
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </Figure>
   )

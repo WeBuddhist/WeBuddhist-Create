@@ -1,11 +1,21 @@
+import type { Metadata } from "next"
 import type { ReactNode } from "react"
+import { useFormatter, useLocale, useTranslations } from "next-intl"
+import { getTranslations } from "next-intl/server"
 
-import { legal } from "@/lib/site"
+import { defaultLocale } from "@/i18n/locales"
+import { legal, site } from "@/lib/site"
 
 /* The frame of a legal page: its title, when it last changed, then the
    text. The text is written as plain headings, paragraphs and lists; the
    one class string below is what sets them, so the three pages read alike
-   and none of them carries styling of its own. */
+   and none of them carries styling of its own.
+
+   The text itself is the organisation's and is in English in every
+   language: the pages hold it, not the messages. What this frame says
+   around it is translated, and in another language it says, in one quiet
+   line, that the page is in English and that the English is what
+   applies. */
 
 const text =
   "text-base leading-relaxed text-pretty " +
@@ -17,12 +27,41 @@ const text =
   "[&_a]:font-medium [&_a]:underline [&_a]:decoration-border [&_a]:underline-offset-4 [&_a]:outline-offset-4 [&_a]:outline-primary " +
   "[&_a]:transition-colors [&_a]:duration-150 [&_a:hover]:decoration-foreground [&_a:focus-visible]:outline-2 [&_a]:break-words"
 
+/** What a legal page is called and what it is about, for its tab and for
+    a search result, in the reader's language. `id` is the page's in
+    lib/site.ts; its name is the one every link to it uses (common.legal). */
+export async function legalMetadata(id: (typeof legal.pages)[number]["id"]): Promise<Metadata> {
+  const t = await getTranslations()
+  const page = legal.pages.find((candidate) => candidate.id === id)
+  return {
+    alternates: page ? { canonical: page.href } : undefined,
+    title: `${t(`common.legal.${id}`)} · ${site.name}`,
+    description: t(`legal.${id}.metaDescription`, { site: site.name }),
+  }
+}
+
+/** The day the pages last changed. `legal.updated` is written the English
+    way ("16 December 2026") and English shows it as written; another
+    language writes the same day its own way. */
+function useUpdated(): string {
+  const locale = useLocale()
+  const format = useFormatter()
+  if (locale === defaultLocale) return legal.updated
+  const day = new Date(`${legal.updated} UTC`)
+  return Number.isNaN(day.getTime()) ? legal.updated : format.dateTime(day, { dateStyle: "long", timeZone: "UTC" })
+}
+
 export function LegalPage({ title, lead, children }: { title: string; lead: ReactNode; children: ReactNode }) {
+  const t = useTranslations("legal")
+  const english = useLocale() === defaultLocale
+  const updated = useUpdated()
+
   return (
     <article className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
       <header>
         <h1 className="text-3xl leading-[1.1] font-heading font-semibold tracking-tight text-balance sm:text-4xl">{title}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">Last updated {legal.updated}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{t("page.lastUpdated", { date: updated })}</p>
+        {english ? null : <p className="mt-1 text-sm text-pretty text-muted-foreground">{t("englishOnly")}</p>}
         <p className="mt-6 text-lg leading-relaxed text-pretty text-muted-foreground">{lead}</p>
       </header>
       <div className={text}>{children}</div>
