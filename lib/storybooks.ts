@@ -8,7 +8,7 @@ import type { FrameJob } from "@/lib/frames"
 import { framesOf } from "@/lib/frames"
 import * as media from "@/lib/media"
 import type { MediaView } from "@/lib/media-rules"
-import { DRAW_TIMEOUT_MS, isFormat, MAX_IMAGES_PER_DAY, MAX_REFERENCE_SHEETS, scenes } from "@/lib/script/rules"
+import { DRAW_TIMEOUT_MS, isFormat, MAX_REFERENCE_SHEETS, scenes } from "@/lib/script/rules"
 import { bookFrom, bookSchema, MAX_COVER_NOTES, picturesIn, unpicturedScenes, type Book, type CoverDrawing } from "@/lib/storybook/rules"
 import { readingsOf, type Reading } from "@/lib/voice"
 
@@ -37,7 +37,6 @@ export class StorybookError extends Error {
   }
 }
 
-const DAY_MS = 24 * 60 * 60_000
 const GONE = "That storybook is not here any more."
 const MAX_BOOKS = 200
 
@@ -222,10 +221,6 @@ export async function startCover(db: Db, userId: string, id: string, notes: stri
   if (!script?.style || !script.palette)
     throw new StorybookError(
       "The story this book was made from is gone, and a new cover is drawn in its look. Choose one of the book's pictures instead.",
-    )
-  if ((await media.countGeneratedSince(db, userId, new Date(now.getTime() - DAY_MS))) >= MAX_IMAGES_PER_DAY)
-    throw new StorybookError(
-      `You have drawn ${MAX_IMAGES_PER_DAY} pictures in the last day, which is the most the studio can draw for one creator. Try again tomorrow.`,
     )
 
   await db.transaction(async (tx) => {

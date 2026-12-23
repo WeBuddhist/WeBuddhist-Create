@@ -29,8 +29,6 @@ export function durationLabel(seconds: number): string {
 export const MAX_PROMPT_LENGTH = 2_000
 export const MAX_TITLE_LENGTH = 150
 export const MAX_BODY_LENGTH = 40_000
-/** How many scripts one creator may have written in any 24 hours. */
-export const MAX_RUNS_PER_DAY = 30
 /** A run that has not finished after this long was cut off (a deploy, a crash) and counts as failed. */
 export const RUN_TIMEOUT_MS = 10 * 60_000
 
@@ -162,8 +160,6 @@ export const MAX_CHARACTER_NAME_LENGTH = 80
 export const MAX_CHARACTER_TEXT_LENGTH = 1_000
 export const MAX_STYLE_LENGTH = 1_500
 export const MAX_PALETTE_LENGTH = 600
-/** How many pictures one creator may have drawn in any 24 hours, sheets and frames together. */
-export const MAX_IMAGES_PER_DAY = 60
 /** A drawing that has not finished after this long was cut off and counts as failed. */
 export const DRAW_TIMEOUT_MS = 5 * 60_000
 /** How often the scenes waiting their turn in a run are marked as still waiting, so that DRAW_TIMEOUT_MS does not count the wait. */
@@ -513,8 +509,6 @@ export const isVoice = (value: string): value is Voice => VOICES.some((voice) =>
 
 /** Where a scene's recording stands. */
 export type ClipStatus = "recording" | "recorded" | "failed"
-/** How many clips the studio records for one creator in 24 hours. */
-export const MAX_CLIPS_PER_DAY = 60
 /** How many clips of one request are recorded at the same time, as FRAMES_AT_ONCE. */
 export const CLIPS_AT_ONCE = 3
 /** The most words of one scene the voice model is given at once. */

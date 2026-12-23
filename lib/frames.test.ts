@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import {
@@ -19,7 +18,7 @@ import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
 import { failFrame, finishFrame, keepFramesWaiting, FrameError, notePrompt, referenceSheets, removeFrame, startFrames } from "@/lib/frames"
 import { cleanUpMedia } from "@/lib/media"
-import { MAX_IMAGES_PER_DAY, MAX_REFERENCE_SHEETS, type Brief } from "@/lib/script/rules"
+import { MAX_REFERENCE_SHEETS, type Brief } from "@/lib/script/rules"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
 import { creditsLeft, setCredits } from "@/tests/credits"
@@ -171,19 +170,6 @@ describe("starting the frames", () => {
     await finishFrame(db(), tenzin, first.frameId, picture(), "p", later(2))
     await failFrame(db(), second.frameId, "The picture model answered without a picture.", later(2))
     expect(await creditsLeft(tenzin)).toBe(PRICES.frame * 2 - 1)
-  })
-
-  it("stops at the day's limit of pictures, counting the scenes asked for and those being drawn", async () => {
-    // A day's pictures are more than a new creator's credits draw: this one has no limit.
-    await db().update(users).set({ creditsUnlimited: true }).where(eq(users.id, tenzin))
-    const id = await story(tenzin)
-    for (let index = 0; index < MAX_IMAGES_PER_DAY - 1; index++) {
-      const [job] = await startFrames(db(), tenzin, id, [1], later(index))
-      await finishFrame(db(), tenzin, job.frameId, picture(), "p", later(index))
-    }
-    await expect(startFrames(db(), tenzin, id, null, later(MAX_IMAGES_PER_DAY))).rejects.toThrow(/1 is left/)
-    await expect(startFrames(db(), tenzin, id, [2], later(MAX_IMAGES_PER_DAY))).resolves.toHaveLength(1)
-    await expect(startFrames(db(), tenzin, id, [3], later(MAX_IMAGES_PER_DAY))).rejects.toThrow(/most the studio can draw/)
   })
 })
 

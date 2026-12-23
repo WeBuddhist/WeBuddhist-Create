@@ -10,8 +10,7 @@ import type { Voice } from "@/lib/script/rules"
 /* The voice agent: the one that reads aloud. It is given the words of one
    scene, the script's language and the voice the creator chose, and
    answers with one sound clip and how long it plays. Each call is one
-   clip; the caller stores it (lib/voice.ts) and counts it against the
-   creator's day (lib/script/rules.ts, MAX_CLIPS_PER_DAY). */
+   clip; the caller stores it (lib/voice.ts). */
 
 export type Spoken = {
   bytes: Uint8Array

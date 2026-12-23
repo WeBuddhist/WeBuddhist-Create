@@ -6,8 +6,6 @@ import {
   DEFAULT_LONGEST,
   isLongest,
   MAX_NOTE_LENGTH,
-  MAX_PROPOSALS_PER_DAY,
-  MAX_SOURCES_PER_DAY,
   MAX_SOURCE_MS,
   MAX_STEP_ATTEMPTS,
   MAX_TITLE_LENGTH,
@@ -49,8 +47,7 @@ import * as media from "@/lib/media"
    or moved meanwhile is left alone.
 
    A source the creator deletes loses its files, its transcript and its
-   clips at once and keeps its row for a day, because the day's allowance
-   is counted from the rows.
+   clips at once; its row goes with the hourly tidying a day later.
 
    Credits (lib/credits.ts). Handing a source over takes two spends: the
    writing down, priced by the talk's length, and the first proposal.
@@ -71,28 +68,6 @@ async function ownSource(db: Pick<Db, "select">, userId: string, sourceId: strin
   return source
 }
 
-/** How many of the creator's videos the studio began listening to since `since`. Deleted ones count. */
-async function listenedSince(db: Pick<Db, "select">, userId: string, since: Date): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(clipperSources)
-    .where(and(eq(clipperSources.userId, userId), sql`${clipperSources.proposedAt}[1] > ${since.toISOString()}::timestamptz`))
-  return row?.count ?? 0
-}
-
-/** How many times clips were proposed for the creator since `since`, over all their videos. */
-async function proposedSince(db: Pick<Db, "select">, userId: string, since: Date): Promise<number> {
-  const [row] = await db
-    .select({
-      count: sql<number>`coalesce(sum((select count(*) from unnest(${clipperSources.proposedAt}) as asked(at) where asked.at > ${since.toISOString()}::timestamptz)), 0)::int`,
-    })
-    .from(clipperSources)
-    .where(eq(clipperSources.userId, userId))
-  return row?.count ?? 0
-}
-
-const tooManyToday = `The studio takes ${MAX_SOURCES_PER_DAY} videos from one creator in a day, and you have brought that many. Try again tomorrow.`
-
 export type SourceRequest = {
   filename: string
   mime: string
@@ -109,9 +84,7 @@ export type SourceRequest = {
 export async function openSource(db: Db, userId: string, request: SourceRequest, now = new Date()) {
   const refusal = refusalForSource({ type: request.mime, size: request.bytes }, request.durationMs)
   if (refusal) throw new ClipperError(refusal)
-  // Asked here as well as when listening begins, so that nobody sends up an hour of video to be told no.
-  if ((await listenedSince(db, userId, new Date(now.getTime() - DAY_MS))) >= MAX_SOURCES_PER_DAY) throw new ClipperError(tooManyToday)
-  // The same for credits: nothing is taken until the sound has arrived, but a creator who could not pay is told now.
+  // Nothing is taken until the sound has arrived, but a creator who could not pay is told now, before sending up an hour of video.
   await assertCanAfford(db, userId, listeningCredits(request.durationMs ?? null, null))
 
   const upload = await media.createUpload(db, userId, request, "source")
@@ -178,11 +151,6 @@ export async function startListening(db: Db, userId: string, sourceId: string, n
   if (source.status === "ready") throw new ClipperError("This video has been written down already. Reload the page.")
   const sound = source.soundAssetId ? await soundOf(db, source) : null
   if (!sound) throw new ClipperError("The sound of this video did not arrive. Bring the video again.")
-  // A video listened to before counts already; only a new one takes from the day's videos.
-  const since = new Date(now.getTime() - DAY_MS)
-  if (source.proposedAt.length === 0 && (await listenedSince(db, userId, since)) >= MAX_SOURCES_PER_DAY)
-    throw new ClipperError(tooManyToday)
-  if (source.proposedAt.length > 0) await assertProposalsLeft(db, userId, since)
   await db.transaction(async (tx) => {
     const handed = await tx
       .update(clipperSources)
@@ -223,13 +191,6 @@ function listeningCredits(durationMs: number | null, soundBytes: number | null):
   return transcriptCredits(Math.min(measured ?? worked, MAX_SOURCE_MS)) + PRICES.clips
 }
 
-async function assertProposalsLeft(db: Pick<Db, "select">, userId: string, since: Date) {
-  if ((await proposedSince(db, userId, since)) >= MAX_PROPOSALS_PER_DAY)
-    throw new ClipperError(
-      `Clips have been proposed for you ${MAX_PROPOSALS_PER_DAY} times in the last day, which is the most the studio does for one creator. Try again tomorrow.`,
-    )
-}
-
 /* Sends a source back to choosing: the same transcript is read again,
    with what the creator now asks for. The clips they changed, marked
    themselves or had made stay (clips.ts, replaceProposals). */
@@ -243,7 +204,6 @@ export async function proposeAgain(
   const source = await ownSource(db, userId, sourceId)
   if (source.status === "choosing") return
   if (source.status !== "ready") throw new ClipperError("This video has not been written down yet.")
-  await assertProposalsLeft(db, userId, new Date(now.getTime() - DAY_MS))
   await db.transaction(async (tx) => {
     const sent = await tx
       .update(clipperSources)
@@ -329,15 +289,14 @@ async function videoOf(db: Pick<Db, "select">, source: ClipperSourceRow): Promis
 }
 
 /** One source as its page shows it, or null when it is not the creator's or is gone. */
-export async function getSource(db: Pick<Db, "select">, userId: string, sourceId: string, now = new Date()): Promise<SourceView | null> {
+export async function getSource(db: Pick<Db, "select">, userId: string, sourceId: string): Promise<SourceView | null> {
   const [source] = await db.select().from(clipperSources).where(own(userId, sourceId)).limit(1)
   if (!source) return null
-  const [clips, video, [heard], sound, proposed] = await Promise.all([
+  const [clips, video, [heard], sound] = await Promise.all([
     listClips(db, source.id).then((rows) => clipViews(db, rows)),
     videoOf(db, source),
     db.select({ id: clipperTranscripts.sourceId }).from(clipperTranscripts).where(eq(clipperTranscripts.sourceId, source.id)),
     soundOf(db, source),
-    proposedSince(db, userId, new Date(now.getTime() - DAY_MS)),
   ])
   return {
     ...summaryOf(source, clips.length),
@@ -348,7 +307,6 @@ export async function getSource(db: Pick<Db, "select">, userId: string, sourceId
     heard: !!heard,
     retryable: source.status === "failed" && !!sound,
     clips,
-    proposalsLeft: Math.max(0, MAX_PROPOSALS_PER_DAY - proposed),
   }
 }
 
@@ -541,8 +499,8 @@ export const triedEnough = (source: Pick<ClipperSourceRow, "attempts">) => sourc
 
 /* The hourly tidying. A source still waiting for its sound after a day
    was abandoned (a closed tab, a browser that could not read the video):
-   it is deleted as its creator would. A deleted source's row goes once
-   the day it counted towards is over. */
+   it is deleted as its creator would. A deleted source's row goes a day
+   after it was deleted. */
 export async function cleanUpSources(db: Db, now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - DAY_MS)
   const abandoned = await db

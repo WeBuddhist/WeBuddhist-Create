@@ -398,7 +398,7 @@ function Answer({ turn, busy, closed, onAgain, onAnother, onWrite, onRevise }: A
   const planned = turn.stage === "brief" ? (turn.brief ?? script?.brief ?? null) : null
   // Out of hearing and not yet saved: there is nothing sure to show but that it goes on.
   const away = turn.phase === "lost" && !written && !planned && failure === null
-  // Turned away before anything was done: over the day's limit, a run already going, no connection.
+  // Turned away before anything was done: no credits left, a run already going, no connection.
   const refused = turn.phase === "failed" && turn.searches.length === 0 && turn.text === ""
 
   return (

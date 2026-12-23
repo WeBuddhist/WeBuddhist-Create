@@ -21,8 +21,8 @@ import { MAX_PROMPT_LENGTH } from "@/lib/script/rules"
    answer with a message instead.
 
    Nothing is saved: a search lives on the page that asked for it, and a
-   creator who leaves the page ends it. No run is counted against a day's
-   limit either; a search is a few short rounds of a cheap model. It takes
+   creator who leaves the page ends it. A search is a few short rounds of
+   a cheap model. It takes
    a credit as it begins (lib/credits.ts), kept under an id made here since
    a search has no row, and the credit comes back when the search fails. A
    search the creator walked away from keeps it. */

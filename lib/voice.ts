@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, gt, inArray, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, or } from "drizzle-orm"
 
 import { charge, refundQuietly } from "@/lib/credits"
 import type { Db } from "@/lib/db"
@@ -11,7 +11,6 @@ import {
   DEFAULT_VOICE,
   DRAW_TIMEOUT_MS,
   isVoice,
-  MAX_CLIPS_PER_DAY,
   MAX_NARRATION_LENGTH,
   plainText,
   scenes,
@@ -40,8 +39,6 @@ export class VoiceError extends Error {
     this.name = "VoiceError"
   }
 }
-
-const DAY_MS = 24 * 60 * 60_000
 
 /** A recording that never reported back reads as failed (DRAW_TIMEOUT_MS, the same as a drawing). */
 export const clipStatusOf = (row: Pick<ScriptAudioRow, "status" | "updatedAt">, now: Date): ClipStatus =>
@@ -95,28 +92,6 @@ export async function startClips(
     throw new VoiceError(
       wanted.length === 1 ? "That scene is being recorded. Wait for it to finish." : "Those scenes are being recorded already.",
     )
-
-  // The day's clips: those recorded, and those being recorded now for any of the creator's scripts.
-  const recorded = await media.countGeneratedSince(db, userId, new Date(now.getTime() - DAY_MS), "audio")
-  const [pending] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(scriptAudio)
-    .innerJoin(scripts, eq(scripts.id, scriptAudio.scriptId))
-    .where(
-      and(
-        eq(scripts.userId, userId),
-        eq(scriptAudio.status, "recording"),
-        gt(scriptAudio.updatedAt, new Date(now.getTime() - DRAW_TIMEOUT_MS)),
-      ),
-    )
-  const left = MAX_CLIPS_PER_DAY - recorded - (pending?.count ?? 0)
-  if (left < toRead.length) {
-    throw new VoiceError(
-      left <= 0
-        ? `You have recorded, or are recording, ${MAX_CLIPS_PER_DAY} scenes in the last day, which is the most the studio can record for one creator. Try again tomorrow.`
-        : `${toRead.length} scenes would take you past the ${MAX_CLIPS_PER_DAY} recordings the studio makes for one creator in a day: ${left} ${left === 1 ? "is" : "are"} left. Record fewer scenes now, or try again tomorrow.`,
-    )
-  }
 
   // Every recording takes its credit as its row is opened, or none is opened.
   const rows = await db.transaction(async (tx) => {

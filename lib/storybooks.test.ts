@@ -7,7 +7,7 @@ import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
 import { finishFrame, removeFrame, startFrames } from "@/lib/frames"
 import { cleanUpMedia, deleteAsset } from "@/lib/media"
-import { MAX_IMAGES_PER_DAY, type Brief } from "@/lib/script/rules"
+import type { Brief } from "@/lib/script/rules"
 import { approveLook, deleteScript, finishBrief, finishScript, getScript, startFromBrief, startScript } from "@/lib/scripts"
 import { resetStorage } from "@/lib/storage"
 import { readingFor, type Book } from "@/lib/storybook/rules"
@@ -282,7 +282,7 @@ describe("a new cover", () => {
     expect(s3.objects.size).toBe(2)
   })
 
-  it("is refused without the story, for someone else, without the credits, and past the day's pictures", async () => {
+  it("is refused without the story, for someone else, and without the credits", async () => {
     const scriptId = await story(tenzin)
     const id = await createStorybook(db(), tenzin, scriptId, now)
     await expect(startCover(db(), pema, id, "", now)).rejects.toThrow(/not here any more/)
@@ -290,17 +290,7 @@ describe("a new cover", () => {
     await expect(startCover(db(), tenzin, id, "", now)).rejects.toThrow(OutOfCredits)
     expect(await read(id)).toMatchObject({ coverStatus: "none" })
     await setCredits(tenzin, STARTING_CREDITS)
-    const at = new Date()
-    const [one] = await db().select().from(mediaAssets)
-    const rows = Array.from({ length: MAX_IMAGES_PER_DAY }, (_, index) => ({
-      ...one,
-      id: undefined,
-      storageKey: `k-${index}`,
-      createdAt: at,
-    }))
-    await db().insert(mediaAssets).values(rows)
-    await expect(startCover(db(), tenzin, id, "", at)).rejects.toThrow(/in the last day/)
     await deleteScript(db(), tenzin, scriptId)
-    await expect(startCover(db(), tenzin, id, "", at)).rejects.toThrow(/is gone/)
+    await expect(startCover(db(), tenzin, id, "", now)).rejects.toThrow(/is gone/)
   })
 })

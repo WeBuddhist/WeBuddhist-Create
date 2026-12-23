@@ -7,7 +7,7 @@ import { PRICES } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
 import { cleanUpMedia } from "@/lib/media"
-import { MAX_IMAGES_PER_DAY, type Brief } from "@/lib/script/rules"
+import type { Brief } from "@/lib/script/rules"
 import {
   approveLook,
   deleteScript,
@@ -306,22 +306,6 @@ describe("a sheet", () => {
     await expect(startSheet(db(), tenzin, id, fox.id, later(1))).rejects.toThrow(OutOfCredits)
     expect((await castOf(tenzin, id, later(1))).characters[0].sheetStatus).toBe("none")
     expect(await creditsLeft(tenzin)).toBe(PRICES.sheet - 1)
-  })
-
-  it("stops at the day's limit of pictures", async () => {
-    // A day's pictures are more than a new creator's credits draw: this one has no limit.
-    await db().update(users).set({ creditsUnlimited: true }).where(eq(users.id, tenzin))
-    const id = await approved(tenzin)
-    const [fox] = (await castOf(tenzin, id)).characters
-    for (let index = 0; index < MAX_IMAGES_PER_DAY; index++) {
-      await startSheet(db(), tenzin, id, fox.id, later(index))
-      await finishSheet(db(), tenzin, fox.id, picture(), later(index))
-    }
-    await expect(startSheet(db(), tenzin, id, fox.id, later(MAX_IMAGES_PER_DAY))).rejects.toThrow(/most the studio can draw/)
-    // Another creator's day is their own.
-    const theirs = await approved(pema)
-    const [hen] = (await castOf(pema, theirs)).characters
-    await expect(startSheet(db(), pema, theirs, hen.id, later(MAX_IMAGES_PER_DAY))).resolves.toBeDefined()
   })
 
   it("goes with its member, and with its script, and is spared by the clean-up while it is kept", async () => {

@@ -15,7 +15,6 @@ import {
   MAX_BODY_LENGTH,
   MAX_PALETTE_LENGTH,
   MAX_PROMPT_LENGTH,
-  MAX_RUNS_PER_DAY,
   MAX_STYLE_LENGTH,
   MAX_TITLE_LENGTH,
   RUN_TIMEOUT_MS,
@@ -175,19 +174,8 @@ async function assertNotRunning(tx: Tx, userId: string, now: Date) {
   if (running) throw new ScriptError("A script of yours is still being written. Wait for it to finish, then start the next.")
 }
 
-/** Refuses the day's run after the limit. A script deleted since still took its run, but its row is gone, so it is not counted. */
-async function assertUnderDayLimit(tx: Tx, userId: string, now: Date) {
-  const [{ runs }] = await tx
-    .select({ runs: count() })
-    .from(scripts)
-    .where(and(eq(scripts.userId, userId), isNull(scripts.copiedFromId), gt(scripts.createdAt, new Date(now.getTime() - 24 * 60 * 60_000))))
-  if (runs >= MAX_RUNS_PER_DAY) {
-    throw new ScriptError(`You have reached ${MAX_RUNS_PER_DAY} scripts in 24 hours. Try again tomorrow.`)
-  }
-}
-
 /** Opens a run: the script's row, `generating`. One at a time for a
-    creator, and no more than MAX_RUNS_PER_DAY in any 24 hours. The row
+    creator. The row
     serves the story's first stage, its brief, and then its script. Each
     stage takes its credits as it opens (lib/credits.ts) and has them
     returned by failScript. */
@@ -200,10 +188,9 @@ export async function startScript(db: Db, userId: string, input: RunInput, now =
   if (!isDuration(input.durationSeconds)) throw new ScriptError("Choose one of the lengths on the slider.")
 
   return db.transaction(async (tx) => {
-    // Two requests from the same creator take turns here, so both cannot slip under the limits.
+    // Two requests from the same creator take turns here, so both cannot start at once.
     await tx.execute(sql`select 1 from ${users} where ${users.id} = ${userId} for update`)
     await assertNotRunning(tx, userId, now)
-    await assertUnderDayLimit(tx, userId, now)
 
     const [row] = await tx
       .insert(scripts)
@@ -287,7 +274,6 @@ export async function reviseScript(db: Db, userId: string, id: string, notes: st
       .limit(1)
     if (!source) throw new ScriptError("Only a finished script of yours can be revised.")
     await assertNotRunning(tx, userId, now)
-    await assertUnderDayLimit(tx, userId, now)
 
     const [row] = await tx
       .insert(scripts)

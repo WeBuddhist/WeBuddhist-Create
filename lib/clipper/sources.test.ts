@@ -13,7 +13,7 @@ import {
   renameClip,
   shapeClip,
 } from "@/lib/clipper/clips"
-import { madeOf, MAX_PROPOSALS_PER_DAY, MAX_SOURCES_PER_DAY, sentences, type ClipView, type Word } from "@/lib/clipper/rules"
+import { madeOf, sentences, type ClipView, type Word } from "@/lib/clipper/rules"
 import {
   cleanUpSources,
   deleteSource,
@@ -192,19 +192,14 @@ describe("bringing a video", () => {
     expect(await db().select().from(mediaAssets)).toHaveLength(1)
   })
 
-  it("refuses what the Clipper does not take, and more videos in a day than it listens to", async () => {
+  it("refuses what the Clipper does not take, and counts no videos against a day", async () => {
     await expect(openSource(db(), userId, { ...video, mime: "video/webm" })).rejects.toThrow(/MP4 and MOV/)
     await expect(openSource(db(), userId, { ...video, durationMs: 80 * 60_000 })).rejects.toThrow(/75 minutes/)
     await expect(openSource(db(), userId, { ...video, bytes: 5_000_000_000 })).rejects.toThrow(/4 GB/)
 
-    const first = await bring()
-    for (let i = 1; i < MAX_SOURCES_PER_DAY; i++) await bring()
-    await expect(openSource(db(), userId, video)).rejects.toThrow(/Try again tomorrow/)
-    // A deleted video still counts towards the day.
-    await deleteSource(db(), userId, first)
-    await expect(openSource(db(), userId, video)).rejects.toThrow(/Try again tomorrow/)
-    // And the next day there is room again.
-    await expect(openSource(db(), userId, video, new Date(Date.now() + 25 * 60 * 60_000))).resolves.toBeTruthy()
+    // Credits are the only measure: a creator who has them brings as many videos as they like.
+    for (let i = 0; i < 8; i++) await bring()
+    await expect(openSource(db(), userId, video)).resolves.toBeTruthy()
   })
 
   it("takes credits for the talk's length and its first proposal as it is handed over, and for a proposal alone after", async () => {
@@ -398,16 +393,6 @@ describe("the clips of a video", () => {
     const clips = (await getSource(db(), userId, sourceId))!.clips
     expect(clips.map((clip) => clip.title)).toEqual(["Kept by the creator", "On generosity", mine.title])
     expect(clips.map((clip) => clip.id)).not.toContain(anger.id)
-  })
-
-  it("are proposed only so many times in a day", async () => {
-    const sourceId = await bring()
-    await runSource(db(), sourceId, services())
-    const stamps = Array.from({ length: MAX_PROPOSALS_PER_DAY }, () => new Date())
-    await db().update(clipperSources).set({ proposedAt: stamps }).where(eq(clipperSources.id, sourceId))
-    expect((await getSource(db(), userId, sourceId))!.proposalsLeft).toBe(0)
-    await expect(proposeAgain(db(), userId, sourceId)).rejects.toThrow(/Try again tomorrow/)
-    await expect(proposeAgain(db(), userId, sourceId, {}, new Date(Date.now() + 25 * 60 * 60_000))).resolves.toBeUndefined()
   })
 })
 

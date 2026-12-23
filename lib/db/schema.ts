@@ -540,8 +540,8 @@ export const clipperSourceStatus = pgEnum("clipper_source_status", ["waiting", "
    browser. A step (listening, choosing) is held under a lease, so a
    worker that vanished is noticed and the step is taken again
    (lib/clipper/worker.ts). A source the creator deleted keeps its row for
-   a day, without its files, because the day's allowance of sources is
-   counted from these rows. Written only in lib/clipper/sources.ts. */
+   a day, without its files, until the hourly tidying removes it. Written
+   only in lib/clipper/sources.ts. */
 export const clipperSources = pgTable(
   "clipper_sources",
   {
@@ -571,7 +571,7 @@ export const clipperSources = pgTable(
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
     /** When the step may next be tried, after a failure. */
     runAt: timestamp("run_at", { withTimezone: true }),
-    /** Each time clips were proposed, for the day's allowance. */
+    /** Each time clips were proposed. */
     proposedAt: timestamp("proposed_at", { withTimezone: true })
       .array()
       .default(sql`'{}'::timestamptz[]`)

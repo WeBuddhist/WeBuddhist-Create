@@ -223,7 +223,7 @@ describe("POST /api/scripts/generate", () => {
       tags: ["generosity"],
       language: "en",
     })
-    // The whole story was one run of the day's allowance.
+    // The whole story was one run.
     expect(await listScripts(db(), caller!.id)).toHaveLength(1)
   })
 
@@ -290,7 +290,7 @@ describe("POST /api/scripts/generate", () => {
     const asked = JSON.stringify((model as MockLanguageModelV4).doStreamCalls[0].prompt)
     expect(asked).toContain("Let the hen keep her word on screen.")
     expect(asked).toContain("The fox waited.")
-    // Two runs of the day's allowance.
+    // Two runs.
     expect(await listScripts(db(), caller!.id)).toHaveLength(2)
   })
 

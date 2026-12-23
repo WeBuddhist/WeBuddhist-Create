@@ -328,8 +328,9 @@ What the measurements add to the proposal:
   the trial shows it is needed.
 - **A cap on size does not cap cost.** Transcription is charged by the
   minute, and a small file can be long. As built, three things bound the
-  charge and none of them reads the audio's header: a creator can bring
-  five videos a day, the sound may be 64 MB at most (about four and a
+  charge and none of them reads the audio's header: every talk takes
+  credits by its length (the five videos a day of the first build were
+  removed on 2026-12-23), the sound may be 64 MB at most (about four and a
   half hours at 32 kbps, one hour as a copied phone track), and the
   browser's own measure of the video is refused over 75 minutes before
   anything is sent. A transcript whose last word falls after 76 minutes
@@ -430,8 +431,7 @@ reads the creator's own file. A page opened later plays the studio's
 copy from a signed link and asks for a newer link when the one it has
 stops working.
 
-**Limits.** Five videos a day and twenty proposals a day for each
-creator, 4 GB and 75 minutes a video, 20 GB of sources kept, counted
+**Limits.** 4 GB and 75 minutes a video, 20 GB of sources kept, counted
 apart from the allowance for posts.
 
 ## The second phase as built (22 December)
@@ -496,8 +496,7 @@ a post outlives its clip and its source.
 
 **"Clip" means one thing now.** The Script tool's voice-over used to
 call each scene's sound a clip; its pages, messages and guide say
-"recording" instead. Names in the code (`ClipView`, `MAX_CLIPS_PER_DAY`,
-`scene-clip.tsx`) were left alone.
+"recording" instead. Names in the code (`ClipView`, `scene-clip.tsx`) were left alone.
 
 ## The third phase as built (22 December)
 

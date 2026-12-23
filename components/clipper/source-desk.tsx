@@ -722,7 +722,6 @@ function Clips({
 }) {
   const [proposing, setProposing] = useState(false)
   const choosing = source.status === "choosing"
-  const none = source.proposalsLeft <= 0
   const count = source.clips.length
   // The file the video was brought as, when the studio has a record of it.
   const expected = source.video.state === "missing" ? null : { bytes: source.video.bytes, filename: source.video.filename }
@@ -734,15 +733,12 @@ function Clips({
           Clips{count > 0 ? <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{count}</span> : null}
         </h2>
         {proposing ? null : (
-          <Button variant="outline" size="sm" disabled={choosing || none} onClick={() => setProposing(true)}>
+          <Button variant="outline" size="sm" disabled={choosing} onClick={() => setProposing(true)}>
             <ArrowsClockwiseIcon data-icon="inline-start" />
             Propose clips again
           </Button>
         )}
       </div>
-      {none && !proposing ? (
-        <p className="text-xs text-muted-foreground">Clips have been proposed as often as a day allows. Try again tomorrow.</p>
-      ) : null}
       {proposing ? (
         <ProposeAgain
           source={source}
@@ -823,7 +819,6 @@ function ProposeAgain({ source, onClose, onBegan }: { source: SourceView; onClos
   const [longest, setLongest] = useState<Longest>(source.longestSeconds)
   const [asking, setAsking] = useState(false)
   const choosing = source.status === "choosing"
-  const none = source.proposalsLeft <= 0
 
   async function propose() {
     setAsking(true)
@@ -845,16 +840,13 @@ function ProposeAgain({ source, onClose, onBegan }: { source: SourceView; onClos
       <AskedFor note={note} longest={longest} onNote={setNote} onLongest={setLongest} disabled={asking} />
       <p className="text-xs text-muted-foreground">Clips you changed or marked yourself are kept. The other proposals are replaced.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={asking || choosing || none}>
+        <Button type="submit" disabled={asking || choosing}>
           {asking ? <Spinner data-icon="inline-start" /> : <ArrowsClockwiseIcon data-icon="inline-start" />}
           Propose clips
         </Button>
         <Button type="button" variant="ghost" disabled={asking} onClick={onClose}>
           Not now
         </Button>
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {source.proposalsLeft === 1 ? "1 more time today" : `${source.proposalsLeft} more times today`}
-        </span>
       </div>
     </form>
   )

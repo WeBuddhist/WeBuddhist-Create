@@ -5,14 +5,7 @@ import { charge, refundQuietly } from "@/lib/credits"
 import type { Db } from "@/lib/db"
 import { scriptCharacters, scripts } from "@/lib/db/schema"
 import * as media from "@/lib/media"
-import {
-  MAX_CHARACTER_NAME_LENGTH,
-  MAX_CHARACTER_TEXT_LENGTH,
-  MAX_CHARACTERS,
-  MAX_IMAGES_PER_DAY,
-  type CastMember,
-  type Look,
-} from "@/lib/script/rules"
+import { MAX_CHARACTER_NAME_LENGTH, MAX_CHARACTER_TEXT_LENGTH, MAX_CHARACTERS, type CastMember, type Look } from "@/lib/script/rules"
 import { saveLook, ScriptError, sheetStatusOf } from "@/lib/scripts"
 
 /* The cast of a story: its characters, props and places, and the design
@@ -34,8 +27,6 @@ export class CastError extends Error {
     this.name = "CastError"
   }
 }
-
-const DAY_MS = 24 * 60 * 60_000
 
 /** The creator's own script, as the cast needs it: its id, its look and whether the look is approved. */
 async function ownScript(db: Db, userId: string, scriptId: string) {
@@ -138,18 +129,13 @@ export async function sheetAssetIds(db: Db, scriptId: string): Promise<string[]>
 export type SheetJob = { look: Look; subject: CastMember }
 
 /* Begins drawing a member's sheet: the look must be approved, the member
-   must not be drawing already, and the creator must be under the day's
-   limit of pictures and have the credits for one, which are taken here.
+   must not be drawing already, and the creator must have the credits
+   for one, which are taken here.
    Returns what the agent needs. */
 export async function startSheet(db: Db, userId: string, scriptId: string, characterId: string, now = new Date()): Promise<SheetJob> {
   const script = await ownScript(db, userId, scriptId)
   if (!script.lookApprovedAt || !script.style || !script.palette)
     throw new CastError("Approve the look first: the sheets are drawn in its style.")
-  const drawn = await media.countGeneratedSince(db, userId, new Date(now.getTime() - DAY_MS))
-  if (drawn >= MAX_IMAGES_PER_DAY)
-    throw new CastError(
-      `You have drawn ${MAX_IMAGES_PER_DAY} pictures in the last day, which is the most the studio can draw for one creator. Try again tomorrow.`,
-    )
   const [row] = await db
     .select()
     .from(scriptCharacters)

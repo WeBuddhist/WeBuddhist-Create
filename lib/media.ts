@@ -1,6 +1,6 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
-import { and, eq, gt, inArray, lt, notExists, or, sql } from "drizzle-orm"
+import { and, eq, inArray, lt, notExists, or, sql } from "drizzle-orm"
 
 import type { Db } from "@/lib/db"
 import { MAX_SOUND_BYTES, MAX_SOURCE_BYTES, SOUND_MIMES, SOURCE_MIMES, SOURCE_QUOTA_BYTES } from "@/lib/clipper/rules"
@@ -288,27 +288,6 @@ export async function createGenerated(db: Db, userId: string, image: GeneratedFi
     })
     .returning()
   return row
-}
-
-/** How many pictures (or sounds) the studio has made for the creator since `since`. */
-export async function countGeneratedSince(
-  db: Pick<Db, "select">,
-  userId: string,
-  since: Date,
-  kind: "image" | "audio" = "image",
-): Promise<number> {
-  const [row] = await db
-    .select({ drawn: sql<number>`count(*)::int` })
-    .from(mediaAssets)
-    .where(
-      and(
-        eq(mediaAssets.userId, userId),
-        eq(mediaAssets.source, "generated"),
-        eq(mediaAssets.kind, kind),
-        gt(mediaAssets.createdAt, since),
-      ),
-    )
-  return row.drawn
 }
 
 /** The creator's ready images among `ids`, in the order given, with a link to show each. */

@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray } from "drizzle-orm"
 
 import { charge, refundQuietly } from "@/lib/credits"
 import type { Db } from "@/lib/db"
@@ -11,7 +11,6 @@ import {
   castIn,
   DRAW_TIMEOUT_MS,
   isFormat,
-  MAX_IMAGES_PER_DAY,
   MAX_REFERENCE_SHEETS,
   scenes,
   type CastMember,
@@ -40,8 +39,6 @@ export class FrameError extends Error {
     this.name = "FrameError"
   }
 }
-
-const DAY_MS = 24 * 60 * 60_000
 
 /** A drawing that never reported back reads as failed (DRAW_TIMEOUT_MS). */
 export const frameStatusOf = (row: Pick<ScriptFrameRow, "status" | "updatedAt">, now: Date): FrameStatus =>
@@ -97,28 +94,6 @@ export async function startFrames(
   const toDraw = wanted.filter((scene) => !drawingNow.has(scene.index))
   if (toDraw.length === 0)
     throw new FrameError(wanted.length === 1 ? "That scene is being drawn. Wait for its frame." : "Those scenes are being drawn already.")
-
-  // The day's pictures: those drawn, and those being drawn now for any of the creator's scripts.
-  const drawn = await media.countGeneratedSince(db, userId, new Date(now.getTime() - DAY_MS))
-  const [pending] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(scriptFrames)
-    .innerJoin(scripts, eq(scripts.id, scriptFrames.scriptId))
-    .where(
-      and(
-        eq(scripts.userId, userId),
-        eq(scriptFrames.status, "drawing"),
-        gt(scriptFrames.updatedAt, new Date(now.getTime() - DRAW_TIMEOUT_MS)),
-      ),
-    )
-  const left = MAX_IMAGES_PER_DAY - drawn - (pending?.count ?? 0)
-  if (left < toDraw.length) {
-    throw new FrameError(
-      left <= 0
-        ? `You have drawn, or are drawing, ${MAX_IMAGES_PER_DAY} pictures in the last day, which is the most the studio can draw for one creator. Try again tomorrow.`
-        : `${toDraw.length} scenes would take you past the ${MAX_IMAGES_PER_DAY} pictures the studio draws for one creator in a day: ${left} ${left === 1 ? "is" : "are"} left. Draw fewer scenes now, or try again tomorrow.`,
-    )
-  }
 
   const members = await db.select().from(scriptCharacters).where(eq(scriptCharacters.scriptId, scriptId)).orderBy(scriptCharacters.sort)
   const sheets = new Map(

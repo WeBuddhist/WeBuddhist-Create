@@ -60,7 +60,6 @@ const source = (over: Partial<SourceView>): SourceView => ({
   heard: true,
   retryable: false,
   clips: [],
-  proposalsLeft: 19,
   ...over,
 })
 
@@ -268,11 +267,6 @@ describe("the Clipper's screens render", () => {
     expect(changed).toContain("The video was made before you changed this clip.")
     expect(changed).toContain("Make it again")
     expect(changed).toContain("Download")
-  })
-
-  it("no more proposals today: says so", () => {
-    const html = render(<SourceDesk initial={source({ proposalsLeft: 0 })} />)
-    expect(html).toContain("Try again tomorrow.")
   })
 })
 

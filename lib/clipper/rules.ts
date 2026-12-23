@@ -22,11 +22,6 @@ export const MAX_SOUND_BYTES = 64_000_000
 /** What the browser encodes the sound to: speech, one channel. */
 export const SOUND_BITRATE = 32_000
 
-/** How many sources one creator may bring in any 24 hours: each is transcribed, which is what costs. */
-export const MAX_SOURCES_PER_DAY = 5
-/** How many times in any 24 hours clips may be proposed, over all of a creator's sources. */
-export const MAX_PROPOSALS_PER_DAY = 20
-
 export const MAX_NOTE_LENGTH = 300
 export const MAX_TITLE_LENGTH = 150
 export const MAX_REASON_LENGTH = 400
@@ -559,8 +554,6 @@ export type SourceView = SourceSummary & {
   /** Whether a source that failed can be tried again as it is. */
   retryable: boolean
   clips: ClipView[]
-  /** How many more times clips can be proposed today. */
-  proposalsLeft: number
 }
 
 /** A title for a video from its file's name: "Patience talk 2026" from "patience_talk-2026.final.mp4". */

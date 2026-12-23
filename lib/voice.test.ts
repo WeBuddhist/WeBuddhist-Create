@@ -17,7 +17,7 @@ import { PRICES } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
 import { cleanUpMedia } from "@/lib/media"
-import { MAX_CLIPS_PER_DAY, MAX_NARRATION_LENGTH, measuredDurations, scenes, type Brief } from "@/lib/script/rules"
+import { MAX_NARRATION_LENGTH, measuredDurations, scenes, type Brief } from "@/lib/script/rules"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
 import { failClip, finishClip, keepClipsWaiting, narrationOf, removeClip, startClips, VoiceError } from "@/lib/voice"
@@ -142,17 +142,6 @@ describe("starting the clips", () => {
     await finishClip(db(), tenzin, first.clipId, sound(), later(2))
     await failClip(db(), second.clipId, "The voice model answered without sound.", later(2))
     expect(await creditsLeft(tenzin)).toBe(PRICES.recording)
-  })
-
-  it("stops at the day's limit of clips, counting the scenes asked for and those being recorded", async () => {
-    const id = await story(tenzin)
-    for (let index = 0; index < MAX_CLIPS_PER_DAY - 1; index++) {
-      const [job] = await startClips(db(), tenzin, id, [1], later(index))
-      await finishClip(db(), tenzin, job.clipId, sound(), later(index))
-    }
-    await expect(startClips(db(), tenzin, id, null, later(MAX_CLIPS_PER_DAY))).rejects.toThrow(/1 is left/)
-    await expect(startClips(db(), tenzin, id, [2], later(MAX_CLIPS_PER_DAY))).resolves.toHaveLength(1)
-    await expect(startClips(db(), tenzin, id, [3], later(MAX_CLIPS_PER_DAY))).rejects.toThrow(/most the studio can record/)
   })
 })
 

@@ -265,7 +265,7 @@ One `scripts` row is one story, and goes `generating` (planning) →
 `briefed` → `generating` (writing) → `ready` or `failed`. The route takes
 a `stage` (`generateInput` in `lib/script/rules.ts`):
 
-1. **`brief`**: the route checks who is asking and that a model is set up, then `startScript` opens a row as `generating`. It refuses a second run while one is going, and more than 30 runs in 24 hours for one creator. `writeBrief` plans the story; `finishBrief` saves the brief and the passages it read, and the row is `briefed`, waiting.
+1. **`brief`**: the route checks who is asking and that a model is set up, then `startScript` opens a row as `generating`. It refuses a second run while one is going. `writeBrief` plans the story; `finishBrief` saves the brief and the passages it read, and the row is `briefed`, waiting.
 2. **`script`**: the creator sends the row's id and the brief as they edited it. `startFromBrief` saves the edited brief and turns the row `generating` again (a `failed` row that still has its brief is taken too, so a writing that failed can be tried again). It is the same run as the planning, not another of the day's 30. `writeScript` writes and `finishScript` saves the script and turns the row `ready`.
 3. **`revise`**: `reviseScript` opens a new row, a new run, with the same request, length and brief, and `revised_from_id` pointing at the finished script. The writer is given the earlier script and the creator's notes, which cannot be empty. Then as the `script` stage.
 
@@ -386,8 +386,8 @@ drawn by (what is there, not what is not; counts and placements; texture,
 not genre; one meaning a sentence). Every later picture of the story will
 be drawn with the sheets beside it, so the character stays the same.
 `POST /api/scripts/[id]/characters/[id]/draw` marks the member `drawing`
-(`startSheet`: the look must be approved, the member not already drawing,
-the creator under 60 pictures in 24 hours), answers, and draws after the
+(`startSheet`: the look must be approved and the member not already
+drawing), answers, and draws after the
 answer with `after()`. `finishSheet` writes the bytes to the bucket and a
 `media_assets` row with `source = 'generated'` (`createGenerated` in
 `lib/media.ts`), and the member turns `drawn`; the sheet it had before
@@ -490,11 +490,8 @@ showing it until its refreshed copy of the script arrives (`useVoice` in
 `storyboard-column.tsx`, with `useOptimistic`), and a recording asked for
 meanwhile waits for the choice to be saved. `POST /api/scripts/[id]/voice` takes
 `{ scenes: [index, ...] }`, or nothing for every scene. `startClips`
-refuses a scene longer than 5,000 characters of plain words, skips a scene
-already being recorded, and counts the scenes asked for, with the clips
-being recorded now, against the creator's 60 clips a day
-(`MAX_CLIPS_PER_DAY`, counted as pictures are, from the `generated`
-`media_assets` rows of kind `audio`). The route answers 202 and reads
+refuses a scene longer than 5,000 characters of plain words and skips a
+scene already being recorded. The route answers 202 and reads
 after the answer with `after()`, three scenes at a time
 (`CLIPS_AT_ONCE`), by the same `rolling` as the frames: the voice agent
 (`lib/script/agents/voice.ts`, `speakScene`) asks the speech model for a
@@ -617,7 +614,7 @@ two tabs never overwrite each other unseen.
 
 **A new cover** is drawn by the same agents as a frame, in a run of its
 own (`POST /api/storybooks/[bookId]/cover`), in the look of the script and
-with its cast's sheets, and counts against the same pictures a day. It
+with its cast's sheets. It
 needs the script: once that is deleted the cover is chosen from the
 book's own pictures.
 
@@ -724,8 +721,7 @@ When nothing fits, it chooses nothing and says what to ask instead.
 `app/api/library/find` streams the run as lines of JSON: the same search
 events a script run sends, then `done` with the passages or `failed`. The
 page shows them with the Write page's search trace
-(`components/library/search-trace.tsx`). Nothing is saved, and no run is
-counted against a day's limit. When the page goes away the search stops.
+(`components/library/search-trace.tsx`). Nothing is saved. When the page goes away the search stops.
 
 Each passage can be copied as a citation (`citationText`) or taken to
 Write: "Write a story from this" opens
@@ -873,7 +869,9 @@ admin adds those back by hand.
 **No limit.** `ADMIN_EMAILS` names the admins. An admin, and anyone an
 admin has lifted the limit for (`users.credits_unlimited`), is never
 refused and never charged; their spends are still written, with `counted`
-false. The day's limits in each tool's rules apply to them as to everyone.
+false. No tool counts what a creator makes by the day: credits are the
+only measure, and the spending limits on the providers' keys the only
+bound on someone without one.
 
 **Asking for more.** `askForMore` opens a `credit_requests` row with the
 creator's reason; a partial unique index allows one that is waiting. An
