@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation"
 import { LogoMark } from "@/components/home/logo"
 import { ArrowUpRightIcon, FileTextIcon, HouseIcon, type Icon } from "@/components/icons"
 import { Appearance } from "@/components/studio/appearance"
-import { McpAnnouncement } from "@/components/studio/mcp-announcement"
 import { studioTools, type StudioPlace } from "@/components/studio/tools"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
@@ -15,7 +14,7 @@ import { cn } from "@/lib/utils"
 /* The studio's way around, down its left side. From the top: the name,
    which leads home; Home; then each tool that is built, its name over its
    own pages, in the order a piece of work moves through them; the tools
-   still to come, dimmed; and at the foot the news of the WeBuddhist MCP, the docs, the appearance and who
+   still to come, dimmed; and at the foot the docs, the appearance and who
    is signed in, whose card opens the way out
    (components/studio/account-menu.tsx).
 
@@ -57,7 +56,6 @@ export function StudioSidebar({ account, onNavigate }: Props) {
       </div>
 
       <div className="flex shrink-0 flex-col gap-1 border-t border-sidebar-border p-3">
-        <McpAnnouncement />
         <Link href={site.docsHref} onClick={onNavigate} className={row}>
           <FileTextIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           Docs

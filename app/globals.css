@@ -27,9 +27,6 @@
   --color-foreground: var(--foreground);
   --color-stage: var(--stage);
   --color-stage-card: var(--stage-card);
-  --color-blueprint: var(--blueprint);
-  --color-blueprint-ink: var(--blueprint-ink);
-  --color-blueprint-line: var(--blueprint-line);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-geist), var(--font-sans);
   --font-tibetan: var(--font-noto-serif-tibetan), serif;
@@ -131,16 +128,6 @@ body {
      from the page, the card a step back, so the cards read as raised. */
   --stage: oklch(0.97 0 0);
   --stage-card: oklch(1 0 0);
-  /* The sheet an announcement is drawn on: the paper, the ink of what is
-     drawn and lettered on it (the ASCII shading too, at 40%), and its edge.
-     The ink is the brand's Deep Plum, as given, a colour the page uses for
-     nothing else, so the sheet is neither an action (red) nor a warning
-     (gold). The paper is the page with a breath of plum, so the sheet is
-     told apart by its shading and never outweighs the tools around it. On
-     it the ink is 13:1, muted text 4.5:1, and text 19:1. */
-  --blueprint: oklch(0.985 0.006 345);
-  --blueprint-ink: #4d1b3b;
-  --blueprint-line: oklch(0.31 0.086 344 / 14%);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   /* The WeBuddhist red, as given. White on it is 4:1. */
@@ -193,12 +180,6 @@ body {
      page, cell, floor, card. A darker floor reads as a black hole. */
   --stage: oklch(0.265 0.0026 67.7);
   --stage-card: oklch(0.305 0.0026 67.7);
-  /* The sheet in the dark: paper a step up from the page and tinted plum
-     where the others are warm, and the ink the same plum, lightened to
-     read on it. On it the ink is 8.9:1, muted text 6.7:1, and text 16.5:1. */
-  --blueprint: oklch(0.225 0.03 345);
-  --blueprint-ink: oklch(0.8 0.08 345);
-  --blueprint-line: oklch(0.8 0.08 345 / 14%);
   --popover: oklch(0.23 0.0026 67.7);
   --popover-foreground: oklch(0.985 0 0);
   /* The same red as in the light appearance: 4.7:1 as text on the page, so
