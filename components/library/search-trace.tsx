@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useTranslations } from "next-intl"
 
 import { BookOpenTextIcon, FunnelIcon, MagnifyingGlassIcon } from "@/components/icons"
 import {
@@ -21,7 +22,16 @@ import type { Cost } from "@/lib/library/search"
    shows the searches its agents make this way (components/script/script-chat.tsx),
    and the Library tool its own (components/library/library-search.tsx). */
 
-export const count = (number: number, one: string) => `${number.toLocaleString("en")} ${one}${number === 1 ? "" : "s"}`
+/* The words are messages/<language>/library.json's, under "trace".
+   searchLines is called inside other components' renders (the two above),
+   once for each search, so it cannot read the messages itself: every
+   line it returns is a small element that reads its own words where it is
+   rendered (Say, and the details below). */
+type Words = ReturnType<typeof useTranslations<"library.trace">>
+
+function Say({ words }: { words: (t: Words) => ReactNode }) {
+  return words(useTranslations("library.trace"))
+}
 
 /** The steps as a list under a run's summary line. */
 export function TraceSteps({ steps }: { steps: TraceStep[] }) {
@@ -37,8 +47,8 @@ export function TraceSteps({ steps }: { steps: TraceStep[] }) {
 /** A line of the run: what a stage came to, and behind it, when there is more, what it was. */
 export type TraceStep = {
   icon: ReactNode
-  title: string
-  description?: string | null
+  title: ReactNode
+  description?: ReactNode
   status?: "running" | "error"
   detail?: ReactNode
 }
@@ -64,54 +74,48 @@ export function searchLines(search: Search, running: boolean): TraceStep[] {
   // No phrase matched anything, so there is nothing to choose from either.
   const nothing = matched !== null && matched.queries.every((query) => query.hits === 0)
 
+  const phrases = (matched?.queries ?? search.queries).length
+  const searching = silent
+    ? "noAnswer"
+    : matched || !waiting
+      ? "searched"
+      : going
+        ? "searching"
+        : search.unanswered
+          ? "unreachable"
+          : "stoppedSearching"
+
   const lines: TraceStep[] = [
     {
       icon: <MagnifyingGlassIcon />,
       status: matched ? (silent ? "error" : undefined) : waiting,
-      title: silent
-        ? "The WeBuddhist library did not answer"
-        : matched || !waiting
-          ? "Searched the WeBuddhist library"
-          : going
-            ? "Searching the WeBuddhist library"
-            : search.unanswered
-              ? "Could not reach the WeBuddhist library"
-              : "Stopped searching the WeBuddhist library",
-      description: matched || search.queries.length > 0 ? count((matched?.queries ?? search.queries).length, "phrase") : null,
+      title: <Say words={(t) => t(searching)} />,
+      description: matched || search.queries.length > 0 ? <Say words={(t) => t("phrases", { count: phrases })} /> : null,
       detail: matched ? (
-        <>
-          <Requests cost={matched} />
-          <ul>
-            {matched.queries.map((query) => (
-              <li key={query.query}>
-                <span className="text-foreground">{query.query}</span>
-                {query.failed ? ": the library did not answer" : query.hits === 0 ? ": no text has these words" : null}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : search.queries.length > 0 ? (
-        <p>Phrases: {search.queries.join(", ")}</p>
+        <Matched matched={matched} />
       ) : (
-        <p>The words searched for were not kept.</p>
+        <p>
+          <Say
+            words={(t) => (search.queries.length > 0 ? t("phraseList", { phrases: search.queries.join(t("separator")) }) : t("notKept"))}
+          />
+        </p>
       ),
     },
   ]
 
   if (matched && !silent) {
+    const choosing = going ? "choosing" : halted ? "stoppedChoosing" : "chosePlain"
     lines.push({
       icon: <FunnelIcon />,
       status: chosen ? undefined : waiting,
-      title: chosen
-        ? chosen.passages > 0
-          ? `Chose ${count(chosen.passages, "passage")} from ${count(chosen.texts, "text")}`
-          : "Found no passage to read"
-        : going
-          ? "Choosing passages"
-          : halted
-            ? "Stopped choosing passages"
-            : "Chose passages",
-      description: nothing ? "no phrase matched" : null,
+      title: (
+        <Say
+          words={(t) =>
+            chosen ? (chosen.passages > 0 ? t("chose", { passages: chosen.passages, texts: chosen.texts }) : t("foundNone")) : t(choosing)
+          }
+        />
+      ),
+      description: nothing ? <Say words={(t) => t("noMatch")} /> : null,
       detail: chosen ? <Requests cost={chosen} /> : null,
     })
   }
@@ -120,32 +124,64 @@ export function searchLines(search: Search, running: boolean): TraceStep[] {
     lines.push({
       icon: <BookOpenTextIcon />,
       status: found ? undefined : waiting,
-      title: found
-        ? `Read ${count(found.read.length, "passage")}`
-        : going
-          ? `Reading ${count(chosen?.passages ?? 0, "passage")}`
-          : "Stopped reading the passages",
-      description: found ? (found.passages === 0 ? "nothing new" : `${found.passages.toLocaleString("en")} new`) : null,
-      detail: found ? (
-        <>
-          <Requests cost={found} />
-          <ol className="list-inside list-decimal">
-            {found.read.map((passage) => (
-              <li key={passage.key}>
-                <span className="text-foreground">
-                  {passage.title}
-                  {passage.reference ? `, ${passage.reference}` : ""}
-                </span>
-                , found by “{passage.query}”{passage.fresh ? "" : ", seen in an earlier search"}
-              </li>
-            ))}
-          </ol>
-        </>
-      ) : null,
+      title: (
+        <Say
+          words={(t) =>
+            found ? t("read", { count: found.read.length }) : going ? t("reading", { count: chosen?.passages ?? 0 }) : t("stoppedReading")
+          }
+        />
+      ),
+      description: found ? <Say words={(t) => (found.passages === 0 ? t("nothingNew") : t("new", { count: found.passages }))} /> : null,
+      detail: found ? <Read found={found} /> : null,
     })
   }
 
   return lines
+}
+
+/** Behind the first line: what the stage cost, and each phrase, with what became of one that brought nothing. */
+function Matched({ matched }: { matched: NonNullable<Search["matched"]> }) {
+  const t = useTranslations("library.trace")
+  const phrase = (chunks: ReactNode) => <span className="text-foreground">{chunks}</span>
+  return (
+    <>
+      <Requests cost={matched} />
+      <ul>
+        {matched.queries.map((query) => (
+          <li key={query.query}>
+            {query.failed
+              ? t.rich("phraseUnanswered", { query: query.query, phrase })
+              : query.hits === 0
+                ? t.rich("phraseNothing", { query: query.query, phrase })
+                : phrase(query.query)}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+/** Behind the last line: what the stage cost, and each passage read, with the phrase that found it. */
+function Read({ found }: { found: NonNullable<Search["found"]> }) {
+  const t = useTranslations("library.trace")
+  const source = (chunks: ReactNode) => <span className="text-foreground">{chunks}</span>
+  return (
+    <>
+      <Requests cost={found} />
+      <ol className="list-inside list-decimal">
+        {found.read.map((passage) => (
+          <li key={passage.key}>
+            {t.rich(passage.fresh ? "foundBy" : "foundByEarlier", {
+              // A text's title and the passage's place in it are the library's own words, in the library's own order.
+              source: passage.reference ? `${passage.title}, ${passage.reference}` : passage.title,
+              query: passage.query,
+              text: source,
+            })}
+          </li>
+        ))}
+      </ol>
+    </>
+  )
 }
 
 /** A line of the run, with what is behind it openable where there is anything. */
@@ -168,9 +204,6 @@ export function Step({ icon, title, description, status, detail }: TraceStep) {
 
 /** How many requests a stage sent to the library, and how long the stage took. */
 function Requests({ cost }: { cost: Cost }) {
-  return (
-    <p>
-      {count(cost.requests, "request")} · {(cost.ms / 1000).toFixed(1)} s
-    </p>
-  )
+  const t = useTranslations("library.trace")
+  return <p>{t("requests", { count: cost.requests, seconds: cost.ms / 1000 })}</p>
 }
