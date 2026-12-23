@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { getCurrentUser, type CurrentUser } from "@/lib/auth"
 import { CastError } from "@/lib/cast"
+import { ClipperError } from "@/lib/clipper/clips"
+import { CreditError, OutOfCredits } from "@/lib/credits"
 import { FrameError } from "@/lib/frames"
 import { VoiceError } from "@/lib/voice"
 import { MediaError } from "@/lib/media"
@@ -32,9 +34,13 @@ export async function withUser(work: (user: CurrentUser) => Promise<Response>): 
       error instanceof CastError ||
       error instanceof FrameError ||
       error instanceof VoiceError ||
-      error instanceof StorybookError
+      error instanceof StorybookError ||
+      error instanceof ClipperError ||
+      error instanceof CreditError
     )
       return answer({ error: "refused", message: error.message }, 422)
+    // Its own answer, so a page can tell "you have too few credits" from every other refusal.
+    if (error instanceof OutOfCredits) return answer({ error: "out_of_credits", message: error.message }, 402)
     if (error instanceof StorageNotConfigured) return answer({ error: "storage_off", message: error.message }, 503)
     if (error instanceof ModelNotConfigured) {
       console.error(error.message)

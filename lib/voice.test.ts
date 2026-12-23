@@ -12,13 +12,16 @@ import {
   startFromBrief,
   startScript,
 } from "@/lib/scripts"
+import { OutOfCredits } from "@/lib/credits"
+import { PRICES } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
 import { cleanUpMedia } from "@/lib/media"
-import { MAX_CLIPS_PER_DAY, MAX_NARRATION_LENGTH, measuredDurations, scenes, type Brief } from "@/lib/script/rules"
+import { MAX_NARRATION_LENGTH, measuredDurations, scenes, type Brief } from "@/lib/script/rules"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
 import { failClip, finishClip, keepClipsWaiting, narrationOf, removeClip, startClips, VoiceError } from "@/lib/voice"
+import { creditsLeft, setCredits } from "@/tests/credits"
 import { startFakeS3 } from "@/tests/fake-s3"
 import { wav } from "@/tests/wav"
 
@@ -115,7 +118,7 @@ describe("starting the clips", () => {
     await expect(startClips(db(), pema, id, null)).rejects.toThrow(VoiceError)
     await expect(startClips(db(), tenzin, id, [9])).rejects.toThrow(/not in the script any more/)
     const long = await story(tenzin, `# Long\n\n${"word ".repeat(MAX_NARRATION_LENGTH / 4)}`)
-    await expect(startClips(db(), tenzin, long, null)).rejects.toThrow(/too long to read in one clip/)
+    await expect(startClips(db(), tenzin, long, null)).rejects.toThrow(/too long to read in one recording/)
   })
 
   it("reads in the voice chosen for the story, which only its owner chooses from the list", async () => {
@@ -128,15 +131,17 @@ describe("starting the clips", () => {
     await expect(chooseVoice(db(), pema, id, "Kore", later(1))).rejects.toThrow(ScriptError)
   })
 
-  it("stops at the day's limit of clips, counting the scenes asked for and those being recorded", async () => {
+  it("takes a recording's credit for each scene, gives back a failed one's, and opens none the creator cannot pay for", async () => {
     const id = await story(tenzin)
-    for (let index = 0; index < MAX_CLIPS_PER_DAY - 1; index++) {
-      const [job] = await startClips(db(), tenzin, id, [1], later(index))
-      await finishClip(db(), tenzin, job.clipId, sound(), later(index))
-    }
-    await expect(startClips(db(), tenzin, id, null, later(MAX_CLIPS_PER_DAY))).rejects.toThrow(/1 is left/)
-    await expect(startClips(db(), tenzin, id, [2], later(MAX_CLIPS_PER_DAY))).resolves.toHaveLength(1)
-    await expect(startClips(db(), tenzin, id, [3], later(MAX_CLIPS_PER_DAY))).rejects.toThrow(/most the studio can record/)
+    await setCredits(tenzin, PRICES.recording * 2)
+    await expect(startClips(db(), tenzin, id, null, later(1))).rejects.toThrow(OutOfCredits)
+    expect(await clipsOf(tenzin, id, later(1))).toEqual([])
+
+    const [first, second] = await startClips(db(), tenzin, id, [1, 2], later(1))
+    expect(await creditsLeft(tenzin)).toBe(0)
+    await finishClip(db(), tenzin, first.clipId, sound(), later(2))
+    await failClip(db(), second.clipId, "The voice model answered without sound.", later(2))
+    expect(await creditsLeft(tenzin)).toBe(PRICES.recording)
   })
 })
 

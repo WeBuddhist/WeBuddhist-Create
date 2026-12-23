@@ -1,16 +1,21 @@
 import { MockLanguageModelV4 } from "ai/test"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { eq } from "drizzle-orm"
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { CurrentUser } from "@/lib/auth"
+import { STARTING_CREDITS } from "@/lib/credits/rules"
+import { db } from "@/lib/db"
+import { users } from "@/lib/db/schema"
 import { resetLibrary } from "@/lib/library/client"
 import { ModelNotConfigured } from "@/lib/script/model"
+import { findOrCreateUser } from "@/lib/users"
 import { english, hit, library } from "@/tests/fake-library"
 
 import { POST, type FindLine } from "./route"
 
 /* The Library tool's search from the outside: a question in, lines out,
-   with a model that says what the test tells it to. Nothing is saved, so
-   there is no database to look at. */
+   with a model that says what the test tells it to. Nothing of the search
+   is saved; what the database shows is the credit it took. */
 
 let caller: CurrentUser | null
 let model: MockLanguageModelV4 | Error
@@ -57,8 +62,12 @@ const linesOf = async (response: Response) =>
     .filter(Boolean)
     .map((line) => JSON.parse(line) as FindLine)
 
-beforeEach(() => {
-  caller = { id: "user-1", email: "creator@example.com", name: "A creator" } as CurrentUser
+const creditsLeft = async () => (await db().select({ credits: users.credits }).from(users).where(eq(users.id, caller!.id)))[0].credits
+
+beforeEach(async () => {
+  await db().delete(users)
+  const row = await findOrCreateUser(db(), { uid: "uid-1", email: "creator@example.com", name: "A creator", picture: null })
+  caller = { id: row.id, email: row.email, name: row.name } as CurrentUser
   process.env.LIBRARY_API_KEY = "library-key"
   resetLibrary()
   vi.spyOn(console, "error").mockImplementation(() => {})
@@ -66,6 +75,9 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+afterAll(async () => {
+  await db().$client.end()
 })
 
 describe("searching the WeBuddhist library from the Library tool", () => {
@@ -90,6 +102,7 @@ describe("searching the WeBuddhist library from the Library tool", () => {
       ],
     })
     expect(JSON.stringify(model.doGenerateCalls[0].prompt)).toContain("What did the Buddha say about anger?")
+    expect(await creditsLeft()).toBe(STARTING_CREDITS - 1)
   })
 
   it("ends with a message the creator can read when the search fails", async () => {
@@ -97,6 +110,17 @@ describe("searching the WeBuddhist library from the Library tool", () => {
     model = new MockLanguageModelV4({ doGenerate: [says("not an answer")] })
     const lines = await linesOf(await ask({ question: "anger" }))
     expect(lines.at(-1)).toEqual({ type: "failed", message: expect.stringMatching(/without choosing any passages/) })
+    // A search that found nothing to give takes nothing.
+    expect(await creditsLeft()).toBe(STARTING_CREDITS)
+  })
+
+  it("refuses a creator with no credits left, before anything is asked of the model", async () => {
+    await db().update(users).set({ credits: 0 })
+    model = new MockLanguageModelV4({ doGenerate: [says({ chosen: [] })] })
+    const response = await ask({ question: "anger" })
+    expect(response.status).toBe(402)
+    expect(await response.json()).toEqual({ error: "out_of_credits", message: expect.stringMatching(/no credits left/) })
+    expect(model.doGenerateCalls).toHaveLength(0)
   })
 
   it("refuses before anything starts: signed out, nothing asked, no library, no model", async () => {

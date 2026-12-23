@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import { proposeCast } from "@/lib/cast"
+import { OutOfCredits } from "@/lib/credits"
+import { PRICES, STARTING_CREDITS } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
 import { finishFrame, removeFrame, startFrames } from "@/lib/frames"
 import { cleanUpMedia, deleteAsset } from "@/lib/media"
-import { MAX_IMAGES_PER_DAY, type Brief } from "@/lib/script/rules"
+import type { Brief } from "@/lib/script/rules"
 import { approveLook, deleteScript, finishBrief, finishScript, getScript, startFromBrief, startScript } from "@/lib/scripts"
 import { resetStorage } from "@/lib/storage"
 import { readingFor, type Book } from "@/lib/storybook/rules"
@@ -23,6 +25,7 @@ import {
 } from "@/lib/storybooks"
 import { findOrCreateUser } from "@/lib/users"
 import { finishClip, startClips } from "@/lib/voice"
+import { creditsLeft, setCredits } from "@/tests/credits"
 import { startFakeS3 } from "@/tests/fake-s3"
 import { wav } from "@/tests/wav"
 
@@ -257,9 +260,13 @@ describe("a new cover", () => {
 
   it("says why there is none, and can be asked for again", async () => {
     const id = await createStorybook(db(), tenzin, await story(tenzin), now)
+    const before = await creditsLeft(tenzin)
     await startCover(db(), tenzin, id, "", now)
+    expect(await creditsLeft(tenzin)).toBe(before - PRICES.cover)
     await failCover(db(), tenzin, id, "The model is busy.")
     expect(await read(id)).toMatchObject({ coverStatus: "failed", coverError: "The model is busy." })
+    // The cover that was not drawn gave its credits back.
+    expect(await creditsLeft(tenzin)).toBe(before)
     await startCover(db(), tenzin, id, "", later(1))
     // Lost by the server: it reads as failed, and can be asked for again.
     expect(await read(id, later(10))).toMatchObject({ coverStatus: "failed", coverError: expect.stringContaining("interrupted") })
@@ -275,21 +282,15 @@ describe("a new cover", () => {
     expect(s3.objects.size).toBe(2)
   })
 
-  it("is refused without the story, for someone else, and past the day's pictures", async () => {
+  it("is refused without the story, for someone else, and without the credits", async () => {
     const scriptId = await story(tenzin)
     const id = await createStorybook(db(), tenzin, scriptId, now)
     await expect(startCover(db(), pema, id, "", now)).rejects.toThrow(/not here any more/)
-    const at = new Date()
-    const [one] = await db().select().from(mediaAssets)
-    const rows = Array.from({ length: MAX_IMAGES_PER_DAY }, (_, index) => ({
-      ...one,
-      id: undefined,
-      storageKey: `k-${index}`,
-      createdAt: at,
-    }))
-    await db().insert(mediaAssets).values(rows)
-    await expect(startCover(db(), tenzin, id, "", at)).rejects.toThrow(/in the last day/)
+    await setCredits(tenzin, PRICES.cover - 1)
+    await expect(startCover(db(), tenzin, id, "", now)).rejects.toThrow(OutOfCredits)
+    expect(await read(id)).toMatchObject({ coverStatus: "none" })
+    await setCredits(tenzin, STARTING_CREDITS)
     await deleteScript(db(), tenzin, scriptId)
-    await expect(startCover(db(), tenzin, id, "", at)).rejects.toThrow(/is gone/)
+    await expect(startCover(db(), tenzin, id, "", now)).rejects.toThrow(/is gone/)
   })
 })

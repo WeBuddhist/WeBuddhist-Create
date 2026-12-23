@@ -12,8 +12,7 @@ import { CHARACTER_ROLES, type CastMember, type CharacterRole, type Look } from 
    ground; a frame is one scene, drawn with the sheets of the cast in it
    beside the prompt, so the characters stay as their sheets have them.
    Each call is one picture; the caller stores it (lib/cast.ts,
-   lib/frames.ts) and counts it against the creator's day
-   (lib/script/rules.ts, MAX_IMAGES_PER_DAY). */
+   lib/frames.ts). */
 
 export type SheetSubject = CastMember
 

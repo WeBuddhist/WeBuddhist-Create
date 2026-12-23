@@ -57,6 +57,29 @@ const STORYBOOK_WRITES = {
   message: "Storybooks are written only in lib/storybooks.ts, which refuses a save that would undo a newer one.",
 }
 
+/* Only lib/clipper/sources.ts changes a Clipper source or its transcript:
+   each move of a source names the status it moves from, and the day's
+   allowance is counted from its rows. */
+const SOURCE_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name=/^(clipperSources|clipperTranscripts)$/]",
+  message: "A Clipper source and its transcript are written only in lib/clipper/sources.ts, which moves a source one step at a time.",
+}
+
+/* Only lib/clipper/clips.ts changes a clip: every edge lands on a
+   sentence of the transcript, and a clip leaves with the video made of it. */
+const CLIP_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name='clipperClips']",
+  message: "Clips are written only in lib/clipper/clips.ts, which keeps every edge on a sentence of the transcript.",
+}
+
+/* Only lib/credits.ts writes what a creator spent, was given or asked
+   for: a spend and the balance it comes out of change together, and a
+   spend is returned once. */
+const CREDIT_WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name=/^(creditEvents|creditRequests)$/]",
+  message: "Credits are written only in lib/credits.ts, which keeps every spend in step with the balance and returns it once.",
+}
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -92,13 +115,15 @@ const eslintConfig = defineConfig([
               "Only a network's own folder and the two registries (lib/publish/registry.ts, lib/publish/adapters.ts) name a network. Everything else is driven by its rules.",
           },
           {
-            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts|cast|frames|voice|storybooks)(/|$)|^@/lib/script/(agents/[^/]+|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
+            from: "^server-only$|^node:|^pg$|^drizzle-orm|^ai(/|$)|^@ai-sdk/|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api|library|scripts|cast|frames|voice|storybooks)(/|$)|^@/lib/clipper/(clips|sources|worker)$|^@/lib/credits$|^@/lib/script/(agents/[^/]+|model|citations)$|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
             notIn: [
               "^lib/publish/networks/[^/]+/rules\\.ts$",
               "^lib/publish/(registry|types)\\.ts$",
               "^lib/media-rules\\.ts$",
               "^lib/script/rules\\.ts$",
               "^lib/storybook/rules\\.ts$",
+              "^lib/clipper/rules\\.ts$",
+              "^lib/credits/(rules|changed)\\.ts$",
             ],
             types: true,
             message:
@@ -155,37 +180,191 @@ const eslintConfig = defineConfig([
           },
         ],
       ],
-      "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES, STORYBOOK_WRITES],
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
     },
   },
   {
     files: ["lib/posts.ts"],
-    rules: { "no-restricted-syntax": ["error", SENDS, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES, STORYBOOK_WRITES] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
   },
   {
     files: ["lib/scripts.ts"],
-    rules: { "no-restricted-syntax": ["error", SENDS, WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES, STORYBOOK_WRITES] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
   },
   {
     files: ["lib/frames.ts"],
-    rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, AUDIO_WRITES, STORYBOOK_WRITES] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
   },
   {
     files: ["lib/voice.ts"],
-    rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, STORYBOOK_WRITES] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
   },
   {
     files: ["lib/cast.ts"],
-    rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, FRAME_WRITES, AUDIO_WRITES, STORYBOOK_WRITES] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
   },
   {
     files: ["lib/storybooks.ts"],
-    rules: { "no-restricted-syntax": ["error", SENDS, WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
+  },
+  {
+    files: ["lib/clipper/sources.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
+  },
+  {
+    files: ["lib/clipper/clips.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
+  },
+  {
+    files: ["lib/credits.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        SENDS,
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+      ],
+    },
   },
   // An adapter's own steps may be called publish or checkStatus.
   {
     files: ["lib/publish/networks/**"],
-    rules: { "no-restricted-syntax": ["error", WRITES, SCRIPT_WRITES, CAST_WRITES, FRAME_WRITES, AUDIO_WRITES, STORYBOOK_WRITES] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        WRITES,
+        SCRIPT_WRITES,
+        CAST_WRITES,
+        FRAME_WRITES,
+        AUDIO_WRITES,
+        STORYBOOK_WRITES,
+        SOURCE_WRITES,
+        CLIP_WRITES,
+        CREDIT_WRITES,
+      ],
+    },
   },
   { files: ["lib/publish/worker.ts", ...TESTS], rules: { "no-restricted-syntax": "off" } },
 

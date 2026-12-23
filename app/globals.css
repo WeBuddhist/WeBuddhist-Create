@@ -20,16 +20,44 @@
    A page left by a client navigation can stay in the document, hidden by
    React with an inline display: none, so a marker inside a hidden page
    does not count. */
-@custom-variant fills-screen (&:has([data-fill-screen]:not([style*="display: none"], [style*="display: none"] *)));
+@custom-variant fills-screen {
+  &:has([data-fill-screen]:not([data-fill-screen="wide"], [style*="display: none"], [style*="display: none"] *)) {
+    @slot;
+  }
+  /* A page that fills the screen only where it is wide enough for its two columns. */
+  @media (width >= 64rem) {
+    &:has([data-fill-screen="wide"]:not([style*="display: none"], [style*="display: none"] *)) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * A box that scrolls inside the page fades at an end that has more beyond
+ * it (scroll-fade-y and scroll-fade-x, from shadcn/tailwind.css), and not at
+ * an end it is already at: the fade follows the scroll. A browser that cannot
+ * tie the two together would show both fades always, dimming the first and
+ * last rows for good, so there the box is cut plainly instead.
+ *
+ * The fade is whole after a rem of scrolling. shadcn grows it over six, and
+ * a box with less than that beyond its end, as the studio's sidebar has on
+ * a short screen, would never show more than a trace of it.
+ */
+:root {
+  --scroll-fade-reveal: 1rem;
+}
+@supports not (animation-timeline: scroll()) {
+  [class*="scroll-fade-"] {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-stage: var(--stage);
   --color-stage-card: var(--stage-card);
-  --color-blueprint: var(--blueprint);
-  --color-blueprint-ink: var(--blueprint-ink);
-  --color-blueprint-line: var(--blueprint-line);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-geist), var(--font-sans);
   --font-tibetan: var(--font-noto-serif-tibetan), serif;
@@ -75,6 +103,274 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * The Clipper's waiting scene (components/clipper/waiting-scene.tsx): three
+ * small drawings on one stage. Only the one for the step under way is shown,
+ * and one fades into the next. Its parts move only while it is shown, and
+ * only where motion is welcome: otherwise the drawing stands still, whole.
+ * Distances are in the drawing's own units (960 by 560).
+ */
+.waiting-scene [data-act] {
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out-strong);
+}
+.waiting-scene [data-act][data-on] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Step one: the slate claps now and then, and the sound rises and falls. */
+  .waiting-scene [data-on] .scene-arm {
+    transform-box: fill-box;
+    transform-origin: 3% 86%;
+    animation: scene-clap 3.4s ease-in-out infinite;
+  }
+  .waiting-scene [data-on] .scene-bar {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: scene-bar 1.1s ease-in-out infinite;
+  }
+
+  /* Step two: the pencil writes four lines, rests, and begins the page again. */
+  .waiting-scene [data-on] .scene-written-0 {
+    animation: scene-written-0 6.4s linear infinite;
+  }
+  .waiting-scene [data-on] .scene-written-1 {
+    animation: scene-written-1 6.4s linear infinite;
+  }
+  .waiting-scene [data-on] .scene-written-2 {
+    animation: scene-written-2 6.4s linear infinite;
+  }
+  .waiting-scene [data-on] .scene-written-3 {
+    animation: scene-written-3 6.4s linear infinite;
+  }
+  .waiting-scene [data-on] .scene-pencil {
+    animation: scene-pencil 6.4s linear infinite;
+  }
+  .waiting-scene [data-on] .scene-nib {
+    transform-box: fill-box;
+    transform-origin: 0% 100%;
+    animation: scene-nib 0.32s ease-in-out infinite alternate;
+  }
+
+  /* Step three: the scissors cut between the pictures, and the ones they cut out are tinted. */
+  .waiting-scene [data-on] .scene-scissors {
+    animation: scene-cut 6.4s var(--ease-drawer) infinite;
+  }
+  .waiting-scene [data-on] :is(.scene-blade-a, .scene-blade-b) {
+    /* Where the two blades cross. */
+    transform-origin: 296px 173px;
+    animation: scene-snip-a 0.7s ease-in-out infinite;
+  }
+  .waiting-scene [data-on] .scene-blade-b {
+    animation-name: scene-snip-b;
+  }
+  .waiting-scene [data-on] .scene-chosen-0 {
+    animation: scene-chosen-0 6.4s ease-out infinite;
+  }
+  .waiting-scene [data-on] .scene-chosen-1 {
+    animation: scene-chosen-1 6.4s ease-out infinite;
+  }
+}
+
+@keyframes scene-clap {
+  0%,
+  64%,
+  100% {
+    transform: rotate(0deg);
+  }
+  70%,
+  76% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes scene-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes scene-written-0 {
+  0% {
+    clip-path: inset(-20% 100% -20% 0);
+    opacity: 1;
+  }
+  14%,
+  84% {
+    clip-path: inset(-20% 0% -20% 0);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    clip-path: inset(-20% 0% -20% 0);
+    opacity: 0;
+  }
+}
+@keyframes scene-written-1 {
+  0%,
+  17% {
+    clip-path: inset(-20% 100% -20% 0);
+    opacity: 1;
+  }
+  31%,
+  84% {
+    clip-path: inset(-20% 0% -20% 0);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    clip-path: inset(-20% 0% -20% 0);
+    opacity: 0;
+  }
+}
+@keyframes scene-written-2 {
+  0%,
+  34% {
+    clip-path: inset(-20% 100% -20% 0);
+    opacity: 1;
+  }
+  48%,
+  84% {
+    clip-path: inset(-20% 0% -20% 0);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    clip-path: inset(-20% 0% -20% 0);
+    opacity: 0;
+  }
+}
+@keyframes scene-written-3 {
+  0%,
+  51% {
+    clip-path: inset(-20% 100% -20% 0);
+    opacity: 1;
+  }
+  59%,
+  84% {
+    clip-path: inset(-20% 0% -20% 0);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    clip-path: inset(-20% 0% -20% 0);
+    opacity: 0;
+  }
+}
+/* Along each line as it is written, back to the start of the next, then lifted off the page. */
+@keyframes scene-pencil {
+  0% {
+    transform: translate(0, 0);
+  }
+  14% {
+    transform: translate(280px, 0);
+  }
+  17% {
+    transform: translate(0, 64px);
+  }
+  31% {
+    transform: translate(280px, 64px);
+  }
+  34% {
+    transform: translate(0, 128px);
+  }
+  48% {
+    transform: translate(280px, 128px);
+  }
+  51% {
+    transform: translate(0, 192px);
+  }
+  59% {
+    transform: translate(160px, 192px);
+  }
+  66%,
+  86% {
+    transform: translate(206px, 156px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes scene-nib {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+
+/* From one gap between pictures to the next, then back to the first. */
+@keyframes scene-cut {
+  0%,
+  8% {
+    transform: translate(0, 0);
+  }
+  20%,
+  30% {
+    transform: translate(184px, 0);
+  }
+  42%,
+  86% {
+    transform: translate(368px, 0);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes scene-snip-a {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  45%,
+  55% {
+    transform: rotate(13deg);
+  }
+}
+@keyframes scene-snip-b {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  45%,
+  55% {
+    transform: rotate(-13deg);
+  }
+}
+@keyframes scene-chosen-0 {
+  0%,
+  24% {
+    opacity: 0;
+  }
+  32%,
+  84% {
+    opacity: 0.3;
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes scene-chosen-1 {
+  0%,
+  46% {
+    opacity: 0;
+  }
+  54%,
+  84% {
+    opacity: 0.3;
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
 }
 
 /*
@@ -131,16 +427,6 @@ body {
      from the page, the card a step back, so the cards read as raised. */
   --stage: oklch(0.97 0 0);
   --stage-card: oklch(1 0 0);
-  /* The sheet an announcement is drawn on: the paper, the ink of what is
-     drawn and lettered on it (the ASCII shading too, at 40%), and its edge.
-     The ink is the brand's Deep Plum, as given, a colour the page uses for
-     nothing else, so the sheet is neither an action (red) nor a warning
-     (gold). The paper is the page with a breath of plum, so the sheet is
-     told apart by its shading and never outweighs the tools around it. On
-     it the ink is 13:1, muted text 4.5:1, and text 19:1. */
-  --blueprint: oklch(0.985 0.006 345);
-  --blueprint-ink: #4d1b3b;
-  --blueprint-line: oklch(0.31 0.086 344 / 14%);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   /* The WeBuddhist red, as given. White on it is 4:1. */
@@ -149,6 +435,16 @@ body {
   /* Saffron: what the red of a slider's fill warms into at its top stop
      (components/ui/step-slider.tsx), and nothing else. Inside sRGB. */
   --peak: oklch(0.78 0.16 70);
+  /* The spectrum: the rainbow the credits mark is filled with
+     (components/credits/credits-mark.tsx), and nothing else. Saffron,
+     leaf, water, violet, lotus pink: no red, which is the studio's own
+     colour and means something else. Each is 3:1 or more on the page and
+     on the sidebar as a shape; none is for text. Inside sRGB. */
+  --spectrum-1: oklch(0.68 0.15 58);
+  --spectrum-2: oklch(0.64 0.16 150);
+  --spectrum-3: oklch(0.62 0.14 240);
+  --spectrum-4: oklch(0.58 0.2 295);
+  --spectrum-5: oklch(0.63 0.2 350);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
@@ -193,12 +489,6 @@ body {
      page, cell, floor, card. A darker floor reads as a black hole. */
   --stage: oklch(0.265 0.0026 67.7);
   --stage-card: oklch(0.305 0.0026 67.7);
-  /* The sheet in the dark: paper a step up from the page and tinted plum
-     where the others are warm, and the ink the same plum, lightened to
-     read on it. On it the ink is 8.9:1, muted text 6.7:1, and text 16.5:1. */
-  --blueprint: oklch(0.225 0.03 345);
-  --blueprint-ink: oklch(0.8 0.08 345);
-  --blueprint-line: oklch(0.8 0.08 345 / 14%);
   --popover: oklch(0.23 0.0026 67.7);
   --popover-foreground: oklch(0.985 0 0);
   /* The same red as in the light appearance: 4.7:1 as text on the page, so
@@ -206,6 +496,12 @@ body {
   --primary: #e94043;
   --primary-foreground: oklch(1 0 0);
   --peak: oklch(0.78 0.16 70);
+  /* The spectrum, lifted to read in the dark: 7.5:1 or more on the sidebar. */
+  --spectrum-1: oklch(0.82 0.14 70);
+  --spectrum-2: oklch(0.8 0.16 150);
+  --spectrum-3: oklch(0.78 0.12 235);
+  --spectrum-4: oklch(0.76 0.13 295);
+  --spectrum-5: oklch(0.78 0.14 350);
   --secondary: oklch(0.29 0.0026 67.7);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.29 0.0026 67.7);

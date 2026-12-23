@@ -12,13 +12,16 @@ import {
   startScript,
 } from "@/lib/scripts"
 import { finishSheet, proposeCast, startSheet } from "@/lib/cast"
+import { OutOfCredits } from "@/lib/credits"
+import { PRICES } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { mediaAssets, users } from "@/lib/db/schema"
 import { failFrame, finishFrame, keepFramesWaiting, FrameError, notePrompt, referenceSheets, removeFrame, startFrames } from "@/lib/frames"
 import { cleanUpMedia } from "@/lib/media"
-import { MAX_IMAGES_PER_DAY, MAX_REFERENCE_SHEETS, type Brief } from "@/lib/script/rules"
+import { MAX_REFERENCE_SHEETS, type Brief } from "@/lib/script/rules"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
+import { creditsLeft, setCredits } from "@/tests/credits"
 import { startFakeS3 } from "@/tests/fake-s3"
 
 /* The storyboard of a story: frames opened, drawn, failed, drawn again,
@@ -154,15 +157,19 @@ describe("starting the frames", () => {
     expect(first.cast.map((member) => member.name)).toEqual(["The fox", "The henhouse", "The bowl"])
   })
 
-  it("stops at the day's limit of pictures, counting the scenes asked for and those being drawn", async () => {
+  it("takes a frame's credits for each scene, or opens none when the creator cannot pay for them all", async () => {
     const id = await story(tenzin)
-    for (let index = 0; index < MAX_IMAGES_PER_DAY - 1; index++) {
-      const [job] = await startFrames(db(), tenzin, id, [1], later(index))
-      await finishFrame(db(), tenzin, job.frameId, picture(), "p", later(index))
-    }
-    await expect(startFrames(db(), tenzin, id, null, later(MAX_IMAGES_PER_DAY))).rejects.toThrow(/1 is left/)
-    await expect(startFrames(db(), tenzin, id, [2], later(MAX_IMAGES_PER_DAY))).resolves.toHaveLength(1)
-    await expect(startFrames(db(), tenzin, id, [3], later(MAX_IMAGES_PER_DAY))).rejects.toThrow(/most the studio can draw/)
+    await setCredits(tenzin, PRICES.frame * 3 - 1)
+    await expect(startFrames(db(), tenzin, id, null, later(1))).rejects.toThrow(OutOfCredits)
+    expect(await framesOf(tenzin, id, later(1))).toEqual([])
+    expect(await creditsLeft(tenzin)).toBe(PRICES.frame * 3 - 1)
+
+    const [first, second] = await startFrames(db(), tenzin, id, [1, 2], later(1))
+    expect(await creditsLeft(tenzin)).toBe(PRICES.frame - 1)
+    // One is drawn and one is not: the one that failed gives its credits back.
+    await finishFrame(db(), tenzin, first.frameId, picture(), "p", later(2))
+    await failFrame(db(), second.frameId, "The picture model answered without a picture.", later(2))
+    expect(await creditsLeft(tenzin)).toBe(PRICES.frame * 2 - 1)
   })
 })
 

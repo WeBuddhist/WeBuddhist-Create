@@ -173,7 +173,7 @@ function DaySheet({
           </SheetTitle>
           <SheetDescription>{posts.length === 1 ? "1 post" : `${posts.length} posts`}</SheetDescription>
         </SheetHeader>
-        <ul className="flex flex-col gap-1.5 overflow-y-auto px-4 pb-4">
+        <ul className="flex scroll-fade-y flex-col gap-1.5 overflow-y-auto px-4 pb-4">
           {posts.map((post) => (
             <li key={post.id}>
               <PostChip post={post} spelled />

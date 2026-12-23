@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
+import { OutOfCredits } from "@/lib/credits"
+import { PRICES, STARTING_CREDITS } from "@/lib/credits/rules"
 import { db } from "@/lib/db"
 import { scripts, users } from "@/lib/db/schema"
-import { MAX_RUNS_PER_DAY, type Brief, type ScriptSource } from "@/lib/script/rules"
+import type { Brief, ScriptSource } from "@/lib/script/rules"
 import {
   copyScript,
   deleteScript,
@@ -24,6 +26,7 @@ import {
   type RunResult,
 } from "@/lib/scripts"
 import { findOrCreateUser } from "@/lib/users"
+import { creditsLeft, setCredits } from "@/tests/credits"
 
 let tenzin: string
 let pema: string
@@ -141,24 +144,37 @@ describe("a run", () => {
     await expect(startScript(db(), tenzin, { prompt: "joy", durationSeconds: 120 }, later(11))).resolves.toBeTypeOf("string")
   })
 
-  it("stops at the day's limit, and starts again as the day moves on", async () => {
-    for (let run = 0; run < MAX_RUNS_PER_DAY; run++) await ready(tenzin, later(run))
-    await expect(startScript(db(), tenzin, { prompt: "one more", durationSeconds: 120 }, later(60))).rejects.toThrow(/in 24 hours/)
-    // A day after the first run, the first run no longer counts.
-    await expect(startScript(db(), tenzin, { prompt: "one more", durationSeconds: 120 }, later(24 * 60 + 1))).resolves.toBeTypeOf("string")
-  })
-
-  it("does not count copies as runs", async () => {
-    const shared = await ready(pema)
-    await shareScript(db(), pema, shared, ["anger"], now)
-    for (let copy = 0; copy < MAX_RUNS_PER_DAY; copy++) await copyScript(db(), tenzin, shared, later(copy))
-    await expect(startScript(db(), tenzin, { prompt: "my own", durationSeconds: 120 }, later(60))).resolves.toBeTypeOf("string")
-  })
-
   it("records why a run failed, for its owner", async () => {
     const id = await startScript(db(), tenzin, { prompt: "anger", durationSeconds: 120 }, now)
     expect(await failScript(db(), id, "The model did not answer.", later(1))).toBe(true)
     expect(await getScript(db(), tenzin, id, later(1))).toMatchObject({ status: "failed", errorMessage: "The model did not answer." })
+  })
+
+  it("takes each stage's credits as it opens, and gives back those of a stage that failed", async () => {
+    const id = await planned(tenzin)
+    expect(await creditsLeft(tenzin)).toBe(STARTING_CREDITS - PRICES.plan)
+    await startFromBrief(db(), tenzin, id, brief, later(1))
+    expect(await creditsLeft(tenzin)).toBe(STARTING_CREDITS - PRICES.plan - PRICES.script)
+    // The writing failed: its credits come back, the plan's stay spent, and a second ending returns nothing more.
+    await failScript(db(), id, "The model stopped answering.", later(2))
+    await failScript(db(), id, "again", later(2))
+    expect(await creditsLeft(tenzin)).toBe(STARTING_CREDITS - PRICES.plan)
+
+    await startFromBrief(db(), tenzin, id, brief, later(3))
+    await finishScript(db(), id, written(), later(4))
+    await reviseScript(db(), tenzin, id, "Make the ending gentler.", later(5))
+    expect(await creditsLeft(tenzin)).toBe(STARTING_CREDITS - PRICES.plan - PRICES.script - PRICES.revise)
+  })
+
+  it("opens nothing for a creator who has no credits left", async () => {
+    await setCredits(tenzin, 0)
+    await expect(startScript(db(), tenzin, { prompt: "anger", durationSeconds: 120 }, now)).rejects.toThrow(OutOfCredits)
+    expect(await listScripts(db(), tenzin)).toEqual([])
+    // A plan made while there were credits waits, briefed, until there are some again.
+    await setCredits(pema, PRICES.plan)
+    const id = await planned(pema)
+    await expect(startFromBrief(db(), pema, id, brief, later(1))).rejects.toThrow(/Ask for more on the Credits page/)
+    expect((await getScript(db(), pema, id, later(1)))?.status).toBe("briefed")
   })
 
   it("closes a run once: a second ending changes nothing", async () => {
@@ -275,7 +291,7 @@ describe("a story in stages", () => {
     expect((await listScripts(db(), tenzin, 10, later(4))).map((card) => card.id)).toEqual([writing.id, id])
   })
 
-  it("revises only a finished script of one's own, and counts a revision as a run", async () => {
+  it("revises only a finished script of one's own", async () => {
     const unfinished = await planned(tenzin)
     await expect(reviseScript(db(), tenzin, unfinished, "Shorter.", later(1))).rejects.toThrow(/Only a finished script/)
     const theirs = await ready(pema)
@@ -284,9 +300,6 @@ describe("a story in stages", () => {
     const own = await ready(tenzin, later(2))
     await expect(reviseScript(db(), tenzin, own, "  ", later(3))).rejects.toThrow(/Say what should change/)
     await expect(reviseScript(db(), tenzin, own, "x".repeat(2_001), later(3))).rejects.toThrow(/under 2,000/)
-
-    for (let run = 0; run < MAX_RUNS_PER_DAY - 2; run++) await ready(tenzin, later(10 + run))
-    await expect(reviseScript(db(), tenzin, own, "Shorter.", later(60))).rejects.toThrow(/in 24 hours/)
   })
 
   it("a revision that failed or is being written is listed from the earlier script as it stands", async () => {

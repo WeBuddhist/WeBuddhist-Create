@@ -115,9 +115,9 @@ a clip is a file in the bucket under `media/<user>/<asset>/generated.<ext>`,
 and a `media_assets` row with `source = 'generated'` (kind `audio` for a
 clip; nothing else in the studio makes or takes sound).
 
-- **Cost.** One story is one run of the day's allowance but two agents: planning (up to eight calls) and writing (up to eight, plus a short one to name the script). Each row keeps the tokens it used (`scripts.usage`, the writing's figures overwriting the planning's). A creator can start 30 runs in 24 hours and one at a time; a revision is a run; both limits are in `lib/script/rules.ts` and `lib/scripts.ts`. Set a spending limit on the OpenRouter key as well (each key has its own, in OpenRouter's settings).
-- **Pictures.** Proposing the look is one more call of the writing model (`lib/script/agents/cast.ts`). Each design sheet is one call of the picture model; each frame of the storyboard is one short call of the writing model (`lib/script/agents/frames.ts`, the prompt) and one of the picture model, with the sheets of the cast in the scene sent along as images. "Draw all scenes" is one request that draws every scene, four at a time (`FRAMES_AT_ONCE` in `lib/script/rules.ts`), so a twenty-scene story is twenty pictures. A creator can have 60 pictures drawn in 24 hours (`MAX_IMAGES_PER_DAY` in `lib/script/rules.ts`, counted from the `generated` rows of `media_assets` plus the frames being drawn). A sheet or a frame drawn again keeps the earlier one, and all of them count against the creator's storage quota until the member, the frame or the story is deleted. The OpenRouter key's spending limit covers these too.
-- **The voice-over.** Each clip is one call of the speech model with one scene's words (5,000 characters at most), answered as a WAV of about 48 KB a second, which is kept in the bucket. "Record all scenes" is one request that reads every scene, three at a time (`CLIPS_AT_ONCE` in `lib/script/rules.ts`). A creator can have 60 clips recorded in 24 hours (`MAX_CLIPS_PER_DAY`, counted from the `generated` rows of `media_assets` of kind `audio` plus the clips being recorded). A clip recorded again keeps the earlier one, and all of them count against the creator's storage quota until the clip or the story is deleted. Set a spending limit on the Google key in Google's console.
+- **Cost.** One story is one run but two agents: planning (up to eight calls) and writing (up to eight, plus a short one to name the script). Each row keeps the tokens it used (`scripts.usage`, the writing's figures overwriting the planning's). A creator can have one run going at a time (`lib/scripts.ts`); how many they start is bounded by their credits alone. Set a spending limit on the OpenRouter key as well (each key has its own, in OpenRouter's settings).
+- **Pictures.** Proposing the look is one more call of the writing model (`lib/script/agents/cast.ts`). Each design sheet is one call of the picture model; each frame of the storyboard is one short call of the writing model (`lib/script/agents/frames.ts`, the prompt) and one of the picture model, with the sheets of the cast in the scene sent along as images. "Draw all scenes" is one request that draws every scene, four at a time (`FRAMES_AT_ONCE` in `lib/script/rules.ts`), so a twenty-scene story is twenty pictures. A sheet or a frame drawn again keeps the earlier one, and all of them count against the creator's storage quota until the member, the frame or the story is deleted. The OpenRouter key's spending limit covers these too.
+- **The voice-over.** Each clip is one call of the speech model with one scene's words (5,000 characters at most), answered as a WAV of about 48 KB a second, which is kept in the bucket. "Record all scenes" is one request that reads every scene, three at a time (`CLIPS_AT_ONCE` in `lib/script/rules.ts`). A clip recorded again keeps the earlier one, and all of them count against the creator's storage quota until the clip or the story is deleted. Set a spending limit on the Google key in Google's console.
 - **The library key.** The same header would be accepted by the library's write routes. The studio only ever sends GET (`lib/library/client.ts`); ask the library's team for a read-only key all the same.
 - **A deploy interrupts runs.** A script being written when the service restarts is lost; its page says the run was interrupted, ten minutes after it began, and offers the request again.
 - **Node.** The AI SDK needs Node 22 or later (`engines` in `package.json`). Check the service's Node version on Render before the first deploy with this tool.
@@ -135,6 +135,59 @@ was not in the bucket when a frame was drawn; the frame was drawn without
 it. A reading that fails is recorded on the clip in the same way; `voice:
 could not record a failed reading` means even that failed, and the clip
 reads as failed after the same five minutes.
+
+## The Clipper
+
+A long video is written down by a Google transcription model, charged by
+the minute of sound, and its clips are chosen by the writing model, a
+cent or two a talk. It needs storage (`AWS_*`), `OPENROUTER_API_KEY` or
+whichever key `SCRIPT_MODEL` names, and:
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | The same Google key the voice-over uses; the transcriber is asked with it | The Clipper's page says videos cannot be taken here |
+| `TRANSCRIBE_MODEL` | Which model writes a talk down, as `google:model` | The default in `lib/script/model.ts` |
+
+- **Migrations.** The tables arrive with `drizzle/0014_clipper.sql`, the two columns for captions with `drizzle/0015_clipper_captions.sql`, and the one for a widened crop with `drizzle/0016_clipper_spread.sql`. The deploy applies them; until they have run, the Clipper's pages fail and nothing else is affected.
+- **Cost.** A video is 75 minutes at most. How many a creator brings, and how often clips are proposed, is bounded by their credits alone. Set a spending limit on the Google key in Google's console.
+- **Storage.** Source videos are large (4 GB each at most) and are counted against an allowance of their own, 20 GB a creator (`SOURCE_QUOTA_BYTES`), not against the one for posts. Deleting a video in the Clipper removes its file at once.
+- **The worker.** A talk is written down in the request that hands it over, after the answer. If the service restarts meanwhile, the step is taken up again within fifteen minutes where `PUBLISH_WORKER=on`, or when its creator next opens the video's page. A laptop without the setting still works; it recovers only through the page.
+- **Memory.** The sound is sent to Google as a stream, a few megabytes at a time. If the service runs out of memory while videos are being written down, look first for a change that reads a whole sound file at once.
+- **Making clips costs the service nothing.** A clip is encoded in the creator's browser and arrives as an ordinary upload, counted against the allowance for posts. No encoder runs on Render, and none is needed on the $7 plan.
+- **Captions** are drawn in the creator's browser too, in the fonts the studio's pages already load. Nothing is installed on the service for them. A creator who says a script shows as empty boxes has a device with no font for it: the studio carries Latin and Tibetan letters, and every other script is the device's own.
+- **"The clip could not be made in this browser."** Clips need a browser that can encode video (Chrome or Edge on a computer are the ones tried). A creator who sees this on another browser has found a device the studio has not been tried on; note the browser and the device.
+- **The bucket's CORS rule** allows `PUT` only. That is why a creator who comes back to a video on a later day is asked to choose the file again before a clip is made. To make clips from the studio's own copy, the rule needs `GET` and `HEAD` from the studio's origin as well, with `Content-Range` and `Accept-Ranges` exposed. The studio's keys cannot change the rule; someone with the AWS account does.
+
+Log lines begin with `clipper:`, and the ticker's with `[clipper]`.
+`clipper: listening failed for source <id> (try 2)` is followed by the
+error and the step is tried again; after the third try the source reads
+as failed on its page, with a reason. `clipper: the transcriber answered
+<status>` carries the first of Google's own words. `clipper: sentences
+<a> to <b> could not be read` means one section of a long talk was
+skipped and the proposals come from the others.
+
+## Credits
+
+The studio charges nobody, so what a creator can have the AI make is
+rationed in credits, about a cent of the studio's cost each. Everyone
+starts with 100 (`STARTING_CREDITS` in `lib/credits/rules.ts`, which also
+holds what each thing takes). A creator with fewer than 30 left can ask
+for more with a reason, and an admin answers by hand, after checking that
+they are one of the organisation's partners.
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `ADMIN_EMAILS` | The sign-in addresses of the people who answer requests, separated by commas | Nobody can answer a request, and nobody is without a limit |
+
+- **Admins.** An address in `ADMIN_EMAILS` has no limit of its own, sees **Credit requests** in the studio's menu with the number waiting, and can open `/studio/credits/requests`. For anyone else that page does not exist. The setting is read on every request, but Render restarts the service when it changes.
+- **Answering a request.** On that page: add credits (100 is offered), lift the creator's limit, or decline, each with a note the creator reads on their Credits page. Nothing tells an admin that a request has arrived except the number in the menu, so look there.
+- **Without being asked.** The same page lists everyone who has signed in. Add credits to anyone, type a number below zero to take some back, or lift a limit and put it back. This is how a head of a partner organisation is given no limit before they ever run out.
+- **"Immeasurable"** is what the studio calls having no limit, wherever it shows it as a name: the menu, the Credits page, the badge in the admins' list. The word and its one line of explanation are `NO_LIMIT_NAME` and `NO_LIMIT_MEANS` in `lib/credits/rules.ts`.
+- **No limit is not no record.** What an admin or a creator without a limit makes is still written to `credit_events`, with `counted` false, so the page shows what each person's use came to.
+- **No limits by the day.** Credits are the only measure of what a creator makes: nothing counts runs, pictures, recordings, videos or proposals in 24 hours. Someone with no limit is bounded by nothing in the studio, so the spending limits on the OpenRouter and Google keys are the guard against a runaway bill.
+- **Refunds.** Work that fails gives its credits back when the failure is recorded. Work cut off by a restart, which reads as failed only because it is old, does not: if a creator says credits went missing after a deploy, add them back on the admins' page.
+- **Migration.** The two tables and the two columns on `users` arrive with `drizzle/0017_credits.sql`. Every creator already there gets 100 credits and a limit. It only adds, so the version already running is not disturbed by it; the version with credits cannot run without it, because every signed-in page reads the new columns with the creator's row.
+- **Changing a price or the starting amount** is a change to `lib/credits/rules.ts` and a deploy. A new starting amount also needs a migration, because it is the column's default; it does not change what anyone already has. The creators' guide (`content/docs/credits.mdx`) repeats the numbers and is changed by hand.
 
 ## Before a network's review passes
 

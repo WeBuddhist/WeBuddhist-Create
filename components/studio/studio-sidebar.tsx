@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation"
 import { LogoMark } from "@/components/home/logo"
 import { ArrowUpRightIcon, FileTextIcon, HouseIcon, type Icon } from "@/components/icons"
 import { Appearance } from "@/components/studio/appearance"
-import { McpAnnouncement } from "@/components/studio/mcp-announcement"
+import { CreditsRows, CurrentCreditsRows } from "@/components/studio/credits-rows"
 import { studioTools, type StudioPlace } from "@/components/studio/tools"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils"
 /* The studio's way around, down its left side. From the top: the name,
    which leads home; Home; then each tool that is built, its name over its
    own pages, in the order a piece of work moves through them; the tools
-   still to come, dimmed; and at the foot the news of the WeBuddhist MCP, the docs, the appearance and who
+   still to come, dimmed; and at the foot the creator's credits
+   (components/studio/credits-rows.tsx), the docs, the appearance and who
    is signed in, whose card opens the way out
    (components/studio/account-menu.tsx).
 
@@ -50,14 +51,17 @@ export function StudioSidebar({ account, onNavigate }: Props) {
       </div>
 
       {/* Scrolls on its own when a short screen cannot hold every link, so the foot stays in view. */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 pb-6">
+      <div className="min-h-0 flex-1 scroll-fade-y overflow-y-auto overscroll-contain px-3 pt-2 pb-6">
         <Suspense fallback={<StudioSidebarLinks pathname={null} onNavigate={onNavigate} />}>
           <CurrentStudioSidebarLinks onNavigate={onNavigate} />
         </Suspense>
       </div>
 
       <div className="flex shrink-0 flex-col gap-1 border-t border-sidebar-border p-3">
-        <McpAnnouncement />
+        {/* Which of these the page is comes from the URL, so it waits behind a boundary as the links above do. */}
+        <Suspense fallback={<CreditsRows row={row} pathname={null} onNavigate={onNavigate} />}>
+          <CurrentCreditsRows row={row} onNavigate={onNavigate} />
+        </Suspense>
         <Link href={site.docsHref} onClick={onNavigate} className={row}>
           <FileTextIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           Docs

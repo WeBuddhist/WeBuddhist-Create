@@ -62,6 +62,13 @@ export class RunError extends Error {
 export const counted = (numbers: Record<string, number | undefined>) =>
   Object.fromEntries(Object.entries(numbers).filter((entry): entry is [string, number] => Number.isFinite(entry[1])))
 
+/** Whether asking the model again a little later could end differently: it was busy, unreachable, or took too long. */
+export function mayPass(error: unknown): boolean {
+  if (error instanceof RunError || error instanceof ModelNotConfigured) return false
+  if (APICallError.isInstance(error)) return error.statusCode === undefined || error.statusCode === 429 || error.statusCode >= 500
+  return error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")
+}
+
 /** Why a run failed, in words for the creator: a run that writes a script, or a search of the Library tool (finder.ts). What actually happened goes to the log. */
 export function explain(error: unknown, run: "script" | "search" = "script"): string {
   if (error instanceof RunError || error instanceof ModelNotConfigured) return error.message

@@ -35,12 +35,6 @@ import { cn } from "@/lib/utils"
 // preloaded: it is far below the first screen.
 const pen = Caveat({ subsets: ["latin"], weight: "600", preload: false })
 
-/** What is selected, the way a design tool marks it: a hairline in the
-    brand's red, a step outside the thing itself. */
-function Selected({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={cn("rounded-sm border border-primary p-0.5", className)}>{children}</span>
-}
-
 /* The big shapes fade from the brand's red at the top to nothing at the
    foot, where they leave the cell. The stops take the colour from the
    svg's `text-primary`, so the one drawing serves both appearances. */
@@ -72,24 +66,22 @@ function AskPicture() {
         <path d="M0 300A180 180 0 0 1 360 300" fill="none" stroke="url(#ask-arc)" strokeWidth="60" />
       </svg>
       <div className="absolute inset-x-4 top-[36%] flex justify-center text-xs">
-        <Selected className="flex w-full max-w-80">
-          <span className="flex w-full flex-col gap-3 bg-stage-card p-3">
-            <span className="text-sm leading-normal">A story about patience, for a child whose friend was unkind to them</span>
-            <span className="flex items-center justify-between gap-3">
-              <span className="flex h-7 min-w-0 items-center gap-2 rounded-md border px-2.5 text-muted-foreground">
-                <span className="flex shrink-0 items-center gap-0.5">
-                  {DURATIONS.map((seconds) => (
-                    <span key={seconds} className={cn("size-1 rounded-full", seconds <= 120 ? "bg-primary" : "bg-border")} />
-                  ))}
-                </span>
-                <span className="truncate tabular-nums">2 min, about 280 words</span>
+        <span className="flex w-full max-w-80 flex-col gap-3 rounded-md border bg-stage-card p-3">
+          <span className="text-sm leading-normal">A story about patience, for a child whose friend was unkind to them</span>
+          <span className="flex items-center justify-between gap-3">
+            <span className="flex h-7 min-w-0 items-center gap-2 rounded-md border px-2.5 text-muted-foreground">
+              <span className="flex shrink-0 items-center gap-0.5">
+                {DURATIONS.map((seconds) => (
+                  <span key={seconds} className={cn("size-1 rounded-full", seconds <= 120 ? "bg-primary" : "bg-border")} />
+                ))}
               </span>
-              <span className="flex size-7 shrink-0 items-center justify-center bg-primary text-primary-foreground">
-                <ArrowUpIcon className="size-3.5" />
-              </span>
+              <span className="truncate tabular-nums">2 min, about 280 words</span>
+            </span>
+            <span className="flex size-7 shrink-0 items-center justify-center bg-primary text-primary-foreground">
+              <ArrowUpIcon className="size-3.5" />
             </span>
           </span>
-        </Selected>
+        </span>
       </div>
     </Bleed>
   )
@@ -194,7 +186,7 @@ function SkillPicture() {
         })}
       </svg>
       <span
-        className="absolute flex h-8 -translate-x-1/2 -translate-y-full items-center rounded-md border border-primary bg-stage-card px-2.5 text-xs font-medium whitespace-nowrap"
+        className="absolute flex h-8 -translate-x-1/2 -translate-y-full items-center rounded-md border bg-stage-card px-2.5 text-xs font-medium whitespace-nowrap"
         style={{ left: `${(nameX / 360) * 100}%`, top: `${(nameY / 240) * 100}%` }}
       >
         {formats[TURNED_TO].name}
@@ -223,9 +215,9 @@ function CitationPicture() {
             <span className="shrink-0 tabular-nums">8.129</span>
           </div>
           <p className="text-sm leading-normal">Whatever joy there is in this world comes from wishing others to be happy.</p>
-          <div className="flex h-9 items-center gap-2 rounded-md border border-primary p-0.5 pl-2.5">
+          <div className="flex h-9 items-center gap-2 rounded-md border p-0.5 pl-2.5">
             <span className="truncate text-muted-foreground">Ask about this verse</span>
-            <span className="ml-auto flex h-full w-8 shrink-0 items-center justify-center bg-primary/60 text-primary-foreground">
+            <span className="ml-auto flex h-full w-8 shrink-0 rounded-sm items-center justify-center bg-primary/60 text-primary-foreground">
               <ArrowUpIcon className="size-3.5" />
             </span>
           </div>

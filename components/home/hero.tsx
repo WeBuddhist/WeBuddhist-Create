@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { ArrowDownIcon, ArrowRightIcon } from "@/components/icons"
+import { ArrowRightIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { HeroStage } from "@/components/home/hero-stage"
 import { Appearance } from "@/components/studio/appearance"
@@ -73,7 +73,6 @@ function HeroCard() {
           </Button>
           <Button variant="outline" render={<a href="#features" />} nativeButton={false} className="h-11 px-5 text-sm">
             See the features
-            <ArrowDownIcon data-icon="inline-end" />
           </Button>
         </div>
       </div>

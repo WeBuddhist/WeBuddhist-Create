@@ -79,16 +79,15 @@ function Anchor({ href = "", children, className, ...props }: ComponentProps<"a"
 }
 
 /** A table scrolls sideways inside its own frame where it is wider than the
-    page; the frame can be reached and scrolled from the keyboard. */
+    page; what scrolls can be reached and scrolled from the keyboard, and
+    fades at the side that has more. The frame is a box of its own, so its
+    border and the outline of focus stay whole. */
 function Table({ className, ...props }: ComponentProps<"table">) {
   return (
-    <div
-      role="region"
-      aria-label="Table"
-      tabIndex={0}
-      className="mt-6 overflow-x-auto rounded-lg border -outline-offset-2 outline-primary first:mt-0 focus-visible:outline-2"
-    >
-      <table className={cn("w-full min-w-[32rem] border-collapse text-left text-sm", className)} {...props} />
+    <div className="mt-6 overflow-hidden rounded-lg border -outline-offset-2 outline-primary first:mt-0 has-[>:focus-visible]:outline-2">
+      <div role="region" aria-label="Table" tabIndex={0} className="scroll-fade-x overflow-x-auto outline-none">
+        <table className={cn("w-full min-w-[32rem] border-collapse text-left text-sm", className)} {...props} />
+      </div>
     </div>
   )
 }
@@ -100,7 +99,10 @@ export function Callout({ type = "note", title, children }: { type?: "note" | "w
   const Mark = type === "warning" ? WarningIcon : InfoIcon
   return (
     <aside
-      className={cn("mt-6 flex gap-3 rounded-lg border bg-muted/40 p-4 first:mt-0", type === "warning" && "border-l-2 border-l-foreground")}
+      className={cn(
+        "mt-6 flex gap-3 rounded-none border bg-muted/40 p-4 first:mt-0",
+        type === "warning" && "border-l-2 border-l-foreground",
+      )}
     >
       <Mark aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1 text-[0.9375rem]">

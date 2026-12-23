@@ -1,0 +1,1 @@
+ALTER TABLE "clipper_clips" ADD COLUMN "spread" integer DEFAULT 0 NOT NULL;

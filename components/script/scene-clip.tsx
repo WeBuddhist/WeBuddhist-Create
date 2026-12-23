@@ -54,7 +54,7 @@ export function SceneClip({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {clip?.status === "recorded" ? <Player scriptId={script.id} clip={clip} label={`Clip of scene ${scene.index}`} /> : null}
+      {clip?.status === "recorded" ? <Player scriptId={script.id} clip={clip} label={`Recording of scene ${scene.index}`} /> : null}
       {clip?.status === "recorded" && clip.stale ? (
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <WarningCircleIcon className="mt-0.5 shrink-0" />
@@ -90,11 +90,13 @@ export function SceneClip({
 
       {earlier.length > 0 ? (
         <details className="text-xs text-muted-foreground">
-          <summary className="cursor-pointer">{earlier.length === 1 ? "One earlier clip" : `${earlier.length} earlier clips`}</summary>
+          <summary className="cursor-pointer">
+            {earlier.length === 1 ? "One earlier recording" : `${earlier.length} earlier recordings`}
+          </summary>
           <ul className="mt-2 flex flex-col gap-4">
             {earlier.map((other, index) => (
               <li key={other.id}>
-                <Player scriptId={script.id} clip={other} label={`Earlier clip ${index + 1} of scene ${scene.index}`}>
+                <Player scriptId={script.id} clip={other} label={`Earlier recording ${index + 1} of scene ${scene.index}`}>
                   {script.mine ? <RemoveClip scriptId={script.id} clip={other} onError={onError} /> : null}
                 </Player>
               </li>
@@ -120,7 +122,7 @@ export function GoneClips({
   return (
     <section aria-labelledby="gone-clips-heading" className="flex flex-col gap-2 border-t pt-4 text-sm">
       <h3 id="gone-clips-heading" className="font-heading font-medium">
-        Clips of scenes no longer in the script
+        Recordings of scenes no longer in the script
       </h3>
       <p className="text-xs text-pretty text-muted-foreground">
         The script has fewer scenes than when these were recorded. They are kept until you remove them.
@@ -129,7 +131,7 @@ export function GoneClips({
         {clips.map((clip) => (
           <li key={clip.id} className="flex min-w-0 flex-col gap-1">
             <span className="text-xs text-muted-foreground">Scene {clip.sceneIndex}, as it was</span>
-            <Player scriptId={script.id} clip={clip} label={`Clip of scene ${clip.sceneIndex}, as it was`}>
+            <Player scriptId={script.id} clip={clip} label={`Recording of scene ${clip.sceneIndex}, as it was`}>
               {script.mine ? <RemoveClip scriptId={script.id} clip={clip} onError={onError} /> : null}
             </Player>
           </li>
@@ -215,7 +217,7 @@ function RemoveClip({
       variant="ghost"
       disabled={disabled || remove.isPending}
       onClick={() => remove.mutate()}
-      aria-label={`Remove the clip of scene ${clip.sceneIndex}`}
+      aria-label={`Remove the recording of scene ${clip.sceneIndex}`}
     >
       {remove.isPending ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
       Remove

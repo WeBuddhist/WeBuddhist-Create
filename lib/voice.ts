@@ -1,6 +1,7 @@
 import "server-only"
-import { and, asc, desc, eq, gt, inArray, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, or } from "drizzle-orm"
 
+import { charge, refundQuietly } from "@/lib/credits"
 import type { Db } from "@/lib/db"
 import { mediaAssets, scriptAudio, scripts, type ScriptAudioRow } from "@/lib/db/schema"
 import * as media from "@/lib/media"
@@ -10,7 +11,6 @@ import {
   DEFAULT_VOICE,
   DRAW_TIMEOUT_MS,
   isVoice,
-  MAX_CLIPS_PER_DAY,
   MAX_NARRATION_LENGTH,
   plainText,
   scenes,
@@ -39,8 +39,6 @@ export class VoiceError extends Error {
     this.name = "VoiceError"
   }
 }
-
-const DAY_MS = 24 * 60 * 60_000
 
 /** A recording that never reported back reads as failed (DRAW_TIMEOUT_MS, the same as a drawing). */
 export const clipStatusOf = (row: Pick<ScriptAudioRow, "status" | "updatedAt">, now: Date): ClipStatus =>
@@ -82,7 +80,7 @@ export async function startClips(
     throw new VoiceError("That scene is not in the script any more. Reload the page.")
   if (wanted.length === 0) throw new VoiceError("The script has no scenes to read.")
   const long = wanted.find((scene) => narrationOf(scene).length > MAX_NARRATION_LENGTH)
-  if (long) throw new VoiceError(`Scene ${long.index} is too long to read in one clip. Split its paragraph in two.`)
+  if (long) throw new VoiceError(`Scene ${long.index} is too long to read in one recording. Split its paragraph in two.`)
 
   const busy = await db
     .select({ sceneIndex: scriptAudio.sceneIndex, status: scriptAudio.status, updatedAt: scriptAudio.updatedAt })
@@ -92,37 +90,32 @@ export async function startClips(
   const toRead = wanted.filter((scene) => !recordingNow.has(scene.index))
   if (toRead.length === 0)
     throw new VoiceError(
-      wanted.length === 1 ? "That scene is being recorded. Wait for its clip." : "Those scenes are being recorded already.",
+      wanted.length === 1 ? "That scene is being recorded. Wait for it to finish." : "Those scenes are being recorded already.",
     )
 
-  // The day's clips: those recorded, and those being recorded now for any of the creator's scripts.
-  const recorded = await media.countGeneratedSince(db, userId, new Date(now.getTime() - DAY_MS), "audio")
-  const [pending] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(scriptAudio)
-    .innerJoin(scripts, eq(scripts.id, scriptAudio.scriptId))
-    .where(
-      and(
-        eq(scripts.userId, userId),
-        eq(scriptAudio.status, "recording"),
-        gt(scriptAudio.updatedAt, new Date(now.getTime() - DRAW_TIMEOUT_MS)),
-      ),
+  // Every recording takes its credit as its row is opened, or none is opened.
+  const rows = await db.transaction(async (tx) => {
+    const opened = await tx
+      .insert(scriptAudio)
+      .values(
+        toRead.map((scene) => ({
+          scriptId,
+          sceneIndex: scene.index,
+          narration: narrationOf(scene),
+          voice,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      )
+      .returning({ id: scriptAudio.id, sceneIndex: scriptAudio.sceneIndex })
+    await charge(
+      tx,
+      userId,
+      opened.map((row) => ({ what: "recording" as const, ref: row.id })),
+      now,
     )
-  const left = MAX_CLIPS_PER_DAY - recorded - (pending?.count ?? 0)
-  if (left < toRead.length) {
-    throw new VoiceError(
-      left <= 0
-        ? `You have recorded, or are recording, ${MAX_CLIPS_PER_DAY} clips in the last day, which is the most the studio can record for one creator. Try again tomorrow.`
-        : `${toRead.length} scenes would take you past the ${MAX_CLIPS_PER_DAY} clips the studio records for one creator in a day: ${left} ${left === 1 ? "is" : "are"} left. Record fewer scenes now, or try again tomorrow.`,
-    )
-  }
-
-  const rows = await db
-    .insert(scriptAudio)
-    .values(
-      toRead.map((scene) => ({ scriptId, sceneIndex: scene.index, narration: narrationOf(scene), voice, createdAt: now, updatedAt: now })),
-    )
-    .returning({ id: scriptAudio.id, sceneIndex: scriptAudio.sceneIndex })
+    return opened
+  })
   return toRead.map((scene) => ({
     clipId: rows.find((row) => row.sceneIndex === scene.index)!.id,
     sceneIndex: scene.index,
@@ -164,6 +157,7 @@ export async function failClip(db: Db, clipId: string, message: string, now = ne
     .set({ status: "failed", errorMessage: message, updatedAt: now })
     .where(and(eq(scriptAudio.id, clipId), eq(scriptAudio.status, "recording")))
     .returning({ id: scriptAudio.id })
+  if (updated.length > 0) await refundQuietly(db, clipId)
   return updated.length > 0
 }
 
