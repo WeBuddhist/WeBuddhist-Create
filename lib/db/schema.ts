@@ -638,8 +638,8 @@ export const clipperClips = pgTable(
     sort: integer("sort").default(0).notNull(),
     /** When the creator changed it. A proposal that was never changed gives way to the next proposal. */
     editedAt: timestamp("edited_at", { withTimezone: true }),
-    /** The picture's shape: "upright-crop", "upright-blur" or "wide". */
-    shape: text("shape").default("upright-crop").notNull(),
+    /** The picture's shape: "upright-crop", "upright-blur" or "wide". A clip begins as filmed (DEFAULT_SHAPE, lib/clipper/rules.ts). */
+    shape: text("shape").default("wide").notNull(),
     /** For a crop, which part of the picture shows, in hundredths: 0 is its left edge, 100 its right. */
     focus: integer("focus").default(50).notNull(),
     /** For a crop, how far its window is widened, in hundredths: 0 is the upright window alone, 100 the whole width of the picture. */

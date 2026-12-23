@@ -20,7 +20,17 @@
    A page left by a client navigation can stay in the document, hidden by
    React with an inline display: none, so a marker inside a hidden page
    does not count. */
-@custom-variant fills-screen (&:has([data-fill-screen]:not([style*="display: none"], [style*="display: none"] *)));
+@custom-variant fills-screen {
+  &:has([data-fill-screen]:not([data-fill-screen="wide"], [style*="display: none"], [style*="display: none"] *)) {
+    @slot;
+  }
+  /* A page that fills the screen only where it is wide enough for its two columns. */
+  @media (width >= 64rem) {
+    &:has([data-fill-screen="wide"]:not([style*="display: none"], [style*="display: none"] *)) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);

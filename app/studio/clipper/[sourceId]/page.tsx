@@ -15,10 +15,14 @@ export const metadata: Metadata = { title: "Clipper" }
    down, then its clips beside what was said
    (components/clipper/source-desk.tsx). Only its owner can open it; to
    anyone else there is no such page. The page renders the video as it is
-   at the request and the desk keeps it current from there. */
+   at the request and the desk keeps it current from there.
+
+   On a wide screen the desk is one screen (`fills-screen:`, components/
+   studio/studio-shell.tsx): its heading stays, and its two sides scroll
+   inside themselves. */
 export default function SourcePage({ params }: PageProps<"/studio/clipper/[sourceId]">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col px-5 py-8 sm:px-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-col px-5 py-8 sm:px-8 fills-screen:min-h-144 fills-screen:flex-1 fills-screen:pb-4">
       <Suspense fallback={<DeskSkeleton />}>
         <Source params={params} />
       </Suspense>

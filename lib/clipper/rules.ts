@@ -323,7 +323,8 @@ export function refusalForSource(file: { type: string; size: number }, durationM
 
 export const SHAPES = ["upright-crop", "upright-blur", "wide"] as const
 export type Shape = (typeof SHAPES)[number]
-export const DEFAULT_SHAPE: Shape = "upright-crop"
+/** How a clip begins: the picture as it was filmed, until the creator chooses another shape. */
+export const DEFAULT_SHAPE: Shape = "wide"
 export const isShape = (value: string): value is Shape => (SHAPES as readonly string[]).includes(value)
 export const SHAPE_NAMES: Record<Shape, string> = {
   "upright-crop": "Upright, cropped",

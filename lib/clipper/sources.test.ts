@@ -426,7 +426,7 @@ describe("a clip made into a video", () => {
     const sourceId = await bring()
     await runSource(db(), sourceId, services())
     const [clip] = (await getSource(db(), userId, sourceId))!.clips
-    expect(clip).toMatchObject({ status: "proposed", shape: "upright-crop", focus: 50, spread: 0, file: null })
+    expect(clip).toMatchObject({ status: "proposed", shape: "wide", focus: 50, spread: 0, file: null })
     await expect(madeClip(db(), userId, clip.id)).rejects.toThrow(/Make the clip first/)
 
     const made = await makeIt(clip)

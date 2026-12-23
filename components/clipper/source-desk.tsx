@@ -126,14 +126,15 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
   if (job?.error || (gone && !deleting)) return <NotHere title={source.title} why={job?.error ?? null} />
 
   return (
-    <div className="flex flex-col gap-6">
+    // With its two sides, on a wide screen, the desk is one screen: the heading stays and each side scrolls inside itself.
+    <div className="flex flex-col gap-6 fills-screen:min-h-0 fills-screen:flex-1">
       <Heading source={source} deleting={deleting} onDeleting={setDeleting} onRenamed={cache.rename} />
       <VideoNote source={source} onSent={cache.refresh} />
       {source.status === "failed" ? <Failed source={source} onBegan={() => cache.began("listening")} /> : null}
       <Standing source={source} />
       {source.heard ? (
-        <div className="grid gap-8 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+        <div data-fill-screen="wide" className="grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
             <Video source={source} attach={player.attach} cropAt={cropAt} captions={captions} onStale={cache.refresh} />
             <Said
               source={source}
@@ -144,7 +145,8 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
               }}
             />
           </div>
-          <div className="flex min-w-0 flex-col gap-4">
+          {/* The room at its edges is for the rings of what is focused, which a side that scrolls would cut. */}
+          <div className="flex min-w-0 flex-col gap-4 lg:-mx-2 lg:min-h-0 lg:overflow-y-auto lg:px-2 lg:pb-2">
             <Clips
               source={source}
               cues={cues}
@@ -616,7 +618,7 @@ function Said({
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-3" aria-label="What was said">
+    <section className="flex min-w-0 flex-col gap-3 lg:min-h-72 lg:flex-1" aria-label="What was said">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-medium">What was said</h2>
         {marking ? (
@@ -684,7 +686,7 @@ function Said({
           following={player.playing}
           marked={marked}
           onPick={pick}
-          className="max-h-96 rounded-lg border p-4 lg:max-h-[38dvh]"
+          className="max-h-96 rounded-lg border p-4 lg:max-h-none lg:min-h-0 lg:flex-1"
         />
       )}
     </section>

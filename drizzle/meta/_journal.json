@@ -127,6 +127,13 @@
       "when": 1797999388452,
       "tag": "0017_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798007437725,
+      "tag": "0018_clipper_as_filmed",
+      "breakpoints": true
     }
   ]
 }
