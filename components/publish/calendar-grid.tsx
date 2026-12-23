@@ -1,12 +1,13 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
-import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { CheckIcon, ClockIcon, PaperPlaneTiltIcon, PencilSimpleIcon, WarningIcon, type Icon } from "@/components/icons"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import { postStatusLabel } from "@/components/publish/status"
+import { useStatusLabels } from "@/components/publish/status"
 import type { PostView } from "@/lib/posts"
 import { cn } from "@/lib/utils"
 
@@ -17,14 +18,37 @@ type Props = {
 }
 
 const subscribe = () => () => {}
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const pad = (value: number) => String(value).padStart(2, "0")
 /** A day as <time> wants it, and as the key posts are grouped by. */
 const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
-/* A day in full, for a screen reader and for the list on a phone. English
-   like the rest of the page, so the server and the browser write the same. */
-const fullDay = new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long" })
+
+/* How the calendar writes a time, a day and the days of the week, in the
+   page's language like the rest of the page, so the server and the browser
+   write the same. No time zone is named: the reader's own is the point.
+   Made once for a language and kept, since every day's cell asks. */
+type Formats = {
+  time: Intl.DateTimeFormat
+  /** A day in full, for a screen reader and for the list on a phone. */
+  fullDay: Intl.DateTimeFormat
+  /** Monday to Sunday, short, as the grid's columns are headed. */
+  weekdays: string[]
+}
+const formatsByLocale = new Map<string, Formats>()
+function formatsFor(locale: string): Formats {
+  let formats = formatsByLocale.get(locale)
+  if (!formats) {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" })
+    formats = {
+      time: new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }),
+      fullDay: new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }),
+      // 1 January 2024 was a Monday.
+      weekdays: Array.from({ length: 7 }, (_, index) => weekday.format(new Date(2024, 0, 1 + index))),
+    }
+    formatsByLocale.set(locale, formats)
+  }
+  return formats
+}
+const useFormats = () => formatsFor(useLocale())
 
 /** The moment a post belongs to on the calendar: when it goes out, or when it went. */
 const momentOf = (post: PostView) => new Date(post.scheduledAt ?? post.publishedAt ?? post.updatedAt)
@@ -51,6 +75,8 @@ const looks: Record<PostView["status"], { mark: Icon; tone: string }> = {
    A day's cell shows its first few posts; past that, "and N more" opens
    the whole day in a sheet at the side. */
 export function CalendarGrid({ month, posts }: Props) {
+  const t = useTranslations("publish.calendarGrid")
+  const { fullDay, weekdays } = useFormats()
   const onClient = useSyncExternalStore(
     subscribe,
     () => true,
@@ -88,7 +114,7 @@ export function CalendarGrid({ month, posts }: Props) {
       <div className="border-t border-l max-md:hidden">
         {/* For the eye only: each day below says its own weekday to a screen reader. */}
         <div aria-hidden className="grid grid-cols-7">
-          {WEEKDAYS.map((weekday) => (
+          {weekdays.map((weekday) => (
             <div key={weekday} className="border-r border-b px-2 py-1.5 text-xs font-medium text-muted-foreground">
               {weekday}
             </div>
@@ -110,8 +136,11 @@ export function CalendarGrid({ month, posts }: Props) {
                     onClick={() => openDay(day)}
                     className="flex h-6 items-center px-1.5 text-left text-xs text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 ease-out-strong hover:text-foreground focus-visible:outline-2"
                   >
-                    and {list.length - 3} more
-                    <span className="sr-only">, open {fullDay.format(day)}</span>
+                    {t.rich("more", {
+                      count: list.length - 3,
+                      day: fullDay.format(day),
+                      hidden: (chunks) => <span className="sr-only">{chunks}</span>,
+                    })}
                   </button>
                 ) : null}
               </li>
@@ -125,7 +154,7 @@ export function CalendarGrid({ month, posts }: Props) {
           <Agenda days={shown.filter((day) => inMonth(day) && byDay.has(dayKey(day)))} byDay={byDay} today={today} />
         ) : (
           <div role="status" className="flex flex-col gap-3">
-            <span className="sr-only">Loading the month</span>
+            <span className="sr-only">{t("loading")}</span>
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-16 w-full" />
           </div>
@@ -157,6 +186,8 @@ function DaySheet({
   posts: PostView[]
   today: string | null
 }) {
+  const t = useTranslations("publish.calendarGrid")
+  const { fullDay } = useFormats()
   const isToday = day !== null && dayKey(day) === today
   return (
     <Sheet
@@ -169,9 +200,9 @@ function DaySheet({
         <SheetHeader className="pr-12">
           <SheetTitle className="flex items-baseline gap-2">
             {day ? <time dateTime={dayKey(day)}>{fullDay.format(day)}</time> : null}
-            {isToday ? <span className="text-xs font-normal text-muted-foreground">Today</span> : null}
+            {isToday ? <span className="text-xs font-normal text-muted-foreground">{t("today")}</span> : null}
           </SheetTitle>
-          <SheetDescription>{posts.length === 1 ? "1 post" : `${posts.length} posts`}</SheetDescription>
+          <SheetDescription>{t("posts", { count: posts.length })}</SheetDescription>
         </SheetHeader>
         <ul className="flex scroll-fade-y flex-col gap-1.5 overflow-y-auto px-4 pb-4">
           {posts.map((post) => (
@@ -187,6 +218,8 @@ function DaySheet({
 
 /** The number in a day's corner. Today's is filled, and says so. */
 function DayNumber({ day, dimmed, isToday }: { day: Date; dimmed: boolean; isToday: boolean }) {
+  const t = useTranslations("publish.calendarGrid")
+  const { fullDay } = useFormats()
   return (
     <time
       dateTime={dayKey(day)}
@@ -198,10 +231,7 @@ function DayNumber({ day, dimmed, isToday }: { day: Date; dimmed: boolean; isTod
       )}
     >
       <span aria-hidden>{day.getDate()}</span>
-      <span className="sr-only">
-        {fullDay.format(day)}
-        {isToday ? ", today" : ""}
-      </span>
+      <span className="sr-only">{isToday ? t("dayToday", { day: fullDay.format(day) }) : fullDay.format(day)}</span>
     </time>
   )
 }
@@ -210,8 +240,10 @@ function DayNumber({ day, dimmed, isToday }: { day: Date; dimmed: boolean; isTod
    The state's name is always there for a screen reader, and written out
    where there is room for it (`spelled`). */
 function PostChip({ post, spelled = false }: { post: PostView; spelled?: boolean }) {
+  const t = useTranslations("publish.calendarGrid")
+  const { time } = useFormats()
   const { mark: Mark, tone } = looks[post.status]
-  const status = postStatusLabel(post.status)
+  const status = useStatusLabels().post(post.status)
   return (
     <Link
       href={`/studio/publish/${post.id}`}
@@ -224,24 +256,19 @@ function PostChip({ post, spelled = false }: { post: PostView; spelled?: boolean
       <span className="flex items-center gap-1 font-medium tabular-nums">
         <Mark aria-hidden className={cn("shrink-0", spelled ? "size-3.5" : "size-3")} />
         <span>{time.format(momentOf(post))}</span>
-        <span className={spelled ? "font-normal" : "sr-only"}>
-          {spelled ? "· " : ", "}
-          {status}
-        </span>
+        <span className={spelled ? "font-normal" : "sr-only"}>{spelled ? t("statusSpelled", { status }) : t("status", { status })}</span>
       </span>
-      <span className="truncate">{post.body.trim() || (post.media.length > 0 ? "Media post" : "No text")}</span>
+      <span className="truncate">{post.body.trim() || (post.media.length > 0 ? t("mediaPost") : t("noText"))}</span>
     </Link>
   )
 }
 
 /** The month on a phone: only the days with something on them, in order. */
 function Agenda({ days, byDay, today }: { days: Date[]; byDay: Map<string, PostView[]>; today: string | null }) {
+  const t = useTranslations("publish.calendarGrid")
+  const { fullDay } = useFormats()
   if (days.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-        Nothing is scheduled for this month, and nothing went out in it.
-      </p>
-    )
+    return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{t("nothing")}</p>
   }
   return (
     <ol className="flex flex-col rounded-lg border">
@@ -253,7 +280,7 @@ function Agenda({ days, byDay, today }: { days: Date[]; byDay: Map<string, PostV
               <time dateTime={key} aria-current={key === today ? "date" : undefined}>
                 {fullDay.format(day)}
               </time>
-              {key === today ? <span className="text-xs font-normal text-muted-foreground">Today</span> : null}
+              {key === today ? <span className="text-xs font-normal text-muted-foreground">{t("today")}</span> : null}
             </h3>
             <ul className="flex flex-col gap-1.5">
               {(byDay.get(key) ?? []).map((post) => (

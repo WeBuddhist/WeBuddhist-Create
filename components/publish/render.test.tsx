@@ -18,7 +18,7 @@ import type { AccountView } from "@/lib/social-accounts"
    plausible data without throwing, and says what it should. It does not
    click anything. The actions are server code, so they are stood in for. */
 
-vi.mock("@/app/studio/publish/actions", () => ({
+vi.mock("@/app/[locale]/studio/publish/actions", () => ({
   startDraftAction: vi.fn(),
   saveDraftAction: vi.fn(),
   publishNowAction: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock("@/app/studio/publish/actions", () => ({
   markTargetPublishedAction: vi.fn(),
   deletePostAction: vi.fn(),
 }))
-vi.mock("@/app/studio/publish/accounts/actions", () => ({
+vi.mock("@/app/[locale]/studio/publish/accounts/actions", () => ({
   connectWithCredentialsAction: vi.fn(),
   disconnectAccountAction: vi.fn(),
 }))

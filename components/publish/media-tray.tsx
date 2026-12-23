@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef } from "react"
+import { useTranslations } from "next-intl"
 
 import { ImagesIcon, XIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -34,6 +35,7 @@ type Props = {
 /* The files on a draft. Each goes straight from here to storage; the
    draft only ever holds the ones that arrived and were checked. */
 export function MediaTray({ items, storageReady, onAdd, onRemove, onAltText }: Props) {
+  const t = useTranslations("publish.mediaTray")
   const picker = useRef<HTMLInputElement>(null)
   const full = items.length >= MAX_MEDIA_PER_POST
 
@@ -49,7 +51,7 @@ export function MediaTray({ items, storageReady, onAdd, onRemove, onAltText }: P
                   type="button"
                   variant="secondary"
                   size="icon-xs"
-                  aria-label={`Remove ${item.name}`}
+                  aria-label={t("remove", { name: item.name })}
                   onClick={() => onRemove(item.key)}
                   className="absolute top-1 right-1"
                 >
@@ -58,7 +60,7 @@ export function MediaTray({ items, storageReady, onAdd, onRemove, onAltText }: P
                 {!item.media && !item.error ? (
                   <Progress
                     value={Math.round(item.progress * 100)}
-                    aria-label={`Uploading ${item.name}`}
+                    aria-label={t("uploading", { name: item.name })}
                     className="absolute inset-x-1 bottom-1"
                   />
                 ) : null}
@@ -71,13 +73,13 @@ export function MediaTray({ items, storageReady, onAdd, onRemove, onAltText }: P
                 <Input
                   value={item.altText}
                   onChange={(event) => onAltText(item.key, event.target.value)}
-                  placeholder="Describe the image"
-                  aria-label={`Description of ${item.name}, for people who cannot see it`}
+                  placeholder={t("describe")}
+                  aria-label={t("description", { name: item.name })}
                   maxLength={2000}
                 />
               ) : (
                 <p className="truncate text-xs text-muted-foreground">
-                  {item.media ? item.name : `Uploading ${Math.round(item.progress * 100)}%`}
+                  {item.media ? item.name : t("progress", { percent: Math.round(item.progress * 100) })}
                 </p>
               )}
             </li>
@@ -100,14 +102,10 @@ export function MediaTray({ items, storageReady, onAdd, onRemove, onAltText }: P
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" variant="outline" disabled={!storageReady || full} onClick={() => picker.current?.click()}>
           <ImagesIcon data-icon="inline-start" />
-          Add images or video
+          {t("add")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          {!storageReady
-            ? "Uploads are not set up on this deployment yet (it needs its storage bucket)."
-            : full
-              ? `A post can have up to ${MAX_MEDIA_PER_POST} files.`
-              : "JPEG, PNG, WebP or GIF up to 20 MB; MP4 or MOV up to 1,000 MB."}
+          {!storageReady ? t("noStorage") : full ? t("full", { max: MAX_MEDIA_PER_POST }) : t("limits")}
         </p>
       </div>
     </div>

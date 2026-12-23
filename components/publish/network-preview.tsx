@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useTranslations } from "next-intl"
 
 import {
   BookmarkSimpleIcon,
@@ -41,8 +42,13 @@ type Props = {
    lays out a post, from the account's own name and picture. Along with
    network-icon.tsx this is the one place in the publisher that knows a
    network by sight. A network without a layout here gets a plain card,
-   so adding a network never breaks the composer. */
+   so adding a network never breaks the composer.
+
+   The words a network prints on its own post ("Like", "Just now") are in
+   the page's language, as the network would show them to this reader; the
+   post's own words are the creator's and are left alone. */
 export function NetworkPreview({ rules, account, text, options, media }: Props) {
+  const t = useTranslations("publish.networkPreview")
   // What this network would actually carry: its own count of images, or its one video.
   const video = rules.media.maxVideos > 0 ? media.find((item) => item.kind === "video") : undefined
   const shown = video ? [video] : media.filter((item) => item.kind === "image").slice(0, rules.media.maxImages)
@@ -57,7 +63,7 @@ export function NetworkPreview({ rules, account, text, options, media }: Props) 
     <figure className="flex flex-col gap-2">
       <figcaption className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <NetworkIcon network={rules.id} />
-        How it looks on {rules.name}
+        {t("caption", { name: rules.name })}
       </figcaption>
       <div className="overflow-hidden rounded-lg border bg-background text-foreground">
         <Layout who={who} text={text} options={options} media={shown} />
@@ -124,7 +130,8 @@ function Missing({ children, className }: { children: ReactNode; className?: str
 }
 
 function Nothing() {
-  return <p className="text-sm text-muted-foreground">Nothing to show yet.</p>
+  const t = useTranslations("publish.networkPreview")
+  return <p className="text-sm text-muted-foreground">{t("nothing")}</p>
 }
 
 /* ----- One layout per network ----- */
@@ -132,6 +139,7 @@ function Nothing() {
 /** Bluesky: picture, name and handle on one line, the words, pictures with
     rounded corners, and its four quiet buttons. */
 function Bluesky({ who, text, media }: LayoutProps) {
+  const t = useTranslations("publish.networkPreview")
   return (
     <div className="flex gap-3 p-4">
       <Picture who={who} className="size-10" />
@@ -139,7 +147,7 @@ function Bluesky({ who, text, media }: LayoutProps) {
         <p className="truncate text-sm leading-tight">
           <span className="font-semibold">{who.name}</span>
           {who.handle ? <span className="text-muted-foreground"> @{who.handle}</span> : null}
-          <span className="text-muted-foreground"> · now</span>
+          <span className="text-muted-foreground">{` · ${t("now")}`}</span>
         </p>
         {text.trim() || media.length > 0 ? <Words text={text} /> : <Nothing />}
         <Pictures media={media} rounded />
@@ -155,6 +163,7 @@ function Bluesky({ who, text, media }: LayoutProps) {
 /** LinkedIn: a bigger picture, the name over when it was posted and who can
     see it, the words, a picture out to the edges, and labelled buttons under a rule. */
 function LinkedIn({ who, text, media }: LayoutProps) {
+  const t = useTranslations("publish.networkPreview")
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-3 px-4 pt-4">
@@ -162,7 +171,8 @@ function LinkedIn({ who, text, media }: LayoutProps) {
         <div className="flex min-w-0 flex-col leading-tight">
           <span className="truncate text-sm font-semibold">{who.name}</span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            Now · <GlobeHemisphereWestIcon aria-hidden className="size-3" />
+            {`${t("nowCapital")} · `}
+            <GlobeHemisphereWestIcon aria-hidden className="size-3" />
           </span>
         </div>
       </div>
@@ -171,21 +181,23 @@ function LinkedIn({ who, text, media }: LayoutProps) {
       <Actions
         className="justify-around border-t px-2 py-2"
         items={[
-          { icon: ThumbsUpIcon, label: "Like" },
-          { icon: ChatCircleIcon, label: "Comment" },
-          { icon: RepeatIcon, label: "Repost" },
-          { icon: PaperPlaneTiltIcon, label: "Send" },
+          { icon: ThumbsUpIcon, label: t("like") },
+          { icon: ChatCircleIcon, label: t("comment") },
+          { icon: RepeatIcon, label: t("repost") },
+          { icon: PaperPlaneTiltIcon, label: t("send") },
         ]}
       />
     </div>
   )
 }
 
-const visibility: Record<string, { icon: Icon; label: string }> = {
-  public: { icon: GlobeHemisphereWestIcon, label: "Public" },
-  unlisted: { icon: LinkSimpleIcon, label: "Unlisted" },
-  private: { icon: LockIcon, label: "Private" },
-}
+/** Who can see a video, by the setting's value: the mark for it. Its word is publish.networkPreview.visibility. */
+const visibility = {
+  public: GlobeHemisphereWestIcon,
+  unlisted: LinkSimpleIcon,
+  private: LockIcon,
+} satisfies Record<string, Icon>
+type Visibility = keyof typeof visibility
 
 /** YouTube: the video as a card, the way a channel page lists one: a wide
     frame with its length, then the channel's picture beside the title, the
@@ -193,8 +205,10 @@ const visibility: Record<string, { icon: Icon; label: string }> = {
 function YouTube({ who, text, options, media }: LayoutProps) {
   const video = media[0]
   const title = typeof options.title === "string" ? options.title.trim() : ""
-  const seen = visibility[typeof options.privacy === "string" ? options.privacy : "public"] ?? visibility.public
-  const Seen = seen.icon
+  const t = useTranslations("publish.networkPreview")
+  const seen: Visibility =
+    typeof options.privacy === "string" && Object.hasOwn(visibility, options.privacy) ? (options.privacy as Visibility) : "public"
+  const Seen = visibility[seen]
 
   return (
     <div className="flex flex-col gap-3 pb-4">
@@ -204,7 +218,7 @@ function YouTube({ who, text, options, media }: LayoutProps) {
         ) : (
           <Missing className="aspect-video">
             <YoutubeLogoIcon aria-hidden className="size-8 opacity-60" />
-            No video yet
+            {t("noVideo")}
           </Missing>
         )}
         {video?.durationMs ? (
@@ -216,11 +230,11 @@ function YouTube({ who, text, options, media }: LayoutProps) {
       <div className="flex gap-3 px-4">
         <Picture who={who} className="size-9" />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className={cn("line-clamp-2 text-sm font-medium", !title && "text-muted-foreground")}>{title || "Untitled"}</p>
+          <p className={cn("line-clamp-2 text-sm font-medium", !title && "text-muted-foreground")}>{title || t("untitled")}</p>
           <p className="truncate text-xs text-muted-foreground">{who.name}</p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <Seen aria-hidden className="size-3" />
-            {seen.label}
+            {t(`visibility.${seen}`)}
           </p>
         </div>
       </div>
@@ -232,13 +246,14 @@ function YouTube({ who, text, options, media }: LayoutProps) {
 /** Threads: like Bluesky, but the name sits alone over the words and the
     buttons huddle at the start. */
 function Threads({ who, text, media }: LayoutProps) {
+  const t = useTranslations("publish.networkPreview")
   return (
     <div className="flex gap-3 p-4">
       <Picture who={who} className="size-9" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="flex items-center gap-2 text-sm leading-tight">
           <span className="truncate font-semibold">{who.handle ?? who.name}</span>
-          <span className="text-muted-foreground">now</span>
+          <span className="text-muted-foreground">{t("now")}</span>
           <DotsThreeIcon aria-hidden className="ms-auto size-4 text-muted-foreground" />
         </p>
         {text.trim() || media.length > 0 ? <Words text={text} /> : <Nothing />}
@@ -255,6 +270,7 @@ function Threads({ who, text, media }: LayoutProps) {
 /** Instagram: the username over a square picture, the buttons under it,
     and the words as a caption that opens with the username. */
 function Instagram({ who, text, media }: LayoutProps) {
+  const t = useTranslations("publish.networkPreview")
   const first = media[0]
   const name = who.handle ?? who.name
   return (
@@ -270,7 +286,7 @@ function Instagram({ who, text, media }: LayoutProps) {
         ) : (
           <Missing className="aspect-square">
             <ImagesIcon aria-hidden className="size-8 opacity-60" />
-            Instagram needs a picture or a video
+            {t("needsPicture")}
           </Missing>
         )}
         {media.length > 1 ? (
@@ -295,6 +311,7 @@ function Instagram({ who, text, media }: LayoutProps) {
 /** Facebook: the name over when it was posted, the words, a picture out to
     the edges, and three labelled buttons under a rule. */
 function Facebook({ who, text, media }: LayoutProps) {
+  const t = useTranslations("publish.networkPreview")
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-2.5 px-4 pt-4">
@@ -302,7 +319,8 @@ function Facebook({ who, text, media }: LayoutProps) {
         <div className="flex min-w-0 flex-col leading-tight">
           <span className="truncate text-sm font-semibold">{who.name}</span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            Just now · <GlobeHemisphereWestIcon aria-hidden className="size-3" />
+            {`${t("justNow")} · `}
+            <GlobeHemisphereWestIcon aria-hidden className="size-3" />
           </span>
         </div>
       </div>
@@ -311,9 +329,9 @@ function Facebook({ who, text, media }: LayoutProps) {
       <Actions
         className="justify-around border-t px-2 py-2"
         items={[
-          { icon: ThumbsUpIcon, label: "Like" },
-          { icon: ChatCircleIcon, label: "Comment" },
-          { icon: ShareFatIcon, label: "Share" },
+          { icon: ThumbsUpIcon, label: t("like") },
+          { icon: ChatCircleIcon, label: t("comment") },
+          { icon: ShareFatIcon, label: t("share") },
         ]}
       />
     </div>

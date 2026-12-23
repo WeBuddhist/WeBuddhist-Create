@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import { useTranslations } from "next-intl"
+import { Link } from "@/i18n/navigation"
 
 import { CaretLeftIcon, CaretRightIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -20,26 +21,25 @@ type Props = {
 }
 
 export function GalleryPager({ page, pageCount, total, shown, size, href }: Props) {
+  const t = useTranslations("publish.galleryPager")
   const first = (page - 1) * size + 1
   return (
     <nav
-      aria-label="Pages"
+      aria-label={t("label")}
       className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm text-muted-foreground"
     >
-      <p className="tabular-nums">
-        {first}–{first + shown - 1} of {total} {total === 1 ? "post" : "posts"}
-      </p>
+      <p className="tabular-nums">{t("range", { first, last: first + shown - 1, total })}</p>
       {pageCount > 1 ? (
         <div className="flex items-center gap-3">
-          <Step to={page > 1 ? href(page - 1) : null} label="Previous">
+          <Step to={page > 1 ? href(page - 1) : null} label={t("previousPage")}>
             <CaretLeftIcon data-icon="inline-start" />
-            Previous
+            {t("previous")}
           </Step>
           <span className="tabular-nums" aria-current="page">
-            Page {page} of {pageCount}
+            {t("page", { page, pageCount })}
           </span>
-          <Step to={page < pageCount ? href(page + 1) : null} label="Next">
-            Next
+          <Step to={page < pageCount ? href(page + 1) : null} label={t("nextPage")}>
+            {t("next")}
             <CaretRightIcon data-icon="inline-end" />
           </Step>
         </div>
@@ -48,13 +48,14 @@ export function GalleryPager({ page, pageCount, total, shown, size, href }: Prop
   )
 }
 
+/** `label` is what the step is called aloud: "Previous page". */
 function Step({ to, label, children }: { to: string | null; label: string; children: ReactNode }) {
   return to ? (
-    <Button variant="outline" size="sm" render={<Link href={to} aria-label={`${label} page`} />} nativeButton={false}>
+    <Button variant="outline" size="sm" render={<Link href={to} aria-label={label} />} nativeButton={false}>
       {children}
     </Button>
   ) : (
-    <Button variant="outline" size="sm" disabled aria-label={`${label} page`}>
+    <Button variant="outline" size="sm" disabled aria-label={label}>
       {children}
     </Button>
   )

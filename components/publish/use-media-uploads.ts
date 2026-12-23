@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 
 import type { TrayItem } from "@/components/publish/media-tray"
 import { MAX_MEDIA_PER_POST, mediaKindOf, postable, type MediaView } from "@/lib/media-rules"
@@ -10,6 +11,7 @@ import { UploadError, uploadFile } from "@/lib/upload-client"
    the browser to storage (lib/upload-client.ts); the draft only counts the
    ones that arrived and were checked (`ready`). */
 export function useMediaUploads(initial: MediaView[]) {
+  const t = useTranslations("publish.mediaUploads")
   const [items, setItems] = useState<TrayItem[]>(() =>
     initial
       .filter(postable)
@@ -38,7 +40,7 @@ export function useMediaUploads(initial: MediaView[]) {
         .then((media) => change(key, { media, progress: 1 }))
         .catch((failure: unknown) => {
           if (control.signal.aborted) return
-          change(key, { error: failure instanceof UploadError ? failure.message : "The upload did not finish. Remove it and try again." })
+          change(key, { error: failure instanceof UploadError ? failure.message : t("failed") })
         })
         .finally(() => uploads.current.delete(key))
     }
