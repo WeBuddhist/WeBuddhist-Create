@@ -32,6 +32,27 @@
   }
 }
 
+/*
+ * A box that scrolls inside the page fades at an end that has more beyond
+ * it (scroll-fade-y and scroll-fade-x, from shadcn/tailwind.css), and not at
+ * an end it is already at: the fade follows the scroll. A browser that cannot
+ * tie the two together would show both fades always, dimming the first and
+ * last rows for good, so there the box is cut plainly instead.
+ *
+ * The fade is whole after a rem of scrolling. shadcn grows it over six, and
+ * a box with less than that beyond its end, as the studio's sidebar has on
+ * a short screen, would never show more than a trace of it.
+ */
+:root {
+  --scroll-fade-reveal: 1rem;
+}
+@supports not (animation-timeline: scroll()) {
+  [class*="scroll-fade-"] {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

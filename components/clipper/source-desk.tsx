@@ -134,7 +134,7 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
       <Standing source={source} />
       {source.heard ? (
         <div data-fill-screen="wide" className="grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
+          <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:scroll-fade-y lg:overflow-y-auto">
             <Video source={source} attach={player.attach} cropAt={cropAt} captions={captions} onStale={cache.refresh} />
             <Said
               source={source}
@@ -146,7 +146,7 @@ export function SourceDesk({ initial }: { initial: SourceView }) {
             />
           </div>
           {/* The room at its edges is for the rings of what is focused, which a side that scrolls would cut. */}
-          <div className="flex min-w-0 flex-col gap-4 lg:-mx-2 lg:min-h-0 lg:overflow-y-auto lg:px-2 lg:pb-2">
+          <div className="flex min-w-0 flex-col gap-4 lg:-mx-2 lg:min-h-0 lg:scroll-fade-y lg:overflow-y-auto lg:px-2 lg:pb-2">
             <Clips
               source={source}
               cues={cues}
@@ -686,7 +686,7 @@ function Said({
           following={player.playing}
           marked={marked}
           onPick={pick}
-          className="max-h-96 rounded-lg border p-4 lg:max-h-none lg:min-h-0 lg:flex-1"
+          className="max-h-96 lg:max-h-none lg:min-h-0 lg:flex-1"
         />
       )}
     </section>

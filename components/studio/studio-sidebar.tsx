@@ -51,7 +51,7 @@ export function StudioSidebar({ account, onNavigate }: Props) {
       </div>
 
       {/* Scrolls on its own when a short screen cannot hold every link, so the foot stays in view. */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 pb-6">
+      <div className="min-h-0 flex-1 scroll-fade-y overflow-y-auto overscroll-contain px-3 pt-2 pb-6">
         <Suspense fallback={<StudioSidebarLinks pathname={null} onNavigate={onNavigate} />}>
           <CurrentStudioSidebarLinks onNavigate={onNavigate} />
         </Suspense>

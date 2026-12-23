@@ -19,11 +19,11 @@ export function DocsMenu({ nodes }: { nodes: DocsNavNode[] }) {
         <ListIcon aria-hidden />
         <span className="sr-only">Open the docs menu</span>
       </SheetTrigger>
-      <SheetContent side="left" className="overflow-y-auto overscroll-contain">
+      <SheetContent side="left">
         <SheetHeader>
           <SheetTitle>Docs</SheetTitle>
         </SheetHeader>
-        <div className="px-2 pb-6">
+        <div className="min-h-0 flex-1 scroll-fade-y overflow-y-auto overscroll-contain px-2 pb-6">
           <DocsNav nodes={nodes} onNavigate={() => setOpen(false)} />
         </div>
       </SheetContent>

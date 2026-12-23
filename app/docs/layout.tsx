@@ -60,8 +60,11 @@ export default function DocsLayout({ children }: LayoutProps<"/docs">) {
       </header>
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 px-5 sm:px-8">
-        <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-60 shrink-0 overflow-y-auto overscroll-contain border-r py-8 pr-6 lg:block">
-          <DocsNav nodes={nodes} />
+        <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-60 shrink-0 border-r lg:block">
+          {/* The links scroll inside the rule beside them, so they fade at its ends and the rule does not. */}
+          <div className="h-full scroll-fade-y overflow-y-auto overscroll-contain py-8 pr-6">
+            <DocsNav nodes={nodes} />
+          </div>
         </aside>
         {/* Where "Skip to content" lands, past the header and the menu. */}
         <main id="content" tabIndex={-1} className="min-w-0 flex-1 outline-none">

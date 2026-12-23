@@ -28,7 +28,7 @@ export function PictureFields({
     <div className="flex flex-col gap-4">
       <fieldset className="min-w-0">
         <legend className="mb-2 text-xs font-medium">Picture</legend>
-        <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto p-0.5">
+        <div className="grid max-h-64 scroll-fade-y grid-cols-3 gap-2 overflow-y-auto p-0.5">
           {pictures.map((picture, index) => (
             <button
               key={picture.id}

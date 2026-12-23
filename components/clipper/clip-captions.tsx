@@ -58,31 +58,33 @@ export function ClipCaptions({
         </p>
       ) : null}
       {clip.captions && open && lines ? (
-        <ol id={`${id}-lines`} className="flex max-h-64 flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-md border p-2">
-          {lines.map((line) => (
-            // Keyed by its words too: once a correction is kept, the box holds what the studio kept.
-            <li key={`${line.key}:${line.text}`} className="flex items-center gap-2">
-              <span className="w-9 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                {clock(clip.startMs + line.startMs)}
-              </span>
-              <Input
-                defaultValue={line.text}
-                maxLength={MAX_CAPTION_LENGTH}
-                placeholder="Nothing is shown here"
-                disabled={disabled}
-                aria-label={`The words shown at ${clock(clip.startMs + line.startMs)}`}
-                className="h-7 text-xs"
-                onBlur={(event) => {
-                  const text = event.target.value.replace(/\s+/g, " ").trim()
-                  if (text !== line.text) caption(true, { ...clip.captionEdits, [line.key]: text })
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.currentTarget.blur()
-                }}
-              />
-            </li>
-          ))}
-        </ol>
+        <div className="overflow-hidden rounded-md border">
+          <ol id={`${id}-lines`} className="flex max-h-64 scroll-fade-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2">
+            {lines.map((line) => (
+              // Keyed by its words too: once a correction is kept, the box holds what the studio kept.
+              <li key={`${line.key}:${line.text}`} className="flex items-center gap-2">
+                <span className="w-9 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                  {clock(clip.startMs + line.startMs)}
+                </span>
+                <Input
+                  defaultValue={line.text}
+                  maxLength={MAX_CAPTION_LENGTH}
+                  placeholder="Nothing is shown here"
+                  disabled={disabled}
+                  aria-label={`The words shown at ${clock(clip.startMs + line.startMs)}`}
+                  className="h-7 text-xs"
+                  onBlur={(event) => {
+                    const text = event.target.value.replace(/\s+/g, " ").trim()
+                    if (text !== line.text) caption(true, { ...clip.captionEdits, [line.key]: text })
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.currentTarget.blur()
+                  }}
+                />
+              </li>
+            ))}
+          </ol>
+        </div>
       ) : null}
     </div>
   )

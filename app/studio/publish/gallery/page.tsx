@@ -115,7 +115,7 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">
       ) : (
         <>
           {/* The cards scroll here, under the frame. The space around them keeps a focused card's outline in view. */}
-          <div className="-m-1 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
+          <div className="-m-1 min-h-0 flex-1 scroll-fade-y overflow-y-auto overscroll-contain p-1">
             <PostGrid posts={posts} workerOn={isWorkerOn()} />
           </div>
           <GalleryPager page={page} pageCount={pageCount} total={total} shown={posts.length} size={GALLERY_PAGE_SIZE} href={pageHref} />

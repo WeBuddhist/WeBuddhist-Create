@@ -347,7 +347,7 @@ function Thumbnails({
   const height = Math.round(THUMB_WIDTH / BOOK_RATIOS[book.format])
   return (
     <nav aria-label="Pages of the storybook" className="min-w-0">
-      <ol ref={row} className="flex gap-3 overflow-x-auto overscroll-x-contain p-1">
+      <ol ref={row} className="flex scroll-fade-x gap-3 overflow-x-auto overscroll-x-contain p-1">
         <Thumbnail label="Cover" current={chosen === COVER} pages={1} height={height} onChoose={() => onChoose(COVER)}>
           <CoverView whole={whole} cover={book.cover} picture={pictureOf(book.cover.pictureId)} />
         </Thumbnail>

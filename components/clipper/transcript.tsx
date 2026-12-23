@@ -75,38 +75,41 @@ export const Transcript = memo(function Transcript({
   const to = marked ? Math.max(marked.first, marked.last ?? marked.first) : -1
 
   return (
-    <div ref={box} className={cn("flex flex-col gap-4 overflow-y-auto text-sm/relaxed", className)}>
-      {grouped.map((paragraph) => (
-        <p key={paragraph.sentences[0].number} className="flex gap-3">
-          <span className="w-11 shrink-0 pt-0.5 text-right text-xs text-muted-foreground tabular-nums select-none">
-            {clock(paragraph.start)}
-          </span>
-          <span className="min-w-0">
-            {paragraph.sentences.map((sentence) => {
-              const isMarked = sentence.number >= from && sentence.number <= to
-              const isCurrent = sentence.number === current
-              return (
-                <button
-                  key={sentence.number}
-                  ref={isCurrent ? spoken : undefined}
-                  type="button"
-                  onClick={() => onPick(sentence)}
-                  aria-pressed={marked ? isMarked : undefined}
-                  aria-current={isCurrent ? "true" : undefined}
-                  className={cn(
-                    "mr-1 inline cursor-pointer rounded-xs box-decoration-clone px-0.5 text-left outline-primary hover:bg-muted focus-visible:outline-2",
-                    inClip.has(sentence.number) && "bg-primary/10 hover:bg-primary/15",
-                    isMarked && "bg-primary/25 hover:bg-primary/30",
-                    isCurrent && "underline decoration-primary decoration-2 underline-offset-4",
-                  )}
-                >
-                  {sentence.text}
-                </button>
-              )
-            })}
-          </span>
-        </p>
-      ))}
+    // The frame is one box and the words scroll in another, so the words fade at its ends and its border does not.
+    <div className={cn("flex min-h-0 flex-col overflow-hidden rounded-lg border", className)}>
+      <div ref={box} className="flex min-h-0 scroll-fade-y flex-col gap-4 overflow-y-auto p-4 text-sm/relaxed">
+        {grouped.map((paragraph) => (
+          <p key={paragraph.sentences[0].number} className="flex gap-3">
+            <span className="w-11 shrink-0 pt-0.5 text-right text-xs text-muted-foreground tabular-nums select-none">
+              {clock(paragraph.start)}
+            </span>
+            <span className="min-w-0">
+              {paragraph.sentences.map((sentence) => {
+                const isMarked = sentence.number >= from && sentence.number <= to
+                const isCurrent = sentence.number === current
+                return (
+                  <button
+                    key={sentence.number}
+                    ref={isCurrent ? spoken : undefined}
+                    type="button"
+                    onClick={() => onPick(sentence)}
+                    aria-pressed={marked ? isMarked : undefined}
+                    aria-current={isCurrent ? "true" : undefined}
+                    className={cn(
+                      "mr-1 inline cursor-pointer rounded-xs box-decoration-clone px-0.5 text-left outline-primary hover:bg-muted focus-visible:outline-2",
+                      inClip.has(sentence.number) && "bg-primary/10 hover:bg-primary/15",
+                      isMarked && "bg-primary/25 hover:bg-primary/30",
+                      isCurrent && "underline decoration-primary decoration-2 underline-offset-4",
+                    )}
+                  >
+                    {sentence.text}
+                  </button>
+                )
+              })}
+            </span>
+          </p>
+        ))}
+      </div>
     </div>
   )
 })
