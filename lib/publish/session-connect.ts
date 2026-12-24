@@ -1,67 +1,152 @@
 import "server-only"
 import { and, eq, ne } from "drizzle-orm"
 
-import { open, seal } from "@/lib/crypto"
+import { isCryptoConfigured, open, seal } from "@/lib/crypto"
 import type { Db } from "@/lib/db"
 import { socialAccounts } from "@/lib/db/schema"
 import { getAdapter } from "@/lib/publish/adapters"
 import { allRules } from "@/lib/publish/registry"
-import { ConnectError, type Destination, type SessionGrant } from "@/lib/publish/types"
+import { ConnectError, type Destination, type SessionLink } from "@/lib/publish/types"
 import type { Session } from "@/lib/session"
 import { renewAccounts, saveConnectedAccount } from "@/lib/social-accounts"
 
 /* Connecting a network that takes the studio's own sign-in as its own
    (ConnectInfo of kind "session": WeBuddhist Studio).
 
-   The creator confirms who they are in the Google or Apple window they
-   signed in with, which gives the page a Firebase ID token seconds old.
-   That token is checked here to be the signed-in person's, then handed to
-   the network's adapter, which trades it for the network's own tokens and
-   the places they may post to. Those wait in a sealed cookie, for ten
-   minutes, while the creator chooses which places to connect; each chosen
-   one is then saved as an account of its own, all holding the same tokens.
+   Signing in to the studio is the sign-in to such a network too. The
+   Firebase ID token the creator signs in with, while it is seconds old,
+   is handed to the network's adapter, which trades it for the network's
+   own tokens (app/api/session/route.ts). Those are the link: they are
+   kept in a sealed cookie beside the session's, for as long as the
+   network honours them, and they replace the tokens on every account the
+   creator already has there, which the network itself never renews.
 
-   The same exchange is repeated, silently, each time the creator signs in
-   to the studio (app/api/session/route.ts), so that tokens the network
-   never renews are replaced before they run out. */
+   With the link, the Accounts page asks the network which places the
+   creator may post to and lists the ones not connected yet. Each one
+   they choose is saved as an account of its own, all holding the link's
+   tokens. Nobody is asked to sign in a second time.
 
-const TEN_MINUTES = 10 * 60
+   A creator with no link (the network did not know them when they signed
+   in, or was not answering) can make one from the Accounts page by
+   confirming who they are in the window they signed in with; that is the
+   one place an account is made for them at the network. */
 
-export const grantCookieName = (network: string) => `studio_grant_${network}`
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60_000
+/** A token is renewed this long before it runs out. */
+const RENEW_AHEAD_MS = 60_000
+/** A cookie larger than this is not kept by every browser. */
+const COOKIE_LIMIT = 3800
 
-export const grantCookieOptions = {
+/** A cookie to set as it stands: with no value and no age, one to drop. */
+export type LinkCookie = { name: string; value: string; maxAge: number }
+
+export const linkCookieName = (network: string) => `studio_link_${network}`
+
+export const linkCookieOptions = (maxAge: number) => ({
   httpOnly: true,
   sameSite: "lax" as const,
   secure: process.env.NODE_ENV === "production",
   path: "/",
-  maxAge: TEN_MINUTES,
-}
-
-type Pending = { grant: SessionGrant; userId: string; expiresAt: number }
+  maxAge,
+})
 
 /** The networks connected this way. */
 export const sessionNetworks = () => allRules.filter((rules) => rules.connect.kind === "session").map((rules) => rules.id)
 
+const dropped = (network: string): LinkCookie => ({ name: linkCookieName(network), value: "", maxAge: 0 })
+
 function sessionAdapter(network: string) {
   const adapter = getAdapter(network)
   if (!adapter || adapter.connect.kind !== "session" || !adapter.isConfigured()) return null
-  return { exchange: adapter.connect.exchange }
+  return { exchange: adapter.connect.exchange, destinations: adapter.connect.destinations, refresh: adapter.refresh }
 }
 
-/** What the page shows while the creator chooses: never the tokens. */
-export type Choice = Pick<Destination, "externalId" | "displayName" | "handle" | "avatarUrl">
+/* The link as a cookie, bound to the person it is for: opened for anyone
+   else it fails. It lasts as long as the network's refresh token does. */
+function sealed(network: string, userId: string, link: SessionLink): LinkCookie {
+  const until = link.tokens.refreshTokenExpiresAt?.getTime() ?? Date.now() + THIRTY_DAYS_MS
+  const value = seal("connect-link", JSON.stringify(link), `link:${network}:${userId}`)
+  if (value.length > COOKIE_LIMIT) {
+    console.warn(`[connect] the link to ${network} is too large for a cookie`)
+    return dropped(network)
+  }
+  return { name: linkCookieName(network), value, maxAge: Math.max(0, Math.floor((until - Date.now()) / 1000)) }
+}
 
-/* Step one: the confirmed sign-in goes to the network. Who the token is
-   for must be who is signed in here, or someone could connect another
-   person's spaces to their own studio account. Returns the places to
-   choose from and the cookie that holds the rest. Throws ConnectError
-   with a code from lib/publish/connect-problems.ts. */
-export async function beginSessionConnect(
+/** The link in the cookie, when it is this person's. */
+function opened(network: string, userId: string, cookie: string | undefined): SessionLink | null {
+  if (!cookie) return null
+  try {
+    return JSON.parse(open("connect-link", cookie, `link:${network}:${userId}`), (key, value) =>
+      key.endsWith("ExpiresAt") && typeof value === "string" ? new Date(value) : value,
+    ) as SessionLink
+  } catch {
+    return null
+  }
+}
+
+/* The link's tokens go to every account of the creator's there that is
+   not disconnected, so the rows share them as they did when connected.
+   The tokens are the person's, not a space's, so a space they have since
+   left gets them too and is turned away by the network when posted to,
+   which says why. */
+async function renewRows(db: Db, network: string, userId: string, link: SessionLink) {
+  const rows = await db
+    .select({ id: socialAccounts.id })
+    .from(socialAccounts)
+    .where(and(eq(socialAccounts.userId, userId), eq(socialAccounts.network, network), ne(socialAccounts.status, "disconnected")))
+  if (rows.length === 0) return
+  await renewAccounts(
+    db,
+    rows.map((row) => row.id),
+    link.tokens,
+    link.meta,
+  )
+}
+
+/* At sign-in: each such network is asked to take the new ID token as its
+   own sign-in. Where it does, the creator's accounts there get the new
+   tokens and the link's cookie is returned to be set; where it does not
+   (it does not know the person, will not sign them in, or is not
+   answering), the cookie returned drops any link an earlier sign-in left.
+   No account is made at the network for someone it does not know: they
+   have only signed in here. Nothing in this stops the sign-in. */
+export async function linkAtSignIn(db: Db, user: { id: string }, idToken: string): Promise<LinkCookie[]> {
+  const cookies: LinkCookie[] = []
+  for (const network of sessionNetworks()) {
+    const adapter = sessionAdapter(network)
+    if (!adapter || !isCryptoConfigured()) {
+      cookies.push(dropped(network))
+      continue
+    }
+    try {
+      const link = await adapter.exchange(idToken, null)
+      await renewRows(db, network, user.id, link)
+      cookies.push(sealed(network, user.id, link))
+    } catch (error) {
+      cookies.push(dropped(network))
+      // A person the network does not have is no fault; anything else is worth a line.
+      if (!(error instanceof ConnectError)) {
+        console.warn(`[connect] could not link ${network} at sign-in:`, error instanceof Error ? error.message : String(error))
+      }
+    }
+  }
+  return cookies
+}
+
+/* From the Accounts page, for a creator with no link: they have confirmed
+   who they are in the window they signed in with, and the ID token from
+   it goes to the network. Who the token is for must be who is signed in
+   here, or someone could link another person's spaces to their own studio
+   account. Here the network may make an account for them, since they
+   asked. Throws ConnectError with a code from lib/publish/connect-problems.ts. */
+export async function linkByConfirming(
+  db: Db,
   network: string,
   user: { id: string; uid: string; email: string; name: string | null },
   confirmed: Session,
   idToken: string,
-): Promise<{ choices: Choice[]; cookie: string }> {
+): Promise<LinkCookie> {
   const adapter = sessionAdapter(network)
   if (!adapter) throw new ConnectError("That network cannot be connected here.", "unavailable")
   if (confirmed.uid !== user.uid) {
@@ -70,74 +155,92 @@ export async function beginSessionConnect(
       "different_account",
     )
   }
-  const grant = await adapter.exchange(idToken, { email: user.email, name: user.name })
-  const pending: Pending = { grant, userId: user.id, expiresAt: Date.now() + TEN_MINUTES * 1000 }
-  return {
-    choices: grant.destinations.map(({ externalId, displayName, handle, avatarUrl }) => ({ externalId, displayName, handle, avatarUrl })),
-    cookie: seal("connect-grant", JSON.stringify(pending), `connect:${network}:${user.id}`),
-  }
+  const link = await adapter.exchange(idToken, { email: user.email, name: user.name })
+  await renewRows(db, network, user.id, link)
+  return sealed(network, user.id, link)
 }
 
-/** The grant in the cookie, when it is this person's and unexpired. */
-function openGrant(network: string, userId: string, cookie: string | undefined): SessionGrant | null {
-  if (!cookie) return null
+/* The link with an access token that still has time on it. The network's
+   refresh token renews one that has run out; `renewed` is then the cookie
+   to set in its place, where the caller can set one. Null when there is
+   no link; throws what the adapter throws when the network refuses. */
+async function freshLink(network: string, userId: string, cookie: string | undefined) {
+  const adapter = sessionAdapter(network)
+  const link = adapter ? opened(network, userId, cookie) : null
+  if (!adapter || !link) return null
+  const left = link.tokens.accessTokenExpiresAt ? link.tokens.accessTokenExpiresAt.getTime() - Date.now() : Infinity
+  if (left > RENEW_AHEAD_MS || !adapter.refresh || !link.tokens.refreshToken) return { adapter, link, renewed: null }
+  const tokens = await adapter.refresh({ refreshToken: link.tokens.refreshToken, meta: link.meta })
+  const renewed: SessionLink = {
+    ...link,
+    tokens: {
+      ...tokens,
+      // Some networks send a new refresh token each time and some never do.
+      refreshToken: tokens.refreshToken ?? link.tokens.refreshToken,
+      refreshTokenExpiresAt: tokens.refreshToken ? tokens.refreshTokenExpiresAt : link.tokens.refreshTokenExpiresAt,
+    },
+  }
+  return { adapter, link: renewed, renewed: sealed(network, userId, renewed) }
+}
+
+const connectedIds = async (db: Db, network: string, userId: string) =>
+  (
+    await db
+      .select({ externalId: socialAccounts.externalId })
+      .from(socialAccounts)
+      .where(and(eq(socialAccounts.userId, userId), eq(socialAccounts.network, network), ne(socialAccounts.status, "disconnected")))
+  ).map((row) => row.externalId)
+
+/** What the page shows of a place to connect: never the tokens. */
+export type Choice = Pick<Destination, "externalId" | "displayName" | "handle" | "avatarUrl">
+
+/* For the Accounts page: the places the creator may post to at a linked
+   network that are not connected yet, which can be none. Null when there
+   is no link to ask with, or the network would not say; the page then
+   offers the way to make one. */
+export async function offeredPlaces(db: Db, network: string, userId: string, cookie: string | undefined): Promise<Choice[] | null> {
   try {
-    const pending = JSON.parse(open("connect-grant", cookie, `connect:${network}:${userId}`), (key, value) =>
-      key.endsWith("ExpiresAt") && typeof value === "string" ? new Date(value) : value,
-    ) as Pending
-    return pending.userId === userId && pending.expiresAt > Date.now() ? pending.grant : null
-  } catch {
+    const fresh = await freshLink(network, userId, cookie)
+    if (!fresh) return null
+    const [places, connected] = await Promise.all([
+      fresh.adapter.destinations(fresh.link.tokens.accessToken),
+      connectedIds(db, network, userId),
+    ])
+    return places
+      .filter((place) => !connected.includes(place.externalId))
+      .map(({ externalId, displayName, handle, avatarUrl }) => ({ externalId, displayName, handle, avatarUrl }))
+  } catch (error) {
+    console.warn(`[connect] could not list the places at ${network}:`, error instanceof Error ? error.message : String(error))
     return null
   }
 }
 
-/* Step two: the chosen places become accounts. Each is saved as its own
-   row with the grant's tokens; one chosen before (the same space) renews
-   its row. Throws ConnectError "expired" when the cookie is gone or stale,
-   and ignores a choice the grant did not offer. */
-export async function finishSessionConnect(
+/* The chosen places become accounts. The network is asked again which
+   places the link may post to, so nothing the browser sent is taken on
+   trust; each chosen one is saved as its own row with the link's tokens,
+   and one connected before (the same space) renews its row. Returns how
+   many were connected, and the link's cookie when its token was renewed
+   on the way. Throws ConnectError: "expired" when the link is gone. */
+export async function connectOffered(
   db: Db,
   network: string,
   userId: string,
   cookie: string | undefined,
   chosen: string[],
-): Promise<number> {
-  const grant = openGrant(network, userId, cookie)
-  if (!grant) throw new ConnectError("The sign-in took too long, or was started in another window. Try again.", "expired")
-  const picked = grant.destinations.filter((destination) => chosen.includes(destination.externalId))
-  if (picked.length === 0) throw new ConnectError("Choose at least one space.", "no_spaces")
-  for (const destination of picked) {
-    await saveConnectedAccount(db, userId, network, { ...destination, meta: grant.meta, tokens: grant.tokens })
+): Promise<{ count: number; renewed: LinkCookie | null }> {
+  let fresh: Awaited<ReturnType<typeof freshLink>>
+  let places: Destination[]
+  try {
+    fresh = await freshLink(network, userId, cookie)
+    places = fresh ? await fresh.adapter.destinations(fresh.link.tokens.accessToken) : []
+  } catch (error) {
+    throw new ConnectError(`The network did not answer (${error instanceof Error ? error.message : String(error)}). Try again.`, "failed")
   }
-  return picked.length
-}
-
-/* At sign-in: for each such network the creator has accounts on, the
-   exchange is made again with the new ID token and the stored tokens are
-   replaced on every account that is not disconnected. The tokens are the
-   person's, not a space's, so a space they have since left gets them too
-   and is turned away by the network when posted to, which says why.
-   Nothing here stops the sign-in: a failure is logged and the stored
-   tokens stay, good until they expire. */
-export async function renewSessionConnections(db: Db, user: { id: string; email: string; name: string | null }, idToken: string) {
-  for (const network of sessionNetworks()) {
-    const adapter = sessionAdapter(network)
-    if (!adapter) continue
-    const rows = await db
-      .select({ id: socialAccounts.id })
-      .from(socialAccounts)
-      .where(and(eq(socialAccounts.userId, user.id), eq(socialAccounts.network, network), ne(socialAccounts.status, "disconnected")))
-    if (rows.length === 0) continue
-    try {
-      const grant = await adapter.exchange(idToken, { email: user.email, name: user.name })
-      await renewAccounts(
-        db,
-        rows.map((row) => row.id),
-        grant.tokens,
-        grant.meta,
-      )
-    } catch (error) {
-      console.warn(`[connect] could not renew ${network} at sign-in:`, error instanceof Error ? error.message : String(error))
-    }
+  if (!fresh) throw new ConnectError("The studio's sign-in there has run out. Try again.", "expired")
+  const picked = places.filter((place) => chosen.includes(place.externalId))
+  if (picked.length === 0) throw new ConnectError("Those spaces are no longer open to you. Try again.", "failed")
+  for (const place of picked) {
+    await saveConnectedAccount(db, userId, network, { ...place, meta: fresh.link.meta, tokens: fresh.link.tokens })
   }
+  return { count: picked.length, renewed: fresh.renewed }
 }

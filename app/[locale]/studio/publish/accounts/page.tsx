@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Link } from "@/i18n/navigation"
+import { cookies } from "next/headers"
 import { Suspense } from "react"
 import { useTranslations } from "next-intl"
 import { getTranslations } from "next-intl/server"
@@ -15,6 +16,7 @@ import { db } from "@/lib/db"
 import { isNetworkAvailable } from "@/lib/publish/adapters"
 import { connectProblems, type ConnectProblem } from "@/lib/publish/connect-problems"
 import { allRules, networkName } from "@/lib/publish/registry"
+import { linkCookieName, offeredPlaces, sessionNetworks, type Choice } from "@/lib/publish/session-connect"
 import { listAccounts } from "@/lib/social-accounts"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -55,6 +57,14 @@ async function Accounts({ searchParams }: Pick<PageProps<"/[locale]/studio/publi
   const accounts = await listAccounts(db(), user.id)
   // For a network that takes the studio's own sign-in: the window to open again, and whose account to offer in it.
   const signer = session?.provider ? { provider: session.provider, email: session.email } : null
+  // Such a network signed the creator in as they signed in here, so it can be asked now where they may post.
+  const jar = await cookies()
+  const offers: Record<string, Choice[]> = {}
+  for (const network of sessionNetworks()) {
+    if (!isNetworkAvailable(network)) continue
+    const places = await offeredPlaces(db(), network, user.id, jar.get(linkCookieName(network))?.value)
+    if (places) offers[network] = places
+  }
 
   const networks: ConnectableNetwork[] = []
   const comingSoon: string[] = []
@@ -83,7 +93,7 @@ async function Accounts({ searchParams }: Pick<PageProps<"/[locale]/studio/publi
       ) : joined ? (
         <ConnectedToast name={networkName(joined)} />
       ) : null}
-      <AccountsManager accounts={accounts} networks={networks} comingSoon={comingSoon} signer={signer} />
+      <AccountsManager accounts={accounts} networks={networks} comingSoon={comingSoon} offers={offers} signer={signer} />
     </>
   )
 }

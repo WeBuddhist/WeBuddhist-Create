@@ -10,7 +10,8 @@ import {
   type NetworkAdapter,
   type PublishJob,
   type PublishResult,
-  type SessionGrant,
+  type Destination,
+  type SessionLink,
   type TokenSet,
 } from "@/lib/publish/types"
 
@@ -19,12 +20,13 @@ import {
 
    Connecting: the creator's fresh Firebase ID token is traded for the
    Studio's own access and refresh tokens, the same way the Studio's own
-   front end signs in. The spaces the author may post to are listed, and
-   each one the creator chooses becomes a connected account holding the
-   same tokens. The access token lasts two days and is renewed with the
-   refresh token, which the Studio never renews itself: a sign-in to the
-   studio repeats the exchange (lib/publish/session-connect.ts), so an
-   active creator never has to connect again.
+   front end signs in. That happens as they sign in to the studio
+   (lib/publish/session-connect.ts), so the spaces the author may post to
+   can be listed without asking them anything more; each one they choose
+   becomes a connected account holding the same tokens. The access token
+   lasts two days and is renewed with the refresh token, which the Studio
+   never renews itself: every sign-in to the studio repeats the exchange,
+   so an active creator never has to connect again.
 
    Posting: text and pictures make a post (each picture uploaded first,
    then one request creates the post). One video makes a reel: the Studio
@@ -46,6 +48,10 @@ const REFRESH_TOKEN_DAYS = 30
 const ACCESS_TOKEN_DAYS = 2
 /** A page of spaces: the most the list route gives at once. */
 const PAGE = 100
+/** How long the exchange may take while the creator waits to be signed in. */
+const SIGN_IN_TIMEOUT_MS = 6_000
+/** How long a page of spaces may take: the accounts page waits on it. */
+const LIST_TIMEOUT_MS = 8_000
 /** The roles that may post in a space. */
 const CAN_POST = ["OWNER", "ADMIN", "AUTHOR"]
 
@@ -149,13 +155,19 @@ function splitName(name: string | null): { first_name: string; last_name: string
   return { first_name: words[0], last_name: words.slice(1).join(" ") }
 }
 
-async function exchange(idToken: string, person: { email: string; name: string | null }): Promise<SessionGrant> {
+/* The sign-in. With no `person` (the studio's own sign-in, where nobody
+   has asked for a Studio account) one is never made: a person the Studio
+   does not know is turned away as "no_account", the same as one whose
+   name the studio cannot split in two. */
+async function exchange(idToken: string, person: { email: string; name: string | null } | null): Promise<SessionLink> {
   const url = v1("/cms/auth/firebase/exchange")
   const accept = [422]
-  let response = await request(url, { json: { firebase_token: idToken }, accept }).catch(rethrowAsConnect)
+  // At sign-in the creator is waiting on this, so it gets less time.
+  const timeoutMs = person ? undefined : SIGN_IN_TIMEOUT_MS
+  let response = await request(url, { json: { firebase_token: idToken }, accept, timeoutMs }).catch(rethrowAsConnect)
   if (response.status === 422) {
     // No Studio account yet, and the Studio wants a first and a last name to make one.
-    const names = splitName(person.name)
+    const names = person ? splitName(person.name) : null
     if (!names) {
       throw new ConnectError(
         "You have no WeBuddhist Studio account yet, and the studio does not know your full name to make one. Sign in to the Studio once, then connect again.",
@@ -174,8 +186,13 @@ async function exchange(idToken: string, person: { email: string; name: string |
     accessTokenExpiresAt: expiryOf(answer.auth.access_token, ACCESS_TOKEN_DAYS),
     refreshTokenExpiresAt: expiryOf(answer.auth.refresh_token, REFRESH_TOKEN_DAYS),
   }
+  return { tokens, meta: { authorId: answer.author_id } }
+}
 
-  const destinations = (await listSpaces(tokens.accessToken).catch(rethrowAsConnect))
+/** The spaces the author may post in now. A space is by invitation, so a
+    new author has none until an admin of one adds them. */
+async function destinations(accessToken: string): Promise<Destination[]> {
+  return (await listSpaces(accessToken))
     .filter((group) => CAN_POST.includes(group.my_role ?? ""))
     .map((group) => ({
       externalId: group.id,
@@ -184,20 +201,13 @@ async function exchange(idToken: string, person: { email: string; name: string |
       avatarUrl: group.avatar_url ?? null,
       profileUrl: `${STUDIO_SITE}/spaces/${group.id}`,
     }))
-  if (destinations.length === 0) {
-    throw new ConnectError(
-      "You are not an author in any WeBuddhist Studio space yet. Make or join one in the Studio, then connect again.",
-      "no_spaces",
-    )
-  }
-  return { tokens, meta: { authorId: answer.author_id }, destinations }
 }
 
 /** Every space the author belongs to, page by page. */
 async function listSpaces(token: string): Promise<Group[]> {
   const groups: Group[] = []
   for (let skip = 0; ; skip += PAGE) {
-    const page = await call<Groups>(v1(`/cms/author/groups?skip=${skip}&limit=${PAGE}`), { token })
+    const page = await call<Groups>(v1(`/cms/author/groups?skip=${skip}&limit=${PAGE}`), { token, timeoutMs: LIST_TIMEOUT_MS })
     groups.push(...(page.groups ?? []))
     if ((page.groups ?? []).length < PAGE || groups.length >= (page.total ?? 0)) return groups
   }
@@ -361,7 +371,7 @@ async function checkStatus(job: PublishJob, handle: unknown): Promise<PublishRes
 export const studioAdapter: NetworkAdapter = {
   id: "studio",
   isConfigured: () => !!api(),
-  connect: { kind: "session", exchange },
+  connect: { kind: "session", exchange, destinations },
   refresh,
   publish,
   checkStatus,

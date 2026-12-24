@@ -30,7 +30,8 @@ const base: Omit<NetworkRules, "validate"> = {
   connect: {
     kind: "session",
     intro:
-      "Confirm who you are in the same window you signed in here with, then choose which of your spaces the studio may post to. There is no separate password: your WeBuddhist account is the sign-in.",
+      "Your WeBuddhist account is the sign-in, so there is nothing more to sign in to: the spaces you are an author in are listed here, and you choose which of them the studio may post to.",
+    home: "https://studio.webuddhist.com",
   },
   maxChars: 2200,
   textOnly: true,

@@ -50,11 +50,11 @@ export type ConnectInfo =
     }
   /** A round trip to the network's own sign-in page. */
   | { kind: "oauth"; intro: string }
-  /** The studio's own sign-in, done again: the creator confirms who they
-      are in the same Google or Apple window they signed in with, and the
-      network takes that sign-in as its own. They then choose, from the
-      places that sign-in may post to, which to connect. */
-  | { kind: "session"; intro: string }
+  /** The studio's own sign-in, taken by the network as its own: the
+      creator is signed in there as they sign in here, and chooses, from
+      the places that sign-in may post to, which to connect. `home` is the
+      network's own site, where someone with no place yet is given one. */
+  | { kind: "session"; intro: string; home: string }
 
 export type NetworkRules = {
   id: string
@@ -245,14 +245,14 @@ export type OAuthFinish = { code: string; codeVerifier: string; redirectUri: str
 /** One place a sign-in may post to (a space), for the creator to choose from. */
 export type Destination = Pick<ConnectedAccount, "externalId" | "handle" | "displayName" | "avatarUrl" | "profileUrl">
 
-/** What a network gives for a sign-in of kind "session": its tokens, what
-    else posting needs, and the places those tokens may post to. Each
-    destination the creator chooses becomes a connected account carrying
-    the same tokens and meta. */
-export type SessionGrant = {
+/** What a network gives for a sign-in of kind "session": its own tokens
+    for the person, and what else posting needs. The places those tokens
+    may post to are asked for separately (`destinations`); each one the
+    creator chooses becomes a connected account carrying the same tokens
+    and meta. */
+export type SessionLink = {
   tokens: TokenSet
   meta: Record<string, unknown>
-  destinations: Destination[]
 }
 
 export type AdapterConnect =
@@ -268,9 +268,12 @@ export type AdapterConnect =
       /** Trades a Firebase ID token seconds old, from the person the
           studio has signed in, for the network's own sign-in. `person` is
           what the studio knows of them, for a network that needs a name
-          to make an account. Throws ConnectError when the network will
-          not have them. */
-      exchange(idToken: string, person: { email: string; name: string | null }): Promise<SessionGrant>
+          to make an account; null when no account may be made for them
+          (at sign-in, where they have not asked for one). Throws
+          ConnectError when the network will not have them. */
+      exchange(idToken: string, person: { email: string; name: string | null } | null): Promise<SessionLink>
+      /** The places the person may post to now, which can be none. */
+      destinations(accessToken: string): Promise<Destination[]>
     }
 
 export type NetworkAdapter = {

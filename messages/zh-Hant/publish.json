@@ -205,6 +205,7 @@
     "notOpen": "此處尚未開放：{networks}。",
     "needsReconnecting": "需要重新連結",
     "view": "查看",
+    "open": "開啟 {name}",
     "reconnect": "重新連結",
     "disconnect": "中斷連結",
     "disconnectTitle": "中斷 {name} 的連結？",
@@ -218,7 +219,6 @@
     "confirming": "等待你確認…",
     "chooseSpaces": "選擇工作室可以發佈到的空間",
     "connectChosen": "{count, plural, =1 {連接 1 個空間} other {連接 # 個空間}}",
-    "cancel": "取消",
     "confirmAgainBelow": "{reason} 請在下方再次確認身分。",
     "signInAgainFirst": "請登出並重新登入，然後回到這裡連接。",
     "signInNotSetUp": "此站點副本未設定登入。",
@@ -315,11 +315,11 @@
     "different_account": "這與你在本站登入的帳號不同。請用同一個 Google 或 Apple 帳號確認。",
     "no_account": "你還沒有 WeBuddhist Studio 帳號，而工作室不知道你的全名，無法為你建立。請先登入一次 Studio，然後再連接。",
     "inactive": "你的 WeBuddhist Studio 帳號未啟用，因此無法從這裡向其發佈內容。",
-    "no_spaces": "你還不是任何 WeBuddhist Studio 空間的作者。請在 Studio 中建立或加入一個空間，然後再連接。"
+    "no_spaces": "你還不是任何 WeBuddhist Studio 空間的作者。空間需受邀加入：請某個空間的管理員把你新增為作者，之後它就會列在這裡。"
   },
   "networks": {
     "studio": {
-      "intro": "在你登入本站時使用的同一個視窗中確認身分，然後選擇工作室可以發佈到你的哪些空間。無需另設密碼：你的 WeBuddhist 帳號就是登入憑證。",
+      "intro": "你的 WeBuddhist 帳號就是登入憑證，無需再登入一次：你擔任作者的空間會列在這裡，由你選擇工作室可以發佈到其中哪些。",
       "options": {
         "language": {
           "label": "影片的語言",

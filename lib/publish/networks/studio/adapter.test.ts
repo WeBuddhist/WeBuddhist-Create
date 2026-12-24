@@ -12,10 +12,14 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-const exchange = (idToken: string, person = { email: "tenzin@example.com", name: "Tenzin Delek" }) => {
+const session = () => {
   if (studioAdapter.connect.kind !== "session") throw new Error("expected a session connect")
-  return studioAdapter.connect.exchange(idToken, person)
+  return studioAdapter.connect
 }
+const exchange = (
+  idToken: string,
+  person: { email: string; name: string | null } | null = { email: "tenzin@example.com", name: "Tenzin Delek" },
+) => session().exchange(idToken, person)
 
 const auth = {
   access_token: fakeJwt(new Date("2030-01-03T00:00:00Z")),
@@ -40,9 +44,22 @@ describe("connecting WeBuddhist Studio", () => {
     expect(studioAdapter.isConfigured()).toBe(false)
   })
 
-  it("trades the sign-in for tokens and the spaces the author may post in, English names first", async () => {
+  it("trades the sign-in for the Studio's own tokens", async () => {
+    const seen = stubFetch([["firebase/exchange", json({ author_id: "author-1", status: "ACTIVE", auth })]])
+    const link = await exchange("id-token")
+    expect(seen).toHaveLength(1)
+    expect(seen[0].url.toString()).toBe(`${API}/api/v1/cms/auth/firebase/exchange`)
+    expect(seen[0].body).toEqual({ firebase_token: "id-token" })
+    expect(seen[0].headers.has("x-application")).toBe(false)
+    expect(link.meta).toEqual({ authorId: "author-1" })
+    expect(link.tokens.accessToken).toBe(auth.access_token)
+    expect(link.tokens.refreshToken).toBe(auth.refresh_token)
+    expect(link.tokens.accessTokenExpiresAt).toEqual(new Date("2030-01-03T00:00:00Z"))
+    expect(link.tokens.refreshTokenExpiresAt).toEqual(new Date("2030-01-31T00:00:00Z"))
+  })
+
+  it("lists the spaces the author may post in, English names first", async () => {
     const seen = stubFetch([
-      ["firebase/exchange", json({ author_id: "author-1", status: "ACTIVE", auth })],
       [
         "author/groups",
         json({
@@ -51,31 +68,28 @@ describe("connecting WeBuddhist Studio", () => {
         }),
       ],
     ])
-    const grant = await exchange("id-token")
-    expect(seen[0].url.toString()).toBe(`${API}/api/v1/cms/auth/firebase/exchange`)
-    expect(seen[0].body).toEqual({ firebase_token: "id-token" })
-    expect(seen[0].headers.has("x-application")).toBe(false)
-    expect(seen[1].headers.get("authorization")).toBe(`Bearer ${auth.access_token}`)
-    expect(grant.meta).toEqual({ authorId: "author-1" })
-    expect(grant.tokens.accessTokenExpiresAt).toEqual(new Date("2030-01-03T00:00:00Z"))
-    expect(grant.tokens.refreshTokenExpiresAt).toEqual(new Date("2030-01-31T00:00:00Z"))
-    expect(grant.destinations.map((destination) => [destination.externalId, destination.displayName])).toEqual([
+    const places = await session().destinations("access")
+    expect(seen[0].headers.get("authorization")).toBe("Bearer access")
+    expect(places.map((place) => [place.externalId, place.displayName])).toEqual([
       ["s1", "Morning Practice"],
       ["s3", "Teachings"],
     ])
-    expect(grant.destinations[0].profileUrl).toBe("https://studio.webuddhist.com/spaces/s1")
+    expect(places[0].profileUrl).toBe("https://studio.webuddhist.com/spaces/s1")
   })
 
   it("pages through every space", async () => {
     const many = Array.from({ length: 100 }, (_, index) => space(`s${index}`, `Space ${index}`, "ADMIN"))
     const seen = stubFetch([
-      ["firebase/exchange", json({ author_id: "author-1", auth })],
       ["skip=0", json({ groups: many, total: 101 })],
       ["skip=100", json({ groups: [space("last", "The Last", "OWNER")], total: 101 })],
     ])
-    const grant = await exchange("id-token")
-    expect(grant.destinations).toHaveLength(101)
-    expect(seen.map((request) => request.url.searchParams.get("limit"))).toEqual([null, "100", "100"])
+    expect(await session().destinations("access")).toHaveLength(101)
+    expect(seen.map((request) => request.url.searchParams.get("limit"))).toEqual(["100", "100"])
+  })
+
+  it("has no space to offer an author who is in none, or only reads in theirs", async () => {
+    stubFetch([["author/groups", json({ groups: [space("s2", "Reading Group", "VIEWER")], total: 1 })]])
+    expect(await session().destinations("access")).toEqual([])
   })
 
   it("sends the creator's name, split in two, when the Studio has no account for them yet", async () => {
@@ -87,7 +101,6 @@ describe("connecting WeBuddhist Studio", () => {
             ? json({ author_id: "new", auth })
             : json({ detail: "names" }, { status: 422 }),
       ],
-      ["author/groups", json({ groups: [space("s1", "Morning Practice", "OWNER")], total: 1 })],
     ])
     await exchange("id-token", { email: "tenzin@example.com", name: "Tenzin Delek Lama" })
     expect(seen[1].body).toEqual({ firebase_token: "id-token", first_name: "Tenzin", last_name: "Delek Lama" })
@@ -98,17 +111,16 @@ describe("connecting WeBuddhist Studio", () => {
     await expect(exchange("id-token", { email: "tenzin@example.com", name: "Tenzin" })).rejects.toMatchObject({ code: "no_account" })
   })
 
+  it("makes no account for someone who has only signed in to the studio", async () => {
+    const seen = stubFetch([["firebase/exchange", json({ detail: "names" }, { status: 422 })]])
+    await expect(exchange("id-token", null)).rejects.toMatchObject({ code: "no_account" })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].body).toEqual({ firebase_token: "id-token" })
+  })
+
   it("stores nothing for an author the Studio has but will not sign in", async () => {
     stubFetch([["firebase/exchange", json({ author_id: "author-1", status: "INACTIVE", auth: null })]])
     await expect(exchange("id-token")).rejects.toMatchObject({ code: "inactive" })
-  })
-
-  it("asks for a space when there is none to post in", async () => {
-    stubFetch([
-      ["firebase/exchange", json({ author_id: "author-1", auth })],
-      ["author/groups", json({ groups: [space("s2", "Reading Group", "VIEWER")], total: 1 })],
-    ])
-    await expect(exchange("id-token")).rejects.toMatchObject({ code: "no_spaces" })
   })
 
   it("turns a refusal into words for the creator, and leaves a passing failure alone", async () => {

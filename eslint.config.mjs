@@ -160,7 +160,7 @@ const eslintConfig = defineConfig([
             names: ["open", "seal"],
             onlyIn: ["^lib/social-accounts\\.ts$", "^lib/publish/oauth\\.ts$", "^lib/publish/session-connect\\.ts$", ...TEST_FILES],
             message:
-              "Sealed values are opened in one place each: an account's tokens in lib/social-accounts.ts (getFreshAccessToken), a sign-in round trip's state in lib/publish/oauth.ts, a sign-in's grant while its spaces are chosen in lib/publish/session-connect.ts.",
+              "Sealed values are opened in one place each: an account's tokens in lib/social-accounts.ts (getFreshAccessToken), a sign-in round trip's state in lib/publish/oauth.ts, the sign-in a network gave for the studio's own in lib/publish/session-connect.ts.",
           },
           {
             from: "^firebase-admin",
