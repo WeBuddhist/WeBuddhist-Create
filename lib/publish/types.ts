@@ -50,6 +50,11 @@ export type ConnectInfo =
     }
   /** A round trip to the network's own sign-in page. */
   | { kind: "oauth"; intro: string }
+  /** The studio's own sign-in, done again: the creator confirms who they
+      are in the same Google or Apple window they signed in with, and the
+      network takes that sign-in as its own. They then choose, from the
+      places that sign-in may post to, which to connect. */
+  | { kind: "session"; intro: string }
 
 export type NetworkRules = {
   id: string
@@ -237,6 +242,19 @@ export type PublishResult =
 export type OAuthStart = { state: string; codeChallenge: string; redirectUri: string }
 export type OAuthFinish = { code: string; codeVerifier: string; redirectUri: string }
 
+/** One place a sign-in may post to (a space), for the creator to choose from. */
+export type Destination = Pick<ConnectedAccount, "externalId" | "handle" | "displayName" | "avatarUrl" | "profileUrl">
+
+/** What a network gives for a sign-in of kind "session": its tokens, what
+    else posting needs, and the places those tokens may post to. Each
+    destination the creator chooses becomes a connected account carrying
+    the same tokens and meta. */
+export type SessionGrant = {
+  tokens: TokenSet
+  meta: Record<string, unknown>
+  destinations: Destination[]
+}
+
 export type AdapterConnect =
   | { kind: "credentials"; connect(values: Record<string, string>): Promise<ConnectedAccount> }
   | {
@@ -244,6 +262,15 @@ export type AdapterConnect =
       authorizeUrl(start: OAuthStart): string
       /** One consent can cover several accounts (a person's pages). */
       exchange(finish: OAuthFinish): Promise<ConnectedAccount[]>
+    }
+  | {
+      kind: "session"
+      /** Trades a Firebase ID token seconds old, from the person the
+          studio has signed in, for the network's own sign-in. `person` is
+          what the studio knows of them, for a network that needs a name
+          to make an account. Throws ConnectError when the network will
+          not have them. */
+      exchange(idToken: string, person: { email: string; name: string | null }): Promise<SessionGrant>
     }
 
 export type NetworkAdapter = {
