@@ -10,6 +10,7 @@
 export const DOCS_CONNECT_PATH = "/docs/publish/connect"
 
 export const connects: Record<string, string> = {
+  studio: "The spaces you are an author in",
   instagram: "A professional account (Creator or Business)",
   facebook: "A Page you manage",
   threads: "Your Threads profile",

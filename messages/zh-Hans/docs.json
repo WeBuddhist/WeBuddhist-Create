@@ -31,6 +31,7 @@
     "writtenInStudio": "在工作室写好"
   },
   "networks": {
+    "studio": "你作为作者所在的空间",
     "instagram": "专业账号（创作者或企业）",
     "facebook": "你管理的公共主页",
     "threads": "你的 Threads 个人主页",

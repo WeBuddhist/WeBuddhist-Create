@@ -1,3 +1,4 @@
+import type { IconProps } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import { site } from "@/lib/site"
 
@@ -35,6 +36,39 @@ export function LogoMark({ tone = "brand", className }: { tone?: "brand" | "whit
           ))}
         </g>
       ) : null}
+      <g fill="#fff">
+        {TURNS.map((degrees) => (
+          <path key={degrees} d={WHITE} transform={turn(degrees)} />
+        ))}
+      </g>
+      <g fill="none" stroke="#fff" strokeWidth={6.6}>
+        {TURNS.map((degrees) => (
+          <circle key={degrees} {...CIRCLE} transform={turn(degrees)} />
+        ))}
+      </g>
+    </svg>
+  )
+}
+
+/** The same mark as an icon, for where a network's mark goes (the
+    WeBuddhist Studio card and tab): the filled circles take the colour of
+    the text around it, or a `style` colour, as any brand mark does. */
+export function LogoIcon({ className, ...props }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="-380 -380 760 760"
+      width="1em"
+      height="1em"
+      fill="currentColor"
+      className={className}
+      {...props}
+    >
+      <g>
+        {TURNS.map((degrees) => (
+          <circle key={degrees} {...CIRCLE} transform={turn(degrees)} />
+        ))}
+      </g>
       <g fill="#fff">
         {TURNS.map((degrees) => (
           <path key={degrees} d={WHITE} transform={turn(degrees)} />

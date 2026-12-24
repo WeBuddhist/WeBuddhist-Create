@@ -214,7 +214,16 @@
     "noLongerAccepted": "平台不再接受這次登入。",
     "connectAgainBelow": "{reason} 請在下方用新的應用程式密碼重新連結。",
     "notConnected": "未連結",
-    "submit": "連結"
+    "submit": "連結",
+    "confirming": "等待你確認…",
+    "chooseSpaces": "選擇工作室可以發佈到的空間",
+    "connectChosen": "{count, plural, =1 {連接 1 個空間} other {連接 # 個空間}}",
+    "cancel": "取消",
+    "confirmAgainBelow": "{reason} 請在下方再次確認身分。",
+    "signInAgainFirst": "請登出並重新登入，然後回到這裡連接。",
+    "signInNotSetUp": "此站點副本未設定登入。",
+    "popupBlocked": "瀏覽器攔截了視窗。請允許此站點的彈出視窗，然後重試。",
+    "signInFailed": "確認未完成。請重試。"
   },
   "calendarGrid": {
     "more": "還有 {count, number} 則<hidden>，開啟 {day}</hidden>",
@@ -282,6 +291,7 @@
     "too_many_videos": "{name} 每則貼文最多允許 {max, number} 部影片。",
     "mixed_media": "{name} 不能在同一則貼文裡同時放圖片和影片。",
     "video_length": "{name} 允許的影片最長為 {minutes, number} 分鐘。",
+    "video_shape": "{name} 只接受直式影片，高要大於寬。",
     "option_title": "{name} 需要一個標題。",
     "option_title_long": "{name} 的標題最多允許 {max, number} 個字元。",
     "hashtags": "{name} 的說明文字中最多允許 30 個主題標籤。",
@@ -301,9 +311,36 @@
     "permission_missing": "工作室需要上傳影片的權限。請重新連結，並保持該選項為勾選狀態。",
     "no_channel": "這個 Google 帳號沒有 YouTube 頻道。請先在 YouTube 上建立一個，然後重新連結。",
     "no_pages": "沒有與工作室分享任何 Facebook 粉絲專頁。請重新連結，並至少選擇一個你可以發文的粉絲專頁。",
-    "no_instagram": "沒有與工作室分享任何 Instagram 帳號。請重新連結，並選擇一個專業帳號（商業或創作者）；個人帳號可以在 Instagram 的設定中切換。"
+    "no_instagram": "沒有與工作室分享任何 Instagram 帳號。請重新連結，並選擇一個專業帳號（商業或創作者）；個人帳號可以在 Instagram 的設定中切換。",
+    "different_account": "這與你在本站登入的帳號不同。請用同一個 Google 或 Apple 帳號確認。",
+    "no_account": "你還沒有 WeBuddhist Studio 帳號，而工作室不知道你的全名，無法為你建立。請先登入一次 Studio，然後再連接。",
+    "inactive": "你的 WeBuddhist Studio 帳號未啟用，因此無法從這裡向其發佈內容。",
+    "no_spaces": "你還不是任何 WeBuddhist Studio 空間的作者。請在 Studio 中建立或加入一個空間，然後再連接。"
   },
   "networks": {
+    "studio": {
+      "intro": "在你登入本站時使用的同一個視窗中確認身分，然後選擇工作室可以發佈到你的哪些空間。無需另設密碼：你的 WeBuddhist 帳號就是登入憑證。",
+      "options": {
+        "language": {
+          "label": "影片的語言",
+          "choices": {
+            "EN": "英語",
+            "BO": "藏語",
+            "ZH": "中文（繁體）",
+            "ZH-HANS": "中文（簡體）",
+            "HI": "印地語",
+            "NE": "尼泊爾語",
+            "MN": "蒙古語",
+            "TH": "泰語",
+            "MY": "緬甸語",
+            "VI": "越南語",
+            "MR": "馬拉地語",
+            "SI": "僧伽羅語",
+            "BN": "孟加拉語"
+          }
+        }
+      }
+    },
     "instagram": {
       "intro": "你會被帶到 Meta，在那裡用 Instagram 或 Facebook 登入，選擇一個 Meta 商家資產管理組合（business portfolio，也可以當場建立），再選擇要分享的帳號。帳號必須是專業帳號（商業或創作者）；個人帳號可以在 Instagram 的設定中切換。"
     },

@@ -4,9 +4,11 @@ import type { Icon } from "@/components/icons"
 import { BRAND_BOX } from "@/components/icons/brands"
 
 /* Each network's own colour, by its id in lib/publish/registry.ts. Threads'
-   mark is black, so it takes the page's ink. A network without a colour here
-   takes the colour of the text around it. */
+   mark is black, so it takes the page's ink; WeBuddhist Studio's is the
+   studio's own primary colour. A network without a colour here takes the
+   colour of the text around it. */
 const colors: Record<string, string> = {
+  studio: "var(--primary)",
   facebook: "#0866FF",
   threads: "var(--foreground)",
   youtube: "#FF0000",

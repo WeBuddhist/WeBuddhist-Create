@@ -214,7 +214,16 @@
     "noLongerAccepted": "平台不再接受这次登录。",
     "connectAgainBelow": "{reason} 请在下方用新的应用密码重新连接。",
     "notConnected": "未连接",
-    "submit": "连接"
+    "submit": "连接",
+    "confirming": "等待你确认…",
+    "chooseSpaces": "选择工作室可以发布到的空间",
+    "connectChosen": "{count, plural, =1 {连接 1 个空间} other {连接 # 个空间}}",
+    "cancel": "取消",
+    "confirmAgainBelow": "{reason} 请在下方再次确认身份。",
+    "signInAgainFirst": "请退出并重新登录，然后回到这里连接。",
+    "signInNotSetUp": "此站点副本未设置登录。",
+    "popupBlocked": "浏览器拦截了窗口。请允许此站点的弹出窗口，然后重试。",
+    "signInFailed": "确认未完成。请重试。"
   },
   "calendarGrid": {
     "more": "还有 {count, number} 篇<hidden>，打开 {day}</hidden>",
@@ -282,6 +291,7 @@
     "too_many_videos": "{name} 每篇帖子最多允许 {max, number} 个视频。",
     "mixed_media": "{name} 不能在同一篇帖子里同时放图片和视频。",
     "video_length": "{name} 允许的视频最长为 {minutes, number} 分钟。",
+    "video_shape": "{name} 只接受竖屏视频，高要大于宽。",
     "option_title": "{name} 需要一个标题。",
     "option_title_long": "{name} 的标题最多允许 {max, number} 个字符。",
     "hashtags": "{name} 的说明文字中最多允许 30 个话题标签。",
@@ -301,9 +311,36 @@
     "permission_missing": "工作室需要上传视频的权限。请重新连接，并保持该选项为勾选状态。",
     "no_channel": "这个 Google 账号没有 YouTube 频道。请先在 YouTube 上创建一个，然后重新连接。",
     "no_pages": "没有与工作室共享任何 Facebook 公共主页。请重新连接，并至少选择一个你可以发帖的公共主页。",
-    "no_instagram": "没有与工作室共享任何 Instagram 账号。请重新连接，并选择一个专业账号（商家或创作者）；个人账号可以在 Instagram 的设置中切换。"
+    "no_instagram": "没有与工作室共享任何 Instagram 账号。请重新连接，并选择一个专业账号（商家或创作者）；个人账号可以在 Instagram 的设置中切换。",
+    "different_account": "这与你在本站登录的账号不同。请用同一个 Google 或 Apple 账号确认。",
+    "no_account": "你还没有 WeBuddhist Studio 账号，而工作室不知道你的全名，无法为你创建。请先登录一次 Studio，然后再连接。",
+    "inactive": "你的 WeBuddhist Studio 账号未激活，因此无法从这里向其发布内容。",
+    "no_spaces": "你还不是任何 WeBuddhist Studio 空间的作者。请在 Studio 中创建或加入一个空间，然后再连接。"
   },
   "networks": {
+    "studio": {
+      "intro": "在你登录本站时使用的同一个窗口中确认身份，然后选择工作室可以发布到你的哪些空间。无需另设密码：你的 WeBuddhist 账号就是登录凭证。",
+      "options": {
+        "language": {
+          "label": "视频的语言",
+          "choices": {
+            "EN": "英语",
+            "BO": "藏语",
+            "ZH": "中文（繁体）",
+            "ZH-HANS": "中文（简体）",
+            "HI": "印地语",
+            "NE": "尼泊尔语",
+            "MN": "蒙古语",
+            "TH": "泰语",
+            "MY": "缅甸语",
+            "VI": "越南语",
+            "MR": "马拉地语",
+            "SI": "僧伽罗语",
+            "BN": "孟加拉语"
+          }
+        }
+      }
+    },
     "instagram": {
       "intro": "你会被带到 Meta，在那里用 Instagram 或 Facebook 登录，选择一个 Meta 业务组合（business portfolio，也可以当场新建），再选择要共享的账号。账号必须是专业账号（商家或创作者）；个人账号可以在 Instagram 的设置中切换。"
     },

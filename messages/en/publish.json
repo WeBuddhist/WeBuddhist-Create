@@ -214,7 +214,16 @@
     "noLongerAccepted": "The network no longer accepts this sign-in.",
     "connectAgainBelow": "{reason} Connect it again below with a new app password.",
     "notConnected": "Not connected",
-    "submit": "Connect"
+    "submit": "Connect",
+    "confirming": "Waiting for you to confirm…",
+    "chooseSpaces": "Choose the spaces the studio may post to",
+    "connectChosen": "{count, plural, =1 {Connect one space} other {Connect # spaces}}",
+    "cancel": "Cancel",
+    "confirmAgainBelow": "{reason} Confirm who you are again below.",
+    "signInAgainFirst": "Sign out and in again, then come back here to connect it.",
+    "signInNotSetUp": "Sign-in is not set up on this copy of the site.",
+    "popupBlocked": "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+    "signInFailed": "The confirmation was not completed. Try again."
   },
   "calendarGrid": {
     "more": "and {count, number} more<hidden>, open {day}</hidden>",
@@ -282,6 +291,7 @@
     "too_many_videos": "{name} allows {max, number} video in a post.",
     "mixed_media": "{name} cannot mix images and video in one post.",
     "video_length": "{name} allows video up to {minutes, number} minutes long.",
+    "video_shape": "{name} takes vertical video only, taller than it is wide.",
     "option_title": "{name} needs a title.",
     "option_title_long": "{name} allows {max, number} characters in the title.",
     "hashtags": "{name} allows 30 hashtags in a caption.",
@@ -301,9 +311,36 @@
     "permission_missing": "The studio needs permission to upload videos. Connect again and leave that box ticked.",
     "no_channel": "That Google account has no YouTube channel. Create one on YouTube, then connect again.",
     "no_pages": "No Facebook Page was shared with the studio. Connect again and choose at least one Page you can post to.",
-    "no_instagram": "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator); a personal account can be switched in Instagram's settings."
+    "no_instagram": "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator); a personal account can be switched in Instagram's settings.",
+    "different_account": "That is a different account from the one you are signed in here with. Confirm with the same Google or Apple account.",
+    "no_account": "You have no WeBuddhist Studio account yet, and the studio does not know your full name to make one. Sign in to the Studio once, then connect again.",
+    "inactive": "Your WeBuddhist Studio account is not active, so nothing can be posted to it from here.",
+    "no_spaces": "You are not an author in any WeBuddhist Studio space yet. Make or join one in the Studio, then connect again."
   },
   "networks": {
+    "studio": {
+      "intro": "Confirm who you are in the same window you signed in here with, then choose which of your spaces the studio may post to. There is no separate password: your WeBuddhist account is the sign-in.",
+      "options": {
+        "language": {
+          "label": "Language of the video",
+          "choices": {
+            "EN": "English",
+            "BO": "Tibetan",
+            "ZH": "Chinese (Traditional)",
+            "ZH-HANS": "Chinese (Simplified)",
+            "HI": "Hindi",
+            "NE": "Nepali",
+            "MN": "Mongolian",
+            "TH": "Thai",
+            "MY": "Burmese",
+            "VI": "Vietnamese",
+            "MR": "Marathi",
+            "SI": "Sinhala",
+            "BN": "Bengali"
+          }
+        }
+      }
+    },
     "instagram": {
       "intro": "You will be sent to Meta, where you sign in with Instagram or Facebook, pick a Meta business portfolio (or make one there) and choose the account to share. The account must be a professional one (Business or Creator); a personal account can be switched in Instagram's settings."
     },
