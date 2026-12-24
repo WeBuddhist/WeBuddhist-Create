@@ -27,6 +27,7 @@ import { toast } from "@/components/ui/toast"
 import { connectedMessage } from "@/components/publish/connected-toast"
 import { messageOr } from "@/components/publish/message-or"
 import { NetworkIcon } from "@/components/publish/network-icon"
+import { SessionConnect, type Signer } from "@/components/publish/session-connect"
 import { connectWithCredentialsAction, disconnectAccountAction } from "@/app/[locale]/studio/publish/accounts/actions"
 import { getRules, networkName } from "@/lib/publish/registry"
 import type { ConnectInfo } from "@/lib/publish/types"
@@ -40,6 +41,9 @@ type Props = {
   networks: ConnectableNetwork[]
   /** Networks the studio knows but that are not open here yet. */
   comingSoon: string[]
+  /** How this person signed in, for a network that takes that sign-in as
+      its own; null when the studio cannot open their window again. */
+  signer: Signer | null
 }
 
 /** Where "connect" leads for a network with its own sign-in page. A plain
@@ -49,13 +53,14 @@ const startHref = (network: string) => `/api/connect/${network}/start`
 /* One card per network. A network with an account shows the account where
    its way in would be, so a card never offers to connect what is already
    connected. The way in comes back beside an account only where that
-   account can be mended no other way (a new app password).
+   account can be mended no other way (a new app password, or confirming
+   the studio's own sign-in again).
 
    What a network says about connecting (its ConnectInfo: the explanation,
    a field's label and help) is English in lib/publish. It is looked up in
    the page's language by the network's id (publish.networks.<id>), and
    shown as the network wrote it where there is no such message. */
-export function AccountsManager({ accounts, networks, comingSoon }: Props) {
+export function AccountsManager({ accounts, networks, comingSoon, signer }: Props) {
   const t = useTranslations("publish.accountsManager")
   const words = useTranslations("publish")
   const format = useFormatter()
@@ -71,7 +76,7 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
       <ul className="flex flex-col gap-3">
         {cards.map(({ id, name, connect }) => {
           const own = accounts.filter((account) => account.network === id)
-          const mendable = connect?.kind === "credentials" && own.some((account) => account.status === "needs_reauth")
+          const mendable = connect?.kind !== "oauth" && own.some((account) => account.status === "needs_reauth")
           return (
             <li key={id} className="flex flex-col gap-4 rounded-lg border p-4">
               <div className="flex flex-col gap-1">
@@ -94,6 +99,12 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
               ) : null}
               {!connect || (own.length > 0 && !mendable) ? null : connect.kind === "credentials" ? (
                 <CredentialsForm network={id} connect={connect} />
+              ) : connect.kind === "session" ? (
+                signer ? (
+                  <SessionConnect network={id} signer={signer} label={t("connect", { name })} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t("signInAgainFirst")}</p>
+                )
               ) : (
                 <div>
                   <Button render={<a href={startHref(id)} />} nativeButton={false}>
@@ -186,7 +197,13 @@ function AccountRow({ account, connect }: { account: AccountView; connect: Conne
         </div>
       </div>
       {broken ? (
-        <p className="text-xs text-destructive">{connect?.kind === "credentials" ? t("connectAgainBelow", { reason }) : reason}</p>
+        <p className="text-xs text-destructive">
+          {connect?.kind === "credentials"
+            ? t("connectAgainBelow", { reason })
+            : connect?.kind === "session"
+              ? t("confirmAgainBelow", { reason })
+              : reason}
+        </p>
       ) : null}
       {error ? (
         <p role="alert" className="text-xs text-destructive">

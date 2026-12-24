@@ -141,12 +141,13 @@ const eslintConfig = defineConfig([
             onlyIn: [
               "^lib/publish/worker\\.ts$",
               "^lib/social-accounts\\.ts$",
+              "^lib/publish/session-connect\\.ts$",
               "^app/\\[locale\\]/studio/publish/accounts/actions\\.ts$",
               "^app/api/connect/",
               ...TEST_FILES,
             ],
             message:
-              "An adapter signs in and posts. Only the worker, the token store (lib/social-accounts.ts) and the connect flow hold one.",
+              "An adapter signs in and posts. Only the worker, the token store (lib/social-accounts.ts) and the connect flow (app/api/connect, the accounts actions, lib/publish/session-connect.ts) hold one.",
           },
           {
             from: "^@/lib/library/client$",
@@ -157,9 +158,9 @@ const eslintConfig = defineConfig([
           {
             from: "^@/lib/crypto$",
             names: ["open", "seal"],
-            onlyIn: ["^lib/social-accounts\\.ts$", "^lib/publish/oauth\\.ts$", ...TEST_FILES],
+            onlyIn: ["^lib/social-accounts\\.ts$", "^lib/publish/oauth\\.ts$", "^lib/publish/session-connect\\.ts$", ...TEST_FILES],
             message:
-              "Sealed values are opened in one place each: an account's tokens in lib/social-accounts.ts (getFreshAccessToken), a sign-in round trip's state in lib/publish/oauth.ts.",
+              "Sealed values are opened in one place each: an account's tokens in lib/social-accounts.ts (getFreshAccessToken), a sign-in round trip's state in lib/publish/oauth.ts, a sign-in's grant while its spaces are chosen in lib/publish/session-connect.ts.",
           },
           {
             from: "^firebase-admin",
@@ -174,9 +175,9 @@ const eslintConfig = defineConfig([
           },
           {
             from: "^firebase(/|$)|^@/lib/firebase-client$",
-            onlyIn: ["^lib/firebase-client\\.ts$", "^components/login/"],
+            onlyIn: ["^lib/firebase-client\\.ts$", "^components/login/", "^components/publish/session-connect\\.tsx$"],
             message:
-              "Firebase runs in the browser only on the sign-in page. After that the session is the server's cookie (lib/session.ts).",
+              "Firebase runs in the browser only on the sign-in page, and where a network takes that sign-in as its own (components/publish/session-connect.tsx). After that the session is the server's cookie (lib/session.ts).",
           },
         ],
       ],

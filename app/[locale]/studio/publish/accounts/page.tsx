@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { DOCS_CONNECT_PATH } from "@/components/docs/networks"
 import { AccountsManager, type ConnectableNetwork } from "@/components/publish/accounts-manager"
 import { ConnectedToast } from "@/components/publish/connected-toast"
-import { requireUser } from "@/lib/auth"
+import { getSessionUser, requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { isNetworkAvailable } from "@/lib/publish/adapters"
 import { connectProblems, type ConnectProblem } from "@/lib/publish/connect-problems"
@@ -51,7 +51,10 @@ export default function AccountsPage({ searchParams }: PageProps<"/[locale]/stud
 async function Accounts({ searchParams }: Pick<PageProps<"/[locale]/studio/publish/accounts">, "searchParams">) {
   const { connected, problem } = await searchParams
   const user = await requireUser("/studio/publish/accounts")
+  const session = await getSessionUser()
   const accounts = await listAccounts(db(), user.id)
+  // For a network that takes the studio's own sign-in: the window to open again, and whose account to offer in it.
+  const signer = session?.provider ? { provider: session.provider, email: session.email } : null
 
   const networks: ConnectableNetwork[] = []
   const comingSoon: string[] = []
@@ -80,7 +83,7 @@ async function Accounts({ searchParams }: Pick<PageProps<"/[locale]/studio/publi
       ) : joined ? (
         <ConnectedToast name={networkName(joined)} />
       ) : null}
-      <AccountsManager accounts={accounts} networks={networks} comingSoon={comingSoon} />
+      <AccountsManager accounts={accounts} networks={networks} comingSoon={comingSoon} signer={signer} />
     </>
   )
 }

@@ -13,7 +13,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:cr
 
    Format: v1.<iv>.<tag>.<ciphertext>, each part base64url. */
 
-export type Purpose = "tokens" | "oauth-state"
+export type Purpose = "tokens" | "oauth-state" | "connect-grant"
 
 const keys = new Map<Purpose, Buffer>()
 

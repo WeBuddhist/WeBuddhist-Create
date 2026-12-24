@@ -374,7 +374,7 @@ describe("the publisher's screens render", () => {
       { id: "bluesky", name: "Bluesky", connect: blueskyRules.connect as never },
       { id: "youtube", name: "YouTube", connect: youtubeRules.connect as never },
     ]
-    const html = render(<AccountsManager accounts={accounts} comingSoon={["Instagram"]} networks={networks} />)
+    const html = render(<AccountsManager signer={null} accounts={accounts} comingSoon={["Instagram"]} networks={networks} />)
     expect(html).toContain("Dharma Talks")
     expect(html).toContain("Needs reconnecting")
     expect(html).toContain("The sign-in ran out.")
@@ -388,7 +388,7 @@ describe("the publisher's screens render", () => {
     expect(html).not.toContain("App password")
 
     // With nothing connected, each card holds the way in.
-    const empty = render(<AccountsManager accounts={[]} comingSoon={[]} networks={networks} />)
+    const empty = render(<AccountsManager signer={null} accounts={[]} comingSoon={[]} networks={networks} />)
     expect(empty).toContain('href="/api/connect/youtube/start"')
     expect(empty).toContain("App password")
     expect(empty).not.toContain("Disconnect<")
@@ -396,6 +396,7 @@ describe("the publisher's screens render", () => {
     // An app password that stopped working is replaced through the form, beside the account it mends.
     const lapsed = render(
       <AccountsManager
+        signer={null}
         accounts={[account({ status: "needs_reauth", statusReason: "The app password was revoked." })]}
         comingSoon={[]}
         networks={networks}

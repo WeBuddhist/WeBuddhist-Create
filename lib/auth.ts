@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import { connection } from "next/server"
 
 import { db } from "@/lib/db"
-import { isSessionConfigured, readSession, SESSION_COOKIE } from "@/lib/session"
+import { isSessionConfigured, readSession, SESSION_COOKIE, type SignInProvider } from "@/lib/session"
 import { loginUrl } from "@/lib/sign-in"
 import { findOrCreateUser } from "@/lib/users"
 
@@ -23,6 +23,8 @@ export type SessionUser = {
   email: string
   name: string | null
   picture: string | null
+  /** Google or Apple: which window they signed in through. */
+  provider: SignInProvider | null
 }
 
 export type CurrentUser = {

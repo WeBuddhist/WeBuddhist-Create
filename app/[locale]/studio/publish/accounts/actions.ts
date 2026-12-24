@@ -1,21 +1,27 @@
 "use server"
 
 import { refresh } from "next/cache"
+import { cookies } from "next/headers"
 import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 
 import type { ActionResult } from "@/app/[locale]/studio/publish/actions"
-import { assertUser } from "@/lib/auth"
+import { assertUser, getSessionUser } from "@/lib/auth"
 import { isCryptoConfigured } from "@/lib/crypto"
 import { db } from "@/lib/db"
 import { disconnectAccount } from "@/lib/posts"
 import { getAdapter, isNetworkAvailable } from "@/lib/publish/adapters"
+import { connectProblems } from "@/lib/publish/connect-problems"
+import { beginSessionConnect, finishSessionConnect, grantCookieName, grantCookieOptions, type Choice } from "@/lib/publish/session-connect"
 import { ConnectError } from "@/lib/publish/types"
+import { SessionRefused, verifyFreshIdToken } from "@/lib/session"
 import { saveConnectedAccount } from "@/lib/social-accounts"
 
 /* Connecting an account with credentials the network issued (Bluesky's
-   app password), and disconnecting any account. Networks that send the
-   creator to their own sign-in page go through /api/connect instead. */
+   app password), connecting a network that takes the studio's own sign-in
+   as its own (WeBuddhist Studio), and disconnecting any account. Networks
+   that send the creator to their own sign-in page go through /api/connect
+   instead. */
 
 const credentials = z.record(z.string().max(40), z.string().max(500))
 
@@ -35,6 +41,71 @@ export async function connectWithCredentialsAction(network: string, values: Reco
     if (error instanceof ConnectError) return { ok: false, message: error.message }
     if (error instanceof z.ZodError) return { ok: false, message: (await getTranslations("publish.actions"))("notUnderstood") }
     throw error
+  }
+  refresh()
+  return { ok: true }
+}
+
+/** What connecting a network of kind "session" answers: the places to choose from, or why not. */
+export type ChoicesResult = { ok: true; choices: Choice[] } | { ok: false; message: string }
+
+/** Why a connection was refused, in the page's language: the studio's own
+    words for the code (lib/publish/connect-problems.ts), or the refusal's
+    own words when it has no code the messages know. */
+async function refusal(error: ConnectError) {
+  const problems = await getTranslations("publish.connectProblems")
+  return Object.hasOwn(connectProblems, error.code) && problems.has(error.code as keyof typeof connectProblems)
+    ? problems(error.code as keyof typeof connectProblems)
+    : error.message
+}
+
+/* Step one of connecting with the studio's own sign-in: the ID token from
+   the window the creator has just confirmed themselves in goes to the
+   network, which answers with the places they may post to. Those are
+   returned for the creator to choose from; the network's tokens wait in a
+   sealed cookie meanwhile (lib/publish/session-connect.ts). */
+export async function beginSessionConnectAction(network: string, idToken: string): Promise<ChoicesResult> {
+  const user = await assertUser()
+  const session = await getSessionUser()
+  const adapter = getAdapter(network)
+  if (!session || !adapter || adapter.connect.kind !== "session" || !isNetworkAvailable(network)) {
+    return { ok: false, message: (await getTranslations("publish.connectProblems"))("unavailable") }
+  }
+  if (!isCryptoConfigured()) return { ok: false, message: (await getTranslations("publish.actions"))("noEncryptionKey") }
+  const token = z.string().min(1).max(8192).safeParse(idToken)
+  if (!token.success) return { ok: false, message: (await getTranslations("publish.actions"))("notUnderstood") }
+
+  try {
+    const confirmed = await verifyFreshIdToken(token.data)
+    const { choices, cookie } = await beginSessionConnect(network, { ...user, uid: session.uid }, confirmed, token.data)
+    ;(await cookies()).set(grantCookieName(network), cookie, grantCookieOptions)
+    return { ok: true, choices }
+  } catch (error) {
+    if (error instanceof SessionRefused) return { ok: false, message: (await getTranslations("publish.connectProblems"))("expired") }
+    if (error instanceof ConnectError) return { ok: false, message: await refusal(error) }
+    throw error
+  }
+}
+
+/** Step two: the chosen places become connected accounts. */
+export async function finishSessionConnectAction(network: string, chosen: string[]): Promise<ActionResult> {
+  const user = await assertUser()
+  const adapter = getAdapter(network)
+  if (!adapter || adapter.connect.kind !== "session" || !isNetworkAvailable(network)) {
+    return { ok: false, message: (await getTranslations("publish.connectProblems"))("unavailable") }
+  }
+  const ids = z.array(z.string().min(1).max(200)).max(200).safeParse(chosen)
+  if (!ids.success) return { ok: false, message: (await getTranslations("publish.actions"))("notUnderstood") }
+  const jar = await cookies()
+  const cookie = jar.get(grantCookieName(network))?.value
+  try {
+    await finishSessionConnect(db(), network, user.id, cookie, ids.data)
+  } catch (error) {
+    if (error instanceof ConnectError) return { ok: false, message: await refusal(error) }
+    throw error
+  } finally {
+    // One use: whatever happened, the grant has done its work.
+    jar.set(grantCookieName(network), "", { ...grantCookieOptions, maxAge: 0 })
   }
   refresh()
   return { ok: true }
