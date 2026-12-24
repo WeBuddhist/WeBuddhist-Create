@@ -10,9 +10,11 @@ import {
   type AuthProvider,
 } from "firebase/auth"
 
-/* Firebase in the browser, used by the sign-in page and nothing else. Its
-   one job is to open Google or Apple and come back with an ID token, which
-   the page hands to the server for a session cookie (lib/session.ts).
+/* Firebase in the browser, used by the sign-in page and by the Accounts
+   page when a network takes the studio's own sign-in as its own. Its one
+   job is to open Google or Apple and come back with an ID token, which the
+   page hands to the server: for a session cookie (lib/session.ts), or to
+   pass on to such a network (lib/publish/session-connect.ts).
 
    The four values are the web app's public configuration. They identify
    the Firebase project; they are not secrets and are meant to be in the
@@ -50,11 +52,13 @@ export function getClientAuth(): Auth {
 
 export type ProviderId = "google" | "apple"
 
-export function provider(id: ProviderId): AuthProvider {
+/** The way in, as Firebase opens it. With `email`, the window is asked to
+    offer that account first: for confirming who someone already signed in is. */
+export function provider(id: ProviderId, email?: string): AuthProvider {
   if (id === "google") {
     const google = new GoogleAuthProvider()
     // Always offer the choice of account, even with one signed in.
-    google.setCustomParameters({ prompt: "select_account" })
+    google.setCustomParameters({ prompt: "select_account", ...(email ? { login_hint: email } : {}) })
     return google
   }
   const apple = new OAuthProvider("apple.com")

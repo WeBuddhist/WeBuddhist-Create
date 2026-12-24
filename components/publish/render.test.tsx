@@ -11,6 +11,7 @@ import { PostProgress } from "@/components/publish/post-progress"
 import type { MediaView } from "@/lib/media-rules"
 import type { PostView } from "@/lib/posts"
 import { blueskyRules } from "@/lib/publish/networks/bluesky/rules"
+import { studioRules } from "@/lib/publish/networks/studio/rules"
 import { youtubeRules } from "@/lib/publish/networks/youtube/rules"
 import type { AccountView } from "@/lib/social-accounts"
 
@@ -374,7 +375,7 @@ describe("the publisher's screens render", () => {
       { id: "bluesky", name: "Bluesky", connect: blueskyRules.connect as never },
       { id: "youtube", name: "YouTube", connect: youtubeRules.connect as never },
     ]
-    const html = render(<AccountsManager accounts={accounts} comingSoon={["Instagram"]} networks={networks} />)
+    const html = render(<AccountsManager signer={null} offers={{}} accounts={accounts} comingSoon={["Instagram"]} networks={networks} />)
     expect(html).toContain("Dharma Talks")
     expect(html).toContain("Needs reconnecting")
     expect(html).toContain("The sign-in ran out.")
@@ -388,7 +389,7 @@ describe("the publisher's screens render", () => {
     expect(html).not.toContain("App password")
 
     // With nothing connected, each card holds the way in.
-    const empty = render(<AccountsManager accounts={[]} comingSoon={[]} networks={networks} />)
+    const empty = render(<AccountsManager signer={null} offers={{}} accounts={[]} comingSoon={[]} networks={networks} />)
     expect(empty).toContain('href="/api/connect/youtube/start"')
     expect(empty).toContain("App password")
     expect(empty).not.toContain("Disconnect<")
@@ -396,6 +397,8 @@ describe("the publisher's screens render", () => {
     // An app password that stopped working is replaced through the form, beside the account it mends.
     const lapsed = render(
       <AccountsManager
+        signer={null}
+        offers={{}}
         accounts={[account({ status: "needs_reauth", statusReason: "The app password was revoked." })]}
         comingSoon={[]}
         networks={networks}
@@ -403,6 +406,58 @@ describe("the publisher's screens render", () => {
     )
     expect(lapsed).toContain("Connect it again below with a new app password.")
     expect(lapsed).toContain("App password")
+  })
+
+  it("accounts: a network that shares the studio's sign-in has its spaces connected already, with nothing to press", () => {
+    const networks = [{ id: "studio", name: "WeBuddhist Studio", connect: studioRules.connect as never }]
+    const signer = { provider: "google" as const, email: "tenzin@example.com" }
+    const connected = account({ id: "a-studio", network: "studio", displayName: "Morning Practice" })
+
+    // Signed in there as they signed in here: the card holds the spaces and no way in.
+    const all = render(
+      <AccountsManager signer={signer} offers={{ studio: [] }} accounts={[connected]} comingSoon={[]} networks={networks} />,
+    )
+    expect(all).toContain("Morning Practice")
+    expect(all).not.toContain("Connect<")
+    expect(all).not.toContain("Connect WeBuddhist Studio")
+    expect(all).not.toContain("by invitation")
+
+    // A space they disconnected is listed under the rest, to be connected again by hand.
+    const listed = render(
+      <AccountsManager
+        signer={signer}
+        offers={{ studio: [{ externalId: "s2", displayName: "Teachings", handle: "teachings", avatarUrl: null }] }}
+        accounts={[connected]}
+        comingSoon={[]}
+        networks={networks}
+      />,
+    )
+    expect(listed.indexOf("Morning Practice")).toBeLessThan(listed.indexOf("Spaces you disconnected"))
+    expect(listed.indexOf("Spaces you disconnected")).toBeLessThan(listed.indexOf("Teachings"))
+    expect(listed.match(/Connect</g)).toHaveLength(1)
+
+    // No admin has added them yet: the card says how a space is joined, and where.
+    const none = render(<AccountsManager signer={signer} offers={{ studio: [] }} accounts={[]} comingSoon={[]} networks={networks} />)
+    expect(none).toContain("A space is joined by invitation")
+    expect(none).toContain('href="https://studio.webuddhist.com"')
+    expect(none).not.toContain("Connect WeBuddhist Studio")
+
+    // The Studio did not sign them in at sign-in: the one button that does.
+    const unlinked = render(<AccountsManager signer={signer} offers={{}} accounts={[]} comingSoon={[]} networks={networks} />)
+    expect(unlinked).toContain("Connect WeBuddhist Studio")
+    expect(unlinked).not.toContain("by invitation")
+    // A space the Studio turned away is mended with the same button.
+    const lapsed = render(
+      <AccountsManager
+        signer={signer}
+        offers={{ studio: [] }}
+        accounts={[{ ...connected, status: "needs_reauth", statusReason: "The sign-in ran out." }]}
+        comingSoon={[]}
+        networks={networks}
+      />,
+    )
+    expect(lapsed).toContain("Confirm who you are again below.")
+    expect(lapsed).toContain("Connect WeBuddhist Studio")
   })
 
   it("calendar: the month's frame, Monday first", () => {

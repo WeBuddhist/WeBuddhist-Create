@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Link } from "@/i18n/navigation"
+import { cookies } from "next/headers"
 import { Suspense } from "react"
 import { useTranslations } from "next-intl"
 import { getTranslations } from "next-intl/server"
@@ -10,11 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { DOCS_CONNECT_PATH } from "@/components/docs/networks"
 import { AccountsManager, type ConnectableNetwork } from "@/components/publish/accounts-manager"
 import { ConnectedToast } from "@/components/publish/connected-toast"
-import { requireUser } from "@/lib/auth"
+import { getSessionUser, requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { isNetworkAvailable } from "@/lib/publish/adapters"
 import { connectProblems, type ConnectProblem } from "@/lib/publish/connect-problems"
 import { allRules, networkName } from "@/lib/publish/registry"
+import { linkCookieName, sessionNetworks, syncPlaces, type Choice } from "@/lib/publish/session-connect"
 import { listAccounts } from "@/lib/social-accounts"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,6 +53,18 @@ export default function AccountsPage({ searchParams }: PageProps<"/[locale]/stud
 async function Accounts({ searchParams }: Pick<PageProps<"/[locale]/studio/publish/accounts">, "searchParams">) {
   const { connected, problem } = await searchParams
   const user = await requireUser("/studio/publish/accounts")
+  const session = await getSessionUser()
+  // For a network that takes the studio's own sign-in: the window to open again, and whose account to offer in it.
+  const signer = session?.provider ? { provider: session.provider, email: session.email } : null
+  // Such a network signed the creator in as they signed in here, so it can be asked now where they may post:
+  // a space they were added to since is connected before the accounts are read, and one they disconnected is offered again.
+  const jar = await cookies()
+  const offers: Record<string, Choice[]> = {}
+  for (const network of sessionNetworks()) {
+    if (!isNetworkAvailable(network)) continue
+    const places = await syncPlaces(db(), network, user.id, jar.get(linkCookieName(network))?.value)
+    if (places) offers[network] = places
+  }
   const accounts = await listAccounts(db(), user.id)
 
   const networks: ConnectableNetwork[] = []
@@ -80,7 +94,7 @@ async function Accounts({ searchParams }: Pick<PageProps<"/[locale]/studio/publi
       ) : joined ? (
         <ConnectedToast name={networkName(joined)} />
       ) : null}
-      <AccountsManager accounts={accounts} networks={networks} comingSoon={comingSoon} />
+      <AccountsManager accounts={accounts} networks={networks} comingSoon={comingSoon} offers={offers} signer={signer} />
     </>
   )
 }

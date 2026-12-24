@@ -104,6 +104,7 @@ How each network takes a post:
 
 | Network | Sign-in | How a post is made |
 | --- | --- | --- |
+| WeBuddhist Studio | The studio's own (see below) | Pictures are uploaded, then one request creates the post in the space. A video is sent to the Studio's storage, then one request makes a reel, which is checked until the Studio has processed it. |
 | Bluesky | Handle and app password | Files are uploaded, then one request creates the post. Video goes through Bluesky's video service first. |
 | LinkedIn | OAuth | Files are uploaded (video in parts), then one request creates the post. |
 | YouTube | OAuth (Google) | A resumable upload: the session is opened, then the file is sent in 16 MiB pieces read from S3. An interrupted upload carries on where it stopped. |
@@ -175,6 +176,32 @@ longer connected.
 Networks with their own sign-in page go through `/api/connect/<network>/start`
 and `/callback` (`lib/publish/oauth.ts`): a random state and a proof key
 are sealed into a ten-minute cookie and checked when the creator returns.
+
+WeBuddhist Studio (`ConnectInfo` of kind `session`) takes the studio's own
+sign-in as its own (`lib/publish/session-connect.ts`), so nobody signs in
+twice. As a creator signs in, `app/api/session/route.ts` trades the fresh
+Firebase ID token at the Studio's API for the Studio's own tokens. Those
+are kept in a sealed cookie of their own (`studio_link_studio`, bound to
+the user, lasting as long as the Studio's refresh token and dropped at
+sign-out), and they replace the tokens on every `social_accounts` row of
+the creator's there that is not disconnected, which is what keeps a
+connection alive: the Studio never renews its refresh token. The Studio is
+then asked which spaces the author may post in, and each one the creator
+has never had here becomes a row (the space's id as `external_id`)
+holding the same tokens, with nothing for them to press. The Accounts
+page asks again from the cookie each time it is opened, so a space they
+were added to since is connected too. A space they disconnected keeps its
+row, marked so, and is never connected again by itself: the card lists it
+with a button. No Studio
+account is made at sign-in for someone the Studio does not know. They,
+and anyone the Studio was not answering for, get one button on the card
+instead, which opens the Google or Apple window they signed in with
+(`components/publish/session-connect.tsx`) and makes the same cookie from
+the token it returns, once that is checked to be the signed-in person's.
+Creating a post or a reel there is one request that cannot
+be repeated; one that breaks off leaves the target `uncertain`, as on every
+network. Posting from here into the Studio is described from the Studio's
+side in `docs/webuddhist-studio-integration.md`.
 
 ## Uploads
 

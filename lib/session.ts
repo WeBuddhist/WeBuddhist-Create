@@ -74,7 +74,14 @@ export type Session = {
   email: string
   name: string | null
   picture: string | null
+  /** Which window the person signed in through, for asking them to confirm
+      who they are in the same one; null for a way in the studio does not offer. */
+  provider: SignInProvider | null
 }
+
+export type SignInProvider = "google" | "apple"
+
+const PROVIDERS: Record<string, SignInProvider> = { "google.com": "google", "apple.com": "apple" }
 
 /** What the studio accepts as a person: an account with an email address
     that the provider has verified. The studio finds a returning creator's
@@ -87,6 +94,7 @@ function toSession(token: DecodedIdToken): Session | null {
     email: token.email.trim().toLowerCase(),
     name: typeof token.name === "string" && token.name ? token.name : null,
     picture: typeof token.picture === "string" && token.picture ? token.picture : null,
+    provider: PROVIDERS[token.firebase?.sign_in_provider ?? ""] ?? null,
   }
 }
 
@@ -102,9 +110,10 @@ export class SessionRefused extends Error {
   }
 }
 
-/** Swaps the ID token of someone who has just signed in for a session
-    cookie's value. Throws SessionRefused when the token will not do. */
-export async function startSession(idToken: string): Promise<{ cookie: string; maxAge: number }> {
+/** Who an ID token from a sign-in just made is for. Throws SessionRefused
+    when the token is not Firebase's, the sign-in behind it is too old, or
+    the account has no verified email address. */
+export async function verifyFreshIdToken(idToken: string): Promise<Session> {
   const auth = getAuth(app())
   let token: DecodedIdToken
   try {
@@ -114,9 +123,18 @@ export async function startSession(idToken: string): Promise<{ cookie: string; m
     throw error
   }
   if (Date.now() / 1000 - token.auth_time > FRESH_SIGN_IN_SECONDS) throw new SessionRefused("stale")
-  if (!toSession(token)) throw new SessionRefused("unverified")
-  const cookie = await auth.createSessionCookie(idToken, { expiresIn: SESSION_SECONDS * 1000 })
-  return { cookie, maxAge: SESSION_SECONDS }
+  const session = toSession(token)
+  if (!session) throw new SessionRefused("unverified")
+  return session
+}
+
+/** Swaps the ID token of someone who has just signed in for a session
+    cookie's value, and says who they are. Throws SessionRefused when the
+    token will not do. */
+export async function startSession(idToken: string): Promise<{ cookie: string; maxAge: number; session: Session }> {
+  const session = await verifyFreshIdToken(idToken)
+  const cookie = await getAuth(app()).createSessionCookie(idToken, { expiresIn: SESSION_SECONDS * 1000 })
+  return { cookie, maxAge: SESSION_SECONDS, session }
 }
 
 /** When each cookie was last checked against Firebase. */

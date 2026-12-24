@@ -8,13 +8,16 @@ import {
   YoutubeLogoIcon,
   type Icon,
 } from "@/components/icons"
+import { LogoIcon } from "@/components/home/logo"
 import { BrandMark } from "@/components/publish/network-brand"
 import { cn } from "@/lib/utils"
 
 /* Each network's own mark, by its id in lib/publish/registry.ts. Bluesky's
-   is the butterfly. A network without one here gets a globe, so adding a
-   network never breaks a page. Its colour comes from network-brand.tsx. */
+   is the butterfly; WeBuddhist Studio's is WeBuddhist's own. A network
+   without one here gets a globe, so adding a network never breaks a page.
+   Its colour comes from network-brand.tsx. */
 export const networkIcons: Record<string, Icon> = {
+  studio: LogoIcon,
   instagram: InstagramLogoIcon,
   facebook: FacebookLogoIcon,
   threads: ThreadsLogoIcon,

@@ -27,9 +27,11 @@ import { toast } from "@/components/ui/toast"
 import { connectedMessage } from "@/components/publish/connected-toast"
 import { messageOr } from "@/components/publish/message-or"
 import { NetworkIcon } from "@/components/publish/network-icon"
+import { LinkByConfirming, OfferedPlaces, type Signer } from "@/components/publish/session-connect"
 import { connectWithCredentialsAction, disconnectAccountAction } from "@/app/[locale]/studio/publish/accounts/actions"
 import { getRules, networkName } from "@/lib/publish/registry"
 import type { ConnectInfo } from "@/lib/publish/types"
+import type { Choice } from "@/lib/publish/session-connect"
 import type { AccountView } from "@/lib/social-accounts"
 
 export type ConnectableNetwork = { id: string; name: string; connect: ConnectInfo }
@@ -40,6 +42,14 @@ type Props = {
   networks: ConnectableNetwork[]
   /** Networks the studio knows but that are not open here yet. */
   comingSoon: string[]
+  /** For each network that took this person's sign-in as its own when
+      they signed in: the places they may post to there but disconnected,
+      which is usually none. A network with no entry did not sign them
+      in, and offers the way to have it do so. */
+  offers: Record<string, Choice[]>
+  /** How this person signed in, for a network that takes that sign-in as
+      its own; null when the studio cannot open their window again. */
+  signer: Signer | null
 }
 
 /** Where "connect" leads for a network with its own sign-in page. A plain
@@ -49,14 +59,19 @@ const startHref = (network: string) => `/api/connect/${network}/start`
 /* One card per network. A network with an account shows the account where
    its way in would be, so a card never offers to connect what is already
    connected. The way in comes back beside an account only where that
-   account can be mended no other way (a new app password).
+   account can be mended no other way (a new app password, or confirming
+   the studio's own sign-in again). A network that takes the studio's own
+   sign-in has no way in to press: the places the creator may post to
+   were connected as they signed in, and only one they disconnected is
+   listed under the rest, to be connected again.
 
    What a network says about connecting (its ConnectInfo: the explanation,
    a field's label and help) is English in lib/publish. It is looked up in
    the page's language by the network's id (publish.networks.<id>), and
    shown as the network wrote it where there is no such message. */
-export function AccountsManager({ accounts, networks, comingSoon }: Props) {
+export function AccountsManager({ accounts, networks, comingSoon, offers, signer }: Props) {
   const t = useTranslations("publish.accountsManager")
+  const problems = useTranslations("publish.connectProblems")
   const words = useTranslations("publish")
   const format = useFormatter()
   // An account whose network is no longer open here still gets a card, so it can be disconnected.
@@ -71,7 +86,8 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
       <ul className="flex flex-col gap-3">
         {cards.map(({ id, name, connect }) => {
           const own = accounts.filter((account) => account.network === id)
-          const mendable = connect?.kind === "credentials" && own.some((account) => account.status === "needs_reauth")
+          const mendable = connect?.kind !== "oauth" && own.some((account) => account.status === "needs_reauth")
+          const offered = Object.hasOwn(offers, id) ? offers[id] : null
           return (
             <li key={id} className="flex flex-col gap-4 rounded-lg border p-4">
               <div className="flex flex-col gap-1">
@@ -92,7 +108,25 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
                   ))}
                 </ul>
               ) : null}
-              {!connect || (own.length > 0 && !mendable) ? null : connect.kind === "credentials" ? (
+              {!connect ? null : connect.kind === "session" ? (
+                <>
+                  {offered && offered.length > 0 ? <OfferedPlaces network={id} choices={offered} /> : null}
+                  {offered && offered.length === 0 && own.length === 0 ? (
+                    <div className="flex flex-col items-start gap-3">
+                      <p className="max-w-prose text-sm text-pretty">{problems("no_spaces")}</p>
+                      <Button variant="outline" render={<a href={connect.home} target="_blank" rel="noreferrer" />} nativeButton={false}>
+                        {t("open", { name })}
+                        <ArrowSquareOutIcon data-icon="inline-end" />
+                      </Button>
+                    </div>
+                  ) : null}
+                  {(offered || own.length > 0) && !mendable ? null : signer ? (
+                    <LinkByConfirming network={id} signer={signer} label={t("connect", { name })} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">{t("signInAgainFirst")}</p>
+                  )}
+                </>
+              ) : own.length > 0 && !mendable ? null : connect.kind === "credentials" ? (
                 <CredentialsForm network={id} connect={connect} />
               ) : (
                 <div>
@@ -186,7 +220,13 @@ function AccountRow({ account, connect }: { account: AccountView; connect: Conne
         </div>
       </div>
       {broken ? (
-        <p className="text-xs text-destructive">{connect?.kind === "credentials" ? t("connectAgainBelow", { reason }) : reason}</p>
+        <p className="text-xs text-destructive">
+          {connect?.kind === "credentials"
+            ? t("connectAgainBelow", { reason })
+            : connect?.kind === "session"
+              ? t("confirmAgainBelow", { reason })
+              : reason}
+        </p>
       ) : null}
       {error ? (
         <p role="alert" className="text-xs text-destructive">

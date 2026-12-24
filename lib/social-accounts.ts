@@ -93,6 +93,20 @@ export async function saveConnectedAccount(db: Db, userId: string, network: stri
   })
 }
 
+/* Gives accounts new tokens from a sign-in made again (lib/publish/
+   session-connect.ts): the same person's tokens on every row named, so
+   the rows share them as they did when connected. An account the network
+   had turned away is active again, since the sign-in is new. */
+export async function renewAccounts(db: Db, accountIds: string[], tokens: TokenSet, meta: Record<string, unknown>) {
+  const now = new Date()
+  for (const id of accountIds) {
+    await db
+      .update(socialAccounts)
+      .set({ ...sealedTokens(id, tokens), meta, status: "active", statusReason: null, lastRefreshedAt: now, updatedAt: now })
+      .where(and(eq(socialAccounts.id, id), ne(socialAccounts.status, "disconnected")))
+  }
+}
+
 /* Disconnects an account, as far as this table goes. Its tokens always go,
    and the row always stays, marked `disconnected`, because the creator's
    old posts point at it. What else goes depends on the network
