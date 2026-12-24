@@ -178,17 +178,23 @@ and `/callback` (`lib/publish/oauth.ts`): a random state and a proof key
 are sealed into a ten-minute cookie and checked when the creator returns.
 
 WeBuddhist Studio (`ConnectInfo` of kind `session`) takes the studio's own
-sign-in as its own (`lib/publish/session-connect.ts`). The Accounts page
-opens the Google or Apple window the creator signed in with
-(`components/publish/session-connect.tsx`); the fresh Firebase ID token it
-returns is checked to be the signed-in person's, then traded at the
-Studio's API for its own tokens and the list of spaces the author may post
-in. Those wait in a sealed ten-minute cookie while the creator ticks the
-spaces to connect; each becomes a `social_accounts` row (the space's id as
-`external_id`) holding the same tokens. The Studio never renews its
-refresh token, so `app/api/session/route.ts` repeats the exchange with the
-ID token of every sign-in and replaces the tokens on every row that is not
-disconnected. Creating a post or a reel there is one request that cannot
+sign-in as its own (`lib/publish/session-connect.ts`), so nobody signs in
+twice. As a creator signs in, `app/api/session/route.ts` trades the fresh
+Firebase ID token at the Studio's API for the Studio's own tokens. Those
+are kept in a sealed cookie of their own (`studio_link_studio`, bound to
+the user, lasting as long as the Studio's refresh token and dropped at
+sign-out), and they replace the tokens on every `social_accounts` row of
+the creator's there that is not disconnected, which is what keeps a
+connection alive: the Studio never renews its refresh token. With the
+cookie, the Accounts page asks the Studio which spaces the author may post
+in and lists the ones not connected yet; each one ticked becomes a row
+(the space's id as `external_id`) holding the same tokens. No Studio
+account is made at sign-in for someone the Studio does not know. They,
+and anyone the Studio was not answering for, get one button on the card
+instead, which opens the Google or Apple window they signed in with
+(`components/publish/session-connect.tsx`) and makes the same cookie from
+the token it returns, once that is checked to be the signed-in person's.
+Creating a post or a reel there is one request that cannot
 be repeated; one that breaks off leaves the target `uncertain`, as on every
 network. Posting from here into the Studio is described from the Studio's
 side in `docs/webuddhist-studio-integration.md`.

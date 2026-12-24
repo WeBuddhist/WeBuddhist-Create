@@ -309,6 +309,24 @@ this document. The Studio team confirmed the next day that Firebase
 sign-in is on in production; whether a reel can be published there is
 still to be shown by the live test under "Before building".
 
+## What changed after the first live test
+
+Built as proposed, connecting asked the creator to confirm their sign-in
+in a second popup. On 24 December 2026 that was removed: the exchange is
+made at every sign-in to Create, with the token the sign-in itself
+brings, and the Studio's tokens are kept in a sealed cookie for the
+length of the session. The Accounts page lists the creator's spaces from
+it, and the creator only ticks the ones to connect. Two things follow:
+
+- The exchange at sign-in sends no name, so it never creates a Studio
+  account. Someone the Studio does not know sees a Connect button, and
+  the popup behind it is the one place an account is made for them.
+- Spaces are joined by invitation. Someone who is an author in none
+  sees that said on the card, with a link to the Studio, and the space
+  is listed once an admin has added them. Nothing in Create asks to
+  join a space: the Studio's join and join-request routes add a reader
+  to a space's audience, not an author to its team.
+
 ## Later: storybooks
 
 The Studio team plans to add a schema for storybooks. When it exists,

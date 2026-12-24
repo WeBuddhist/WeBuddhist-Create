@@ -1,40 +1,42 @@
 ---
 title: 连接 WeBuddhist Studio
-description: WeBuddhist Studio 用你在本站已登录的账号连接。你确认身份，然后选择工作室可以发布到你的哪些空间。
+description: WeBuddhist Studio 与本工作室共用你的登录。在这里登录也就登录了那里，所以你的空间会直接列出，你只需选择工作室可以发布到其中哪些。
 ---
 
 <Fits>
-  <Fit title="你只是关注的空间" status="不能选择">只有空间的所有者、管理员和作者才能在其中发布。请所有者把你设为作者。</Fit>
-  <Fit title="另一个 WeBuddhist 账号" status="不接受">你要用在本站登录时的同一个 Google 或 Apple 账号确认，不能用别的。</Fit>
+  <Fit title="你只是关注的空间" status="不会列出">只有空间的所有者、管理员和作者才能在其中发布。请空间的管理员把你添加为作者。</Fit>
+  <Fit title="另一个 WeBuddhist 账号" status="不接受">工作室只连接你在本站登录的那个账号，不连接别的。</Fit>
   <Fit ok title="你是作者的空间">任何你是所有者、管理员或作者的空间。</Fit>
 </Fits>
 
 ## 连接 [#connect-it]
 
-WeBuddhist Studio 和本工作室共用一个登录：你的 WeBuddhist 账号。不用输入密码，也不用去别的网站。你在登录本站时用的 Google 或 Apple 窗口里确认一次身份，其余的由工作室完成。
+WeBuddhist Studio 和本工作室共用一个登录：你的 WeBuddhist 账号。不用输入密码，不用去别的网站，也不用再登录一次。你登录本站时，工作室同时为你登录 WeBuddhist Studio，“账号”页面随即列出你的空间。
 
-<Flow network="studio" on="Google 或 Apple" caption="就是你登录本站时的那个窗口。工作室只请你确认。">
-  <Hop at="studio" title="按“连接 WeBuddhist Studio”">在“账号”页面的 WeBuddhist Studio 卡片上。</Hop>
-  <Hop at="Google 或 Apple" title="确认身份">选择你在本站登录的那个账号。</Hop>
-  <Hop at="studio" title="选择你的空间">列出你可以发布的空间，全部已勾选。取消不想在这里用的，然后按“连接”。</Hop>
+<Flow network="studio" on="WeBuddhist Studio" caption="一次登录，两边通用。工作室不会要你再登录一次。">
+  <Hop at="studio" title="在这里登录">和平常一样，用 Google 或 Apple。</Hop>
+  <Hop at="WeBuddhist Studio" title="那边也已登录">工作室把你的登录传了过去。不用按任何东西。</Hop>
+  <Hop at="studio" title="选择你的空间">在“账号”页面，WeBuddhist Studio 卡片列出你可以发布的空间，全部已勾选。取消不想在这里用的，然后按“连接”。</Hop>
   <Hop at="studio" title="空间出现">每一个都显示在 WeBuddhist Studio 卡片上，带有名称和图片。</Hop>
 </Flow>
 
-每个空间都是一个独立的目的地：写帖子时，你选择发到其中哪些，就像 Facebook 公共主页一样。
+每个空间都是一个独立的目的地：写帖子时，你选择发到其中哪些，就像 Facebook 公共主页一样。以后你被加入的空间，会在你下次打开“账号”页面时列在卡片上。
 
 ## 如果无法连接 [#if-it-does-not-connect]
 
-<Message code="different_account" />
-
-窗口里确认的是另一个 Google 或 Apple 账号。工作室只连接你在本站登录的 WeBuddhist 账号，因为 Studio 是凭这个账号认识你的。请重试并选择同一个账号。
-
 <Message code="no_spaces" />
 
-你的 WeBuddhist 账号不在任何可以发布的空间里。请在 WeBuddhist Studio 中创建一个空间，或请某个空间的所有者把你设为作者。然后重新连接。
+没有列出空间，是因为你还不是任何空间的作者。空间只能受邀加入：请在 [WeBuddhist Studio](https://studio.webuddhist.com) 里或以其他方式联系该空间的管理员，请他们把你添加为作者。添加之后，再打开“账号”页面，空间就会列出。
+
+如果卡片上显示的不是你的空间，而是**连接 WeBuddhist Studio** 按钮，说明你登录本站时 Studio 没有为你登录：它当时还不认识你，或者没有响应。按下按钮，在你登录本站时用的 Google 或 Apple 窗口里确认身份。Studio 认识你之后，退出并重新登录也有同样的效果。
+
+<Message code="different_account" />
+
+那个窗口里确认的是另一个 Google 或 Apple 账号。工作室只连接你在本站登录的 WeBuddhist 账号，因为 Studio 是凭这个账号认识你的。请重试并选择同一个账号。
 
 <Message code="no_account" />
 
-你从未登录过 WeBuddhist Studio，而没有名和姓，工作室无法为你在那里创建账号。请用同一个 Google 或 Apple 账号登录一次 [WeBuddhist Studio](https://studio.webuddhist.com)，账号就会建好，然后重新连接。
+你从未登录过 WeBuddhist Studio，而没有名和姓，工作室无法为你在那里创建账号。请用同一个 Google 或 Apple 账号登录一次 [WeBuddhist Studio](https://studio.webuddhist.com)，账号就会建好，然后再按一次“连接”。
 
 <Message code="inactive" />
 
@@ -54,6 +56,6 @@ Studio 有你的账号，但它未激活。请写信到 [contact@dharmaduta.in](
 
 ## 保持连接 [#staying-connected]
 
-Studio 的登录 30 天后失效，工作室无法自行续期。你每次登录本站时它都会被续期，所以除非你离开超过一个月，否则不会察觉。到那时空间会标记为**需要重新连接**，你在“账号”页面再次确认身份即可。
+Studio 的登录 30 天后失效，工作室无法自行续期。你每次登录本站时它都会被续期，所以除非你离开超过一个月，否则不会察觉。到那时空间会标记为**需要重新连接**：退出并重新登录，或者按卡片上的“连接”并确认身份即可。
 
 断开一个空间会忘记它在这里的登录。已经发到空间里的帖子会留在那里。
