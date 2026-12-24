@@ -1,0 +1,59 @@
+---
+title: Connect WeBuddhist Studio
+description: WeBuddhist Studio connects with the account you are already signed in here with. You confirm who you are, then choose which of your spaces the studio may post to.
+---
+
+<Fits>
+  <Fit title="A space you only follow" status="Cannot be chosen">Only a space's owner, admins and authors can post in it. Ask the owner to make you an author.</Fit>
+  <Fit title="A different WeBuddhist account" status="Not accepted">You confirm with the same Google or Apple account you signed in here with, and no other.</Fit>
+  <Fit ok title="A space you are an author in">Any space where you are the owner, an admin or an author.</Fit>
+</Fits>
+
+## Connect it
+
+WeBuddhist Studio and this studio share one sign-in: your WeBuddhist account. There is no password to type and no other site to visit. You confirm who you are once, in the Google or Apple window you signed in here with, and the studio does the rest.
+
+<Flow network="studio" on="Google or Apple" caption="The same window you signed in here with. The studio only asks you to confirm.">
+  <Hop at="studio" title="Press Connect WeBuddhist Studio">On the Accounts page, on the WeBuddhist Studio card.</Hop>
+  <Hop at="Google or Apple" title="Confirm who you are">Choose the account you are signed in here with.</Hop>
+  <Hop at="studio" title="Choose your spaces">The spaces you may post in are listed, all ticked. Untick any you do not want here, then press Connect.</Hop>
+  <Hop at="studio" title="The spaces appear">Each on the WeBuddhist Studio card, with its name and picture.</Hop>
+</Flow>
+
+Each space is a destination of its own: when you write a post, you choose which of them it goes to, as with Facebook Pages.
+
+## If it does not connect
+
+<Message code="different_account" />
+
+The window was confirmed with another Google or Apple account. The studio connects only the WeBuddhist account you are signed in here with, because that is the account the Studio knows you by. Try again and choose the same account.
+
+<Message code="no_spaces" />
+
+Your WeBuddhist account is in no space where you may post. In WeBuddhist Studio, make a space, or ask the owner of one to make you an author. Then connect again.
+
+<Message code="no_account" />
+
+You have never signed in to WeBuddhist Studio, and the studio cannot make an account there for you without a first name and a last name. Sign in to [WeBuddhist Studio](https://studio.webuddhist.com) once with the same Google or Apple account, which sets the account up, then connect again.
+
+<Message code="inactive" />
+
+The Studio has your account, but it is not active. Write to [contact@dharmaduta.in](mailto:contact@dharmaduta.in).
+
+For every other message, see [If connecting fails](/docs/publish/connect/troubleshooting).
+
+## What you can post
+
+Text and pictures make a post in the space. One video makes a reel.
+
+<Limits network="studio" />
+
+- A reel is **vertical**, taller than it is wide, and between **3 seconds and 3 minutes** long. The Studio checks the file itself after it is uploaded; the composer checks the shape and length it can see first.
+- A reel has a **language**, chosen on the WeBuddhist Studio tab when you write the post. It says which language the video is in, so people can find it; it translates nothing.
+- A post is live in the space as soon as it is sent, and the space's members are told of it. Scheduling happens here: a scheduled post is sent at its time.
+
+## Staying connected
+
+The Studio's sign-in runs out after 30 days, and the studio cannot renew it on its own. It is renewed each time you sign in here, so you will not notice unless you stay away for more than a month. Then the spaces are marked **Needs reconnecting**, and you confirm who you are again on the Accounts page.
+
+Disconnecting a space forgets its sign-in here. Posts already in the space stay there.

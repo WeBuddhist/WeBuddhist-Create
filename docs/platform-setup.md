@@ -1,8 +1,9 @@
 # Platform setup
 
-Each network except Bluesky needs a developer app that belongs to Buddhist
-Creators, and most need the platform's review before people outside the
-team can use them. This is what to create and what each review asks for.
+Each network except Bluesky and WeBuddhist Studio needs a developer app
+that belongs to the organisation, and most need the platform's review
+before people outside the team can use them. This is what to create and
+what each review asks for.
 
 Replace `<studio>` with the studio's address (`APP_BASE_URL`). For local
 work the address is `http://localhost:3000`; Instagram and Threads accept
@@ -12,6 +13,17 @@ tunnel.
 Each app's keys go into the settings named for it in `.env.example`, and
 the redirect address to register with the network is
 `<studio>/api/connect/<network>/callback`.
+
+## WeBuddhist Studio
+
+No app and no review: the creator's own WeBuddhist sign-in is the
+credential, traded at the Studio backend's API for the Studio's own
+tokens. One setting, `STUDIO_API_URL`, the address of that API
+(`https://api.webuddhist.com`). The Studio and the studio share the
+WeBuddhist-app Firebase project, which is what makes the exchange
+possible; nothing has to be registered on the Studio's side.
+`docs/webuddhist-studio-integration.md` has the routes and the Studio
+team's answers.
 
 ## Bluesky
 
