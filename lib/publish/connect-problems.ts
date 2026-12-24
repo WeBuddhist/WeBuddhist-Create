@@ -25,7 +25,7 @@ export const connectProblems = {
     "You have no WeBuddhist Studio account yet, and the studio does not know your full name to make one. Sign in to the Studio once, then connect again.",
   inactive: "Your WeBuddhist Studio account is not active, so nothing can be posted to it from here.",
   no_spaces:
-    "You are not an author in any WeBuddhist Studio space yet. A space is joined by invitation: ask the admin of one to add you as an author, and it will be listed here.",
+    "You are not an author in any WeBuddhist Studio space yet. A space is joined by invitation: ask the admin of one to add you as an author, and it will appear here.",
 } as const
 
 export type ConnectProblem = keyof typeof connectProblems

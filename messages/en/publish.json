@@ -217,8 +217,7 @@
     "notConnected": "Not connected",
     "submit": "Connect",
     "confirming": "Waiting for you to confirm…",
-    "chooseSpaces": "Choose the spaces the studio may post to",
-    "connectChosen": "{count, plural, =1 {Connect one space} other {Connect # spaces}}",
+    "disconnectedSpaces": "Spaces you disconnected",
     "confirmAgainBelow": "{reason} Confirm who you are again below.",
     "signInAgainFirst": "Sign out and in again, then come back here to connect it.",
     "signInNotSetUp": "Sign-in is not set up on this copy of the site.",
@@ -315,11 +314,11 @@
     "different_account": "That is a different account from the one you are signed in here with. Confirm with the same Google or Apple account.",
     "no_account": "You have no WeBuddhist Studio account yet, and the studio does not know your full name to make one. Sign in to the Studio once, then connect again.",
     "inactive": "Your WeBuddhist Studio account is not active, so nothing can be posted to it from here.",
-    "no_spaces": "You are not an author in any WeBuddhist Studio space yet. A space is joined by invitation: ask the admin of one to add you as an author, and it will be listed here."
+    "no_spaces": "You are not an author in any WeBuddhist Studio space yet. A space is joined by invitation: ask the admin of one to add you as an author, and it will appear here."
   },
   "networks": {
     "studio": {
-      "intro": "Your WeBuddhist account is the sign-in, so there is nothing more to sign in to: the spaces you are an author in are listed here, and you choose which of them the studio may post to.",
+      "intro": "Your WeBuddhist account is the sign-in, so there is nothing more to sign in to: every space you are an author in is connected by itself, and you can disconnect any you do not want here.",
       "options": {
         "language": {
           "label": "Language of the video",

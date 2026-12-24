@@ -315,8 +315,10 @@ Built as proposed, connecting asked the creator to confirm their sign-in
 in a second popup. On 24 December 2026 that was removed: the exchange is
 made at every sign-in to Create, with the token the sign-in itself
 brings, and the Studio's tokens are kept in a sealed cookie for the
-length of the session. The Accounts page lists the creator's spaces from
-it, and the creator only ticks the ones to connect. Two things follow:
+length of the session. Every space the creator may post in is connected
+by itself, at sign-in and again whenever the Accounts page is opened; a
+space they disconnect stays disconnected until they connect it again from
+the card. Two things follow:
 
 - The exchange at sign-in sends no name, so it never creates a Studio
   account. Someone the Studio does not know sees a Connect button, and

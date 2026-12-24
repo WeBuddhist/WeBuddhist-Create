@@ -21,9 +21,9 @@ import {
    Connecting: the creator's fresh Firebase ID token is traded for the
    Studio's own access and refresh tokens, the same way the Studio's own
    front end signs in. That happens as they sign in to the studio
-   (lib/publish/session-connect.ts), so the spaces the author may post to
-   can be listed without asking them anything more; each one they choose
-   becomes a connected account holding the same tokens. The access token
+   (lib/publish/session-connect.ts), and each space the author may post
+   to becomes a connected account holding the same tokens, without their
+   being asked anything more. The access token
    lasts two days and is renewed with the refresh token, which the Studio
    never renews itself: every sign-in to the studio repeats the exchange,
    so an active creator never has to connect again.

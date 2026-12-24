@@ -217,8 +217,7 @@
     "notConnected": "未连接",
     "submit": "连接",
     "confirming": "等待你确认…",
-    "chooseSpaces": "选择工作室可以发布到的空间",
-    "connectChosen": "{count, plural, =1 {连接 1 个空间} other {连接 # 个空间}}",
+    "disconnectedSpaces": "你已断开的空间",
     "confirmAgainBelow": "{reason} 请在下方再次确认身份。",
     "signInAgainFirst": "请退出并重新登录，然后回到这里连接。",
     "signInNotSetUp": "此站点副本未设置登录。",
@@ -315,11 +314,11 @@
     "different_account": "这与你在本站登录的账号不同。请用同一个 Google 或 Apple 账号确认。",
     "no_account": "你还没有 WeBuddhist Studio 账号，而工作室不知道你的全名，无法为你创建。请先登录一次 Studio，然后再连接。",
     "inactive": "你的 WeBuddhist Studio 账号未激活，因此无法从这里向其发布内容。",
-    "no_spaces": "你还不是任何 WeBuddhist Studio 空间的作者。空间需受邀加入：请某个空间的管理员把你添加为作者，之后它就会列在这里。"
+    "no_spaces": "你还不是任何 WeBuddhist Studio 空间的作者。空间需受邀加入：请某个空间的管理员把你添加为作者，之后它就会出现在这里。"
   },
   "networks": {
     "studio": {
-      "intro": "你的 WeBuddhist 账号就是登录凭证，无需再登录一次：你担任作者的空间会列在这里，由你选择工作室可以发布到其中哪些。",
+      "intro": "你的 WeBuddhist 账号就是登录凭证，无需再登录一次：你担任作者的每个空间都会自动连接，不想在这里用的可以随时断开。",
       "options": {
         "language": {
           "label": "视频的语言",

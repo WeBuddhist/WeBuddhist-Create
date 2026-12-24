@@ -21,10 +21,14 @@ import { renewAccounts, saveConnectedAccount } from "@/lib/social-accounts"
    network honours them, and they replace the tokens on every account the
    creator already has there, which the network itself never renews.
 
-   With the link, the Accounts page asks the network which places the
-   creator may post to and lists the ones not connected yet. Each one
-   they choose is saved as an account of its own, all holding the link's
-   tokens. Nobody is asked to sign in a second time.
+   With the link the network is asked which places the creator may post
+   to, and every one they have never had here is connected by itself, as
+   an account of its own holding the link's tokens: at sign-in, so the
+   composer has them at once, and again whenever the Accounts page is
+   opened, so a space they were added to since turns up. Nobody is asked
+   to sign in a second time, or to press anything. A place the creator
+   disconnected stays disconnected; the Accounts page lists those, to be
+   connected again by hand.
 
    A creator with no link (the network did not know them when they signed
    in, or was not answering) can make one from the Accounts page by
@@ -104,10 +108,41 @@ async function renewRows(db: Db, network: string, userId: string, link: SessionL
   )
 }
 
+/* Connects every place the link may post to that the creator has never
+   had here, and returns all the places. One they disconnected has a row
+   still, marked so, and is left alone: it was their choice. (That holds
+   for a network that keeps a disconnected row's id, as these do.) */
+async function connectNew(
+  db: Db,
+  network: string,
+  userId: string,
+  adapter: NonNullable<ReturnType<typeof sessionAdapter>>,
+  link: SessionLink,
+) {
+  const places = await adapter.destinations(link.tokens.accessToken)
+  const known = (
+    await db
+      .select({ externalId: socialAccounts.externalId })
+      .from(socialAccounts)
+      .where(and(eq(socialAccounts.userId, userId), eq(socialAccounts.network, network)))
+  ).map((row) => row.externalId)
+  for (const place of places) {
+    if (known.includes(place.externalId)) continue
+    try {
+      await saveConnectedAccount(db, userId, network, { ...place, meta: link.meta, tokens: link.tokens })
+    } catch (error) {
+      // Two pages opened at once both find the place new, and one of them is second.
+      console.warn(`[connect] could not connect a place at ${network}:`, error instanceof Error ? error.message : String(error))
+    }
+  }
+  return places
+}
+
 /* At sign-in: each such network is asked to take the new ID token as its
    own sign-in. Where it does, the creator's accounts there get the new
-   tokens and the link's cookie is returned to be set; where it does not
-   (it does not know the person, will not sign them in, or is not
+   tokens, the places they may post to and have never had here are
+   connected, and the link's cookie is returned to be set; where it does
+   not (it does not know the person, will not sign them in, or is not
    answering), the cookie returned drops any link an earlier sign-in left.
    No account is made at the network for someone it does not know: they
    have only signed in here. Nothing in this stops the sign-in. */
@@ -119,16 +154,24 @@ export async function linkAtSignIn(db: Db, user: { id: string }, idToken: string
       cookies.push(dropped(network))
       continue
     }
+    let link: SessionLink
     try {
-      const link = await adapter.exchange(idToken, null)
-      await renewRows(db, network, user.id, link)
-      cookies.push(sealed(network, user.id, link))
+      link = await adapter.exchange(idToken, null)
     } catch (error) {
       cookies.push(dropped(network))
       // A person the network does not have is no fault; anything else is worth a line.
       if (!(error instanceof ConnectError)) {
         console.warn(`[connect] could not link ${network} at sign-in:`, error instanceof Error ? error.message : String(error))
       }
+      continue
+    }
+    cookies.push(sealed(network, user.id, link))
+    try {
+      await renewRows(db, network, user.id, link)
+      await connectNew(db, network, user.id, adapter, link)
+    } catch (error) {
+      // The link stands whether or not its places could be read just now: the Accounts page reads them again.
+      console.warn(`[connect] could not connect the places at ${network}:`, error instanceof Error ? error.message : String(error))
     }
   }
   return cookies
@@ -183,44 +226,42 @@ async function freshLink(network: string, userId: string, cookie: string | undef
   return { adapter, link: renewed, renewed: sealed(network, userId, renewed) }
 }
 
-const connectedIds = async (db: Db, network: string, userId: string) =>
-  (
-    await db
-      .select({ externalId: socialAccounts.externalId })
-      .from(socialAccounts)
-      .where(and(eq(socialAccounts.userId, userId), eq(socialAccounts.network, network), ne(socialAccounts.status, "disconnected")))
-  ).map((row) => row.externalId)
-
 /** What the page shows of a place to connect: never the tokens. */
 export type Choice = Pick<Destination, "externalId" | "displayName" | "handle" | "avatarUrl">
 
-/* For the Accounts page: the places the creator may post to at a linked
-   network that are not connected yet, which can be none. Null when there
-   is no link to ask with, or the network would not say; the page then
-   offers the way to make one. */
-export async function offeredPlaces(db: Db, network: string, userId: string, cookie: string | undefined): Promise<Choice[] | null> {
+/* For the Accounts page, before it reads the creator's accounts: the
+   network is asked where the creator may post now, and a place they have
+   never had here is connected, as at sign-in. What comes back are the
+   places they disconnected, which the page offers to connect again; none
+   is the usual answer. Null when there is no link to ask with, or the
+   network would not say; the page then offers the way to make one. */
+export async function syncPlaces(db: Db, network: string, userId: string, cookie: string | undefined): Promise<Choice[] | null> {
   try {
     const fresh = await freshLink(network, userId, cookie)
     if (!fresh) return null
-    const [places, connected] = await Promise.all([
-      fresh.adapter.destinations(fresh.link.tokens.accessToken),
-      connectedIds(db, network, userId),
-    ])
+    const places = await connectNew(db, network, userId, fresh.adapter, fresh.link)
+    const disconnected = (
+      await db
+        .select({ externalId: socialAccounts.externalId })
+        .from(socialAccounts)
+        .where(and(eq(socialAccounts.userId, userId), eq(socialAccounts.network, network), eq(socialAccounts.status, "disconnected")))
+    ).map((row) => row.externalId)
     return places
-      .filter((place) => !connected.includes(place.externalId))
+      .filter((place) => disconnected.includes(place.externalId))
       .map(({ externalId, displayName, handle, avatarUrl }) => ({ externalId, displayName, handle, avatarUrl }))
   } catch (error) {
-    console.warn(`[connect] could not list the places at ${network}:`, error instanceof Error ? error.message : String(error))
+    console.warn(`[connect] could not read the places at ${network}:`, error instanceof Error ? error.message : String(error))
     return null
   }
 }
 
-/* The chosen places become accounts. The network is asked again which
-   places the link may post to, so nothing the browser sent is taken on
-   trust; each chosen one is saved as its own row with the link's tokens,
-   and one connected before (the same space) renews its row. Returns how
-   many were connected, and the link's cookie when its token was renewed
-   on the way. Throws ConnectError: "expired" when the link is gone. */
+/* A place the creator disconnected, connected again because they asked.
+   The network is asked again which places the link may post to, so
+   nothing the browser sent is taken on trust; each chosen one renews the
+   row it had, with the link's tokens, so its old posts stay attached.
+   Returns how many were connected, and the link's cookie when its token
+   was renewed on the way. Throws ConnectError: "expired" when the link
+   is gone. */
 export async function connectOffered(
   db: Db,
   network: string,

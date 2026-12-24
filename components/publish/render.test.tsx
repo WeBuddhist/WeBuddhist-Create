@@ -408,33 +408,33 @@ describe("the publisher's screens render", () => {
     expect(lapsed).toContain("App password")
   })
 
-  it("accounts: a network that shares the studio's sign-in lists its spaces, with nothing to sign in to", () => {
+  it("accounts: a network that shares the studio's sign-in has its spaces connected already, with nothing to press", () => {
     const networks = [{ id: "studio", name: "WeBuddhist Studio", connect: studioRules.connect as never }]
     const signer = { provider: "google" as const, email: "tenzin@example.com" }
-    const place = (externalId: string, displayName: string) => ({ externalId, displayName, handle: null, avatarUrl: null })
     const connected = account({ id: "a-studio", network: "studio", displayName: "Morning Practice" })
 
-    // Signed in there as they signed in here: the spaces not connected yet, all ticked, under the connected one.
+    // Signed in there as they signed in here: the card holds the spaces and no way in.
+    const all = render(
+      <AccountsManager signer={signer} offers={{ studio: [] }} accounts={[connected]} comingSoon={[]} networks={networks} />,
+    )
+    expect(all).toContain("Morning Practice")
+    expect(all).not.toContain("Connect<")
+    expect(all).not.toContain("Connect WeBuddhist Studio")
+    expect(all).not.toContain("by invitation")
+
+    // A space they disconnected is listed under the rest, to be connected again by hand.
     const listed = render(
       <AccountsManager
         signer={signer}
-        offers={{ studio: [place("s2", "Teachings"), place("s3", "Reading Circle")] }}
+        offers={{ studio: [{ externalId: "s2", displayName: "Teachings", handle: "teachings", avatarUrl: null }] }}
         accounts={[connected]}
         comingSoon={[]}
         networks={networks}
       />,
     )
-    expect(listed.indexOf("Morning Practice")).toBeLessThan(listed.indexOf("Teachings"))
-    expect(listed).toContain("Reading Circle")
-    expect(listed).toContain("Connect 2 spaces")
-    expect(listed).not.toContain("Connect WeBuddhist Studio")
-
-    // Every space connected: the card holds the accounts and nothing to press.
-    const all = render(
-      <AccountsManager signer={signer} offers={{ studio: [] }} accounts={[connected]} comingSoon={[]} networks={networks} />,
-    )
-    expect(all).not.toContain("Connect ")
-    expect(all).not.toContain("by invitation")
+    expect(listed.indexOf("Morning Practice")).toBeLessThan(listed.indexOf("Spaces you disconnected"))
+    expect(listed.indexOf("Spaces you disconnected")).toBeLessThan(listed.indexOf("Teachings"))
+    expect(listed.match(/Connect</g)).toHaveLength(1)
 
     // No admin has added them yet: the card says how a space is joined, and where.
     const none = render(<AccountsManager signer={signer} offers={{ studio: [] }} accounts={[]} comingSoon={[]} networks={networks} />)
@@ -446,7 +446,7 @@ describe("the publisher's screens render", () => {
     const unlinked = render(<AccountsManager signer={signer} offers={{}} accounts={[]} comingSoon={[]} networks={networks} />)
     expect(unlinked).toContain("Connect WeBuddhist Studio")
     expect(unlinked).not.toContain("by invitation")
-    // A space the Studio turned away is mended with the same button, beside the list.
+    // A space the Studio turned away is mended with the same button.
     const lapsed = render(
       <AccountsManager
         signer={signer}

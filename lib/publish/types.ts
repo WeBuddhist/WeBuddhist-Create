@@ -51,8 +51,8 @@ export type ConnectInfo =
   /** A round trip to the network's own sign-in page. */
   | { kind: "oauth"; intro: string }
   /** The studio's own sign-in, taken by the network as its own: the
-      creator is signed in there as they sign in here, and chooses, from
-      the places that sign-in may post to, which to connect. `home` is the
+      creator is signed in there as they sign in here, and every place
+      that sign-in may post to is connected by itself. `home` is the
       network's own site, where someone with no place yet is given one. */
   | { kind: "session"; intro: string; home: string }
 

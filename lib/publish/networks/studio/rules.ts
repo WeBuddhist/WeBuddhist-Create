@@ -30,7 +30,7 @@ const base: Omit<NetworkRules, "validate"> = {
   connect: {
     kind: "session",
     intro:
-      "Your WeBuddhist account is the sign-in, so there is nothing more to sign in to: the spaces you are an author in are listed here, and you choose which of them the studio may post to.",
+      "Your WeBuddhist account is the sign-in, so there is nothing more to sign in to: every space you are an author in is connected by itself, and you can disconnect any you do not want here.",
     home: "https://studio.webuddhist.com",
   },
   maxChars: 2200,

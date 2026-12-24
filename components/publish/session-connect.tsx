@@ -9,7 +9,6 @@ import { PlugsIcon, WarningCircleIcon } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { connectedMessage } from "@/components/publish/connected-toast"
@@ -18,17 +17,17 @@ import { getClientAuth, isFirebaseConfigured, provider, type ProviderId } from "
 import type { Choice } from "@/lib/publish/session-connect"
 import { networkName } from "@/lib/publish/registry"
 
-/* Connecting a network that takes the studio's own sign-in as its own
-   (ConnectInfo of kind "session"). The creator was signed in there as
-   they signed in here, so the page arrives knowing the places they may
-   post to: OfferedPlaces lists the ones not connected yet, all ticked,
-   and one button connects them.
+/* A network that takes the studio's own sign-in as its own (ConnectInfo
+   of kind "session"). The creator was signed in there as they signed in
+   here, and every place they may post to was connected by itself, so
+   there is usually nothing to do. OfferedPlaces lists the places they
+   disconnected, each with a button that connects it again.
 
-   LinkByConfirming is for the creator that did not happen for (the
-   network did not know them when they signed in, or was not answering).
+   LinkByConfirming is for the creator the network did not sign in (it
+   did not know them when they signed in here, or was not answering).
    One button opens the Google or Apple window they signed in here with;
    the token it comes back with goes to the server, and the page comes
-   back with their places listed. */
+   back with their places connected. */
 
 function Refusal({ message }: { message: string }) {
   const t = useTranslations("publish.accountsManager")
@@ -44,14 +43,11 @@ function Refusal({ message }: { message: string }) {
 export function OfferedPlaces({ network, choices }: { network: string; choices: Choice[] }) {
   const t = useTranslations("publish.accountsManager")
   const connected = useTranslations("publish.connectedToast")
-  // What the creator unticked: a place that turns up later starts ticked like the rest.
-  const [left, setLeft] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
-  const picked = choices.filter((choice) => !left.has(choice.externalId)).map((choice) => choice.externalId)
 
   const connect = useMutation({
-    mutationFn: async () => {
-      const result = await connectOfferedAction(network, picked)
+    mutationFn: async (id: string) => {
+      const result = await connectOfferedAction(network, [id])
       if (!result.ok) throw new Error(result.message)
     },
     onMutate: () => setError(null),
@@ -59,51 +55,32 @@ export function OfferedPlaces({ network, choices }: { network: string; choices: 
     onError: (failure) => setError(failure.message),
   })
 
-  const toggle = (id: string, on: boolean) =>
-    setLeft((current) => {
-      const next = new Set(current)
-      if (on) next.delete(id)
-      else next.add(id)
-      return next
-    })
-
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        connect.mutate()
-      }}
-    >
-      <p className="text-sm font-medium">{t("chooseSpaces")}</p>
+    <div className="flex flex-col gap-2">
+      <h3 className="text-xs font-medium text-muted-foreground">{t("disconnectedSpaces")}</h3>
       <ul className="flex flex-col gap-2">
         {choices.map((choice) => {
-          const id = `${network}-space-${choice.externalId}`
+          const busy = connect.isPending && connect.variables === choice.externalId
           return (
-            <li key={choice.externalId} className="flex items-center gap-3 bg-muted/50 p-3">
-              <Checkbox id={id} checked={!left.has(choice.externalId)} onCheckedChange={(on) => toggle(choice.externalId, on === true)} />
-              <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                <Avatar className="size-8">
-                  {choice.avatarUrl ? <AvatarImage src={choice.avatarUrl} alt="" /> : null}
-                  <AvatarFallback>{choice.displayName.slice(0, 1).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-medium">{choice.displayName}</span>
-                  {choice.handle ? <span className="truncate text-xs text-muted-foreground">{choice.handle}</span> : null}
-                </span>
-              </label>
+            <li key={choice.externalId} className="flex items-center gap-3 border border-dashed p-3">
+              <Avatar className="size-9 opacity-60">
+                {choice.avatarUrl ? <AvatarImage src={choice.avatarUrl} alt="" /> : null}
+                <AvatarFallback>{choice.displayName.slice(0, 1).toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium">{choice.displayName}</span>
+                {choice.handle ? <span className="truncate text-xs text-muted-foreground">@{choice.handle}</span> : null}
+              </span>
+              <Button variant="outline" size="sm" disabled={connect.isPending} onClick={() => connect.mutate(choice.externalId)}>
+                {busy ? <Spinner data-icon="inline-start" /> : <PlugsIcon data-icon="inline-start" />}
+                {t("submit")}
+              </Button>
             </li>
           )
         })}
       </ul>
-      <div>
-        <Button type="submit" disabled={connect.isPending || picked.length === 0}>
-          {connect.isPending ? <Spinner data-icon="inline-start" /> : <PlugsIcon data-icon="inline-start" />}
-          {t("connectChosen", { count: picked.length })}
-        </Button>
-      </div>
       {error ? <Refusal message={error} /> : null}
-    </form>
+    </div>
   )
 }
 

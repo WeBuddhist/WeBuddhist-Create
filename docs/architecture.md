@@ -185,10 +185,14 @@ are kept in a sealed cookie of their own (`studio_link_studio`, bound to
 the user, lasting as long as the Studio's refresh token and dropped at
 sign-out), and they replace the tokens on every `social_accounts` row of
 the creator's there that is not disconnected, which is what keeps a
-connection alive: the Studio never renews its refresh token. With the
-cookie, the Accounts page asks the Studio which spaces the author may post
-in and lists the ones not connected yet; each one ticked becomes a row
-(the space's id as `external_id`) holding the same tokens. No Studio
+connection alive: the Studio never renews its refresh token. The Studio is
+then asked which spaces the author may post in, and each one the creator
+has never had here becomes a row (the space's id as `external_id`)
+holding the same tokens, with nothing for them to press. The Accounts
+page asks again from the cookie each time it is opened, so a space they
+were added to since is connected too. A space they disconnected keeps its
+row, marked so, and is never connected again by itself: the card lists it
+with a button. No Studio
 account is made at sign-in for someone the Studio does not know. They,
 and anyone the Studio was not answering for, get one button on the card
 instead, which opens the Google or Apple window they signed in with

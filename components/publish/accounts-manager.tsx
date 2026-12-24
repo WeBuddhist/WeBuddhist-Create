@@ -43,9 +43,9 @@ type Props = {
   /** Networks the studio knows but that are not open here yet. */
   comingSoon: string[]
   /** For each network that took this person's sign-in as its own when
-      they signed in: the places they may post to there that are not
-      connected yet, which can be none. A network with no entry did not
-      sign them in, and offers the way to have it do so. */
+      they signed in: the places they may post to there but disconnected,
+      which is usually none. A network with no entry did not sign them
+      in, and offers the way to have it do so. */
   offers: Record<string, Choice[]>
   /** How this person signed in, for a network that takes that sign-in as
       its own; null when the studio cannot open their window again. */
@@ -61,8 +61,9 @@ const startHref = (network: string) => `/api/connect/${network}/start`
    connected. The way in comes back beside an account only where that
    account can be mended no other way (a new app password, or confirming
    the studio's own sign-in again). A network that takes the studio's own
-   sign-in has no way in to press: the places the creator may post to are
-   listed under the connected ones, to be ticked and connected.
+   sign-in has no way in to press: the places the creator may post to
+   were connected as they signed in, and only one they disconnected is
+   listed under the rest, to be connected again.
 
    What a network says about connecting (its ConnectInfo: the explanation,
    a field's label and help) is English in lib/publish. It is looked up in
